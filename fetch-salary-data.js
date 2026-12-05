@@ -2,7 +2,7 @@
 // Fetches the MLS Players Association Salary Guide and converts the HTML
 // table into a structured JSON cache.
 //
-// SOURCE: https://mlsplayers.org/resources/salary-guide
+// SOURCE: https://www.mlsplayers.org/salary-guide
 //   Public page. Single <table> element with columns:
 //     First Name | Last Name | Club | Position(s) | Base Salary | Guaranteed Compensation
 //   Updated twice per season (typically May and October).
@@ -11,7 +11,7 @@
 //   {
 //     generated: ISO timestamp,
 //     source: "MLSPA Salary Guide",
-//     sourceUrl: "https://mlsplayers.org/resources/salary-guide",
+//     sourceUrl: "https://www.mlsplayers.org/salary-guide",
 //     asOfDate: "April 16, 2026",   (parsed from page header if available)
 //     playerCount: N,
 //     players: [
@@ -29,7 +29,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const SOURCE_URL = 'https://mlsplayers.org/resources/salary-guide';
+const SOURCE_URL = 'https://www.mlsplayers.org/salary-guide';
 const OUTPUT_PATH = path.join('public', 'data', 'salary-cache.json');
 
 // Parse currency strings like "$25,000,000.00" into numbers
