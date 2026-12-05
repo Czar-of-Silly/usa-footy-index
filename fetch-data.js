@@ -6,6 +6,7 @@
  */
 const fs = require("fs");
 const path = require("path");
+const { currentScoring, retainMissingPlayers, uniqueRosterPlayers } = require("./src/data/current-scoring.js");
 
 const ESPN = "https://site.api.espn.com/apis/site/v2/sports/soccer/usa.1";
 const ESPN_V2 = "https://site.api.espn.com/apis/v2/sports/soccer/usa.1";
@@ -21,6 +22,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 // scheduled run. 30s per attempt, 3 attempts, 1s then 3s backoff; retries only on network failure,
 // timeout, 429 and 5xx. An ordinary 4xx fails immediately — asking again would not change it.
 // A real outage still exhausts the attempts and throws, so the data-quality gates below still fire.
+const { completedEspnRegularSeasonGames, espnBoxscoreHealth, hasEspnAppearance, hasEspnPlayerStats, measureEspnBoxscores } = require("./src/data/source-health.js");
 const { createGet, collectPaged } = require("./src/data/http.js");
 const get = createGet({ labelOf: (u) => u.indexOf("americansocceranalysis") >= 0 ? "ASA " + (u.split("/api/v1/mls/")[1] || "").split("?")[0] : (u.indexOf("espn") >= 0 ? "ESPN" : "other") });
 // Sofascore uses native https module with browser-like TLS ciphers to bypass Cloudflare
@@ -116,25 +118,44 @@ async function main() {
   console.log(`          ✅ ${rc} players`);
 
   console.log("  [ESPN] Boxscores...");
-  const espn={}; const espnIdByName={}; const gameIds=[]; const now=new Date();
-  for(let d=new Date(CY,1,1);d<now;d.setDate(d.getDate()+14)){
-    const f=d.toISOString().slice(0,10).replace(/-/g,""),td=new Date(d);td.setDate(td.getDate()+14);
-    const t=(td>now?now:td).toISOString().slice(0,10).replace(/-/g,"");
-    try{const data=await get(`${ESPN}/scoreboard?dates=${f}-${t}&limit=100`);for(const ev of(data?.events||[])){const c=ev?.competitions?.[0];if(c?.status?.type?.completed&&ev.id&&!gameIds.includes(ev.id))gameIds.push(ev.id);}await sleep(80);}catch{}
+  const espn={}; const espnIdByName={}; let gameIds=[];
+  let scoreboardFailures=0;
+  // ESPN rejects YYYYMMDD-YYYYMMDD ranges for this league. Its year query
+  // yields the season once; keep the same regular-season scope as ASA and MLS.
+  const seasonLimit=1000;
+  try {
+    gameIds=completedEspnRegularSeasonGames(await get(`${ESPN}/scoreboard?dates=${CY}&limit=${seasonLimit}`), CY, seasonLimit);
+  } catch (e) {
+    scoreboardFailures++;
+    console.warn(`          ⚠️ ${e.message}`);
   }
   console.log(`          Found ${gameIds.length} games`);
-  let bd=0;
-  for(const gid of gameIds){
-    try{const d=await get(`${ESPN_WEB}/summary?event=${gid}`);
-    if(Array.isArray(d?.rosters))for(const tr of d.rosters)for(const e of(tr?.roster||[])){
-      const n=e?.athlete?.displayName;if(!n||!e.stats)continue;
+  let bd=0, completeBoxscores=0;
+  // Keep request bursts small and leave time for ASA/Opta if ESPN slows down.
+  // Aggregate resolved payloads in scoreboard order, independent of response order.
+  const BOX_BATCH=4, boxDeadline=Date.now()+5*60*1000;
+  for(let i=0;i<gameIds.length&&Date.now()<boxDeadline;i+=BOX_BATCH){
+    const batch=await Promise.all(gameIds.slice(i,i+BOX_BATCH).map(gid=>get(`${ESPN_WEB}/summary?event=${gid}`).catch(()=>null)));
+    for(const d of batch){
+    try{
+
+    if(Array.isArray(d?.rosters))for(const tr of d.rosters)for(const e of(Array.isArray(tr?.roster)?tr.roster:[])){
+      if(!hasEspnAppearance(e))continue;
+      const n=e.athlete.displayName;
       if(!espn[n])espn[n]={mins:0,goals:0,assists:0,shots:0,sot:0,fouls:0,yc:0,rc:0,saves:0,games:0,matchLog:[]};
         if(e?.athlete?.id&&!espnIdByName[n])espnIdByName[n]=String(e.athlete.id);
       espn[n].games++;espn[n].mins+=(e.starter?90:e.subbedIn?30:90);
       for(const s of e.stats){const v=s.value||0;switch(s.name){case"totalGoals":espn[n].goals+=v;break;case"goalAssists":espn[n].assists+=v;break;case"totalShots":espn[n].shots+=v;break;case"shotsOnTarget":espn[n].sot+=v;break;case"foulsCommitted":espn[n].fouls+=v;break;case"yellowCards":espn[n].yc+=v;break;case"redCards":espn[n].rc+=v;break;case"saves":espn[n].saves+=v;break;}}{const _c=d?.header?.competitions?.[0],_cs=_c?.competitors||[];let _hs=0,_as=0;for(const _q of _cs){if(_q.homeAway==="home")_hs=+(_q.score||0);else _as=+(_q.score||0);}const _gs={};for(const _s of e.stats)_gs[_s.name]=_s.value||0;const _other=d.rosters.find(x=>x!==tr);if(espn[n].matchLog)espn[n].matchLog.push({date:_c?.date||null,opp:_other?.team?.abbreviation||"",ha:tr?.homeAway==="home"?"H":"A",mins:(e.starter?90:e.subbedIn?30:90),g:_gs.totalGoals||0,a:_gs.goalAssists||0,sh:_gs.totalShots||0,sot:_gs.shotsOnTarget||0,fl:_gs.foulsCommitted||0,yc:_gs.yellowCards||0,rc:_gs.redCards||0,hs:_hs,as:_as});}
-    }}catch{}bd++;if(bd%10===0)process.stdout.write(`          ${bd}/${gameIds.length}\r`);await sleep(120);
+    }
+    if(d?.rosters?.length === 2 && d.rosters.every(tr=>hasEspnPlayerStats(tr?.roster)))completeBoxscores++;
+    }catch{}bd++;if(bd%10===0)process.stdout.write(`          ${bd}/${gameIds.length}\r`);
+    }
+    await sleep(200);
   }
-  console.log(`          ✅ ${Object.keys(espn).length} players from ${gameIds.length} games`);
+  if(bd<gameIds.length)console.warn(`          ⚠️ ESPN boxscore time budget reached after ${bd} of ${gameIds.length} requests`);
+  output.sourceCoverage = { espnBoxscores: measureEspnBoxscores(gameIds.length, completeBoxscores, scoreboardFailures) };
+  const espnHealth = espnBoxscoreHealth(output.sourceCoverage.espnBoxscores);
+  console.log(`          ${espnHealth.status==="ok"?"✅":"⚠️"} ${Object.keys(espn).length} players; ${espnHealth.label}`);
 
   // ═══════════════════════════════════════════════════════════════════════
   // SOURCE 2: ASA (xG, xA, Goals Added, xPass)
@@ -170,7 +191,7 @@ async function main() {
     // do — it returns every remaining row. That is harmless only while the endpoint stays under 1000
     // rows, and nothing guarantees it will.
     const page=await collectPaged(get,(off)=>`${ASA}/players/xgoals?season_name=${CY}&stage_name=Regular+Season${off?`&offset=${off}`:""}`,(r)=>r.player_id,{delayMs:300});
-    for(const p of page.rows){const n=asaNames[p.player_id]||p.player_id;/*6D*/if((asaIdsByName[n]||[]).length>1){asaDupNames.add(n);continue;}asaXG[n]={asaId:p.player_id,xg:p.xgoals||0,xa:p.xassists||0,shots:p.shots||0,sot:p.shots_on_target||0,goals:p.goals||0,assists:p.primary_assists||0,kp:p.key_passes||0,mins:p.minutes_played||0,pos:p.general_position||""};}
+    for(const p of page.rows){const n=asaNames[p.player_id]||p.player_id;/*6D*/if((asaIdsByName[n]||[]).length>1){asaDupNames.add(n);continue;}asaXG[n]={asaId:p.player_id,xg:p.xgoals||0,xa:p.xassists||0,shots:p.shots||0,sot:p.shots_on_target||0,goals:p.goals,assists:p.primary_assists,kp:p.key_passes||0,mins:p.minutes_played||0,pos:p.general_position||""};}
     console.log(`          ✅ ${Object.keys(asaXG).length} players (${page.requests} request${page.requests===1?"":"s"}, stopped: ${page.stop}${page.duplicates?`, ${page.duplicates} duplicate rows ignored`:""}${page.totalMismatch?`, ⚠ ${page.totalMismatch}`:""})`);
   }catch(e){console.error("          ❌",e.message);}
   await sleep(500);
@@ -254,11 +275,12 @@ async function main() {
   // Loaded from stats-cache.json (run `node fetch-mls-stats.js` first).
   // Keyed by sportecId, so the merge joins by ID, not fuzzy name matching.
   console.log("  [MLS Stats] Loading official Opta stats (stats-cache.json)...");
-  let mlsStats = {};
+  let mlsStats = {}, mlsStatsCache = null;
   try {
     const statsPath = path.join(__dirname, "public", "data", "stats-cache.json");
     if (!fs.existsSync(statsPath)) throw new Error("stats-cache.json missing — run `node fetch-mls-stats.js` first.");
     const sc = JSON.parse(fs.readFileSync(statsPath, "utf8"));
+    mlsStatsCache = sc;
     mlsStats = sc.players || {};
     const gkCount = Object.values(mlsStats).filter(p => p.goal_keeper).length;
     console.log(`          ✅ ${Object.keys(mlsStats).length} players (${gkCount} GK), keyed by sportecId`);
@@ -317,7 +339,7 @@ async function main() {
       throw new Error("rosters-cache.json missing — run `node fetch-mls-rosters.js` first.");
     }
     const rc = JSON.parse(fs.readFileSync(rostersPath, "utf8"));
-    mlsRoster = (rc.players || []).map(p => ({
+    mlsRoster = uniqueRosterPlayers(rc.players || []).map(p => ({
       // Shape compatible with the old ESPN-sourced roster items:
       name:    p.displayName || ((p.firstName || "") + " " + (p.lastName || "")).trim() || "Unknown",
       team:    p.clubAbbr,
@@ -363,7 +385,7 @@ async function main() {
     const hasESPN = (e.games || 0) > 0;
     const hasASA = !!xg.mins;
     const hasSofa = hasMLS;   // MLS now supplies the defensive/creative stats
-    const mins = e.mins || xg.mins || ms.normalized_player_minutes || 0;
+    const mins = xg.mins || ms.normalized_player_minutes || e.mins || 0;
 
     // [A.2 LAYER 1] Every MLS-rostered player is included. Players with stats
     // are 'available' (graded, leaderboards-eligible). Players without stats
@@ -401,8 +423,7 @@ async function main() {
       identityNote: (xg&&xg.asaId)?null:(asaDupNames.has(rp.name)?"ASA holds more than one player with this name":"no ASA row matched this player"),
       // ESPN
       matchLog: Array.isArray(e.matchLog) ? e.matchLog.slice().sort((x,y)=>String(x.date||"").localeCompare(String(y.date||""))) : [],
-      g: e.goals || xg.goals || 0,
-      as: e.assists || xg.assists || 0,
+      ...currentScoring(mlsStatsCache, CY, sid, xg),
       sh: e.shots || xg.shots || 0,
       so: e.sot || xg.sot || 0,
       fl: e.fouls || 0,
@@ -662,14 +683,11 @@ async function main() {
     if (fs.existsSync(prevPath)) {
       const prev = JSON.parse(fs.readFileSync(prevPath, "utf8"));
       if (prev && Array.isArray(prev.players) && prev.season === output.season) {
-        const have = new Set(output.players.map(p => p.n));
-        let carried = 0, flagged = 0;
-        for (const op of prev.players) {
-          if (!op || !op.n || have.has(op.n) || (op.m || 0) < 1) continue;
-          const missingRuns = (op.missingRuns || 0) + 1;
-          const rec = { ...op, missingRuns };
-          if (missingRuns >= 2) { rec.departed = true; flagged++; }
-          output.players.push(rec); carried++;
+        const retained = retainMissingPlayers(output.players, prev.players);
+        const carried = retained.length, flagged = retained.filter(p => p.departed).length;
+        for (const player of retained) {
+          const current = currentScoring(mlsStatsCache, CY, player.sportecId);
+          output.players.push({ ...player, g: current.g ?? player.g, as: current.as ?? player.as });
         }
         if (carried) console.log(`  [RETAIN] carried ${carried} missing player(s), ${flagged} flagged departed`);
         else console.log("  [RETAIN] no missing players this run");
@@ -755,7 +773,8 @@ async function main() {
     console.log(`  Existing cache values were preserved where possible (see fallback logs above).`);
     process.exit(1);
   } else {
-    console.log(`  ✅ Data quality check passed — all sources healthy\n`);
+    console.log("  ✅ Core data quality checks passed");
+    if (espnHealth.warning) console.log(`  ⚠️ ${espnHealth.warning}\n`);
   }
 }
 
