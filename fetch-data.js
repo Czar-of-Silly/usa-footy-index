@@ -163,10 +163,7 @@ async function main() {
   output.dataSources.push("ASA");
 
   console.log("  [ASA]  Player directory (paginated)...");
-  const asaNames={};
-  // 6D: display name -> every ASA player_id that carries it. A name held by two players must never
-  // resolve to one of them; the pair is refused below instead of quietly keeping whichever was last.
-  const asaIdsByName={};
+  let asaDirectory=[];
   try{
     // ASA's offset skips N rows and returns everything after them rather than a fixed-size page, so
     // the old "advance by 1000 until a short page" walk made four requests to fetch 3,588 rows —
@@ -174,33 +171,32 @@ async function main() {
     // stops the moment a request adds none, which terminates correctly for that behaviour, for
     // ordinary pagination, and for whatever the provider does next.
     const dir = await collectPaged(get, (off) => off === 0 ? `${ASA}/players` : `${ASA}/players?offset=${off}`, (x) => x.player_id, { delayMs: 300 });
-    for(const x of dir.rows){asaNames[x.player_id]=x.player_name;/*6D*/const _n=x.player_name;if(_n){asaIdsByName[_n]=asaIdsByName[_n]||[];if(!asaIdsByName[_n].includes(x.player_id))asaIdsByName[_n].push(x.player_id);}}
+    asaDirectory=dir.rows;
     const batch = dir.requests;
-    console.log(`          ✅ ${Object.keys(asaNames).length} players (${batch} request${batch===1?"":"s"}, stopped: ${dir.stop}${dir.duplicates?`, ${dir.duplicates} duplicate rows ignored`:""}${dir.totalMismatch?`, ⚠ ${dir.totalMismatch}`:""})`);
+    console.log(`          ✅ ${asaDirectory.length} players (${batch} request${batch===1?"":"s"}, stopped: ${dir.stop}${dir.duplicates?`, ${dir.duplicates} duplicate rows ignored`:""}${dir.totalMismatch?`, ⚠ ${dir.totalMismatch}`:""})`);
   }catch(e){console.error("          ❌",e.message);}
   const asaTeams={};
   try{const t=await get(`${ASA}/teams`);for(const x of t){const a=norm(x.team_abbreviation);if(a)asaTeams[x.team_id]=a;}console.log(`          ✅ ${Object.keys(asaTeams).length} teams`);}catch{}
   await sleep(500);
 
   console.log("  [ASA]  xGoals...");
-  const asaXG={};
-  const asaDupNames=new Set();/*6D: names ASA itself cannot disambiguate*/
+  const asaXG=Object.create(null);
   try{
     // Same safe walk as the player directory: dedupe by player_id, stop on no forward progress.
     // The old "advance by 1000 until a short page" loop assumed fixed-size pages, which ASA does not
     // do — it returns every remaining row. That is harmless only while the endpoint stays under 1000
     // rows, and nothing guarantees it will.
     const page=await collectPaged(get,(off)=>`${ASA}/players/xgoals?season_name=${CY}&stage_name=Regular+Season${off?`&offset=${off}`:""}`,(r)=>r.player_id,{delayMs:300});
-    for(const p of page.rows){const n=asaNames[p.player_id]||p.player_id;/*6D*/if((asaIdsByName[n]||[]).length>1){asaDupNames.add(n);continue;}asaXG[n]={asaId:p.player_id,xg:p.xgoals||0,xa:p.xassists||0,shots:p.shots||0,sot:p.shots_on_target||0,goals:p.goals,assists:p.primary_assists,kp:p.key_passes||0,mins:p.minutes_played||0,pos:p.general_position||""};}
+    for(const p of page.rows){asaXG[p.player_id]={xg:p.xgoals||0,xa:p.xassists||0,shots:p.shots||0,sot:p.shots_on_target||0,goals:p.goals,assists:p.primary_assists,kp:p.key_passes||0,mins:p.minutes_played||0,pos:p.general_position||""};}
     console.log(`          ✅ ${Object.keys(asaXG).length} players (${page.requests} request${page.requests===1?"":"s"}, stopped: ${page.stop}${page.duplicates?`, ${page.duplicates} duplicate rows ignored`:""}${page.totalMismatch?`, ⚠ ${page.totalMismatch}`:""})`);
   }catch(e){console.error("          ❌",e.message);}
   await sleep(500);
 
   console.log("  [ASA]  Goals Added...");
-  const asaGA={};
+  const asaGA=Object.create(null);
   try{
     const page=await collectPaged(get,(off)=>`${ASA}/players/goals-added?season_name=${CY}&stage_name=Regular+Season${off?`&offset=${off}`:""}`,(r)=>r.player_id,{delayMs:300});
-    for(const p of page.rows){const n=asaNames[p.player_id]||p.player_id;if(!asaGA[n])asaGA[n]={dribbling:0,fouling:0,interrupting:0,passing:0,receiving:0,shooting:0,total:0};
+    for(const p of page.rows){const n=p.player_id;if(!asaGA[n])asaGA[n]={dribbling:0,fouling:0,interrupting:0,passing:0,receiving:0,shooting:0,total:0};
     for(const a of(p.data||[])){const k=a.action_type?.toLowerCase();if(k&&asaGA[n][k]!==undefined)asaGA[n][k]=a.goals_added_raw||0;}
     asaGA[n].total=asaGA[n].dribbling+asaGA[n].fouling+asaGA[n].interrupting+asaGA[n].passing+asaGA[n].receiving+asaGA[n].shooting;}
     console.log(`          ✅ ${Object.keys(asaGA).length} players (${page.requests} request${page.requests===1?"":"s"}, stopped: ${page.stop}${page.duplicates?`, ${page.duplicates} duplicate rows ignored`:""}${page.totalMismatch?`, ⚠ ${page.totalMismatch}`:""})`);
@@ -208,17 +204,17 @@ async function main() {
   await sleep(500);
 
   console.log("  [ASA]  xPass...");
-  const asaPass={};
+  const asaPass=Object.create(null);
   try{
     const page=await collectPaged(get,(off)=>`${ASA}/players/xpass?season_name=${CY}&stage_name=Regular+Season${off?`&offset=${off}`:""}`,(r)=>r.player_id,{delayMs:300});
-    for(const p of page.rows){const n=asaNames[p.player_id]||p.player_id;asaPass[n]={pp:p.pass_completion_percentage?Math.round(p.pass_completion_percentage*1000)/10:0,xpp:p.xpass_completion_percentage?Math.round(p.xpass_completion_percentage*1000)/10:0,poe:p.passes_completed_over_expected?Math.round(p.passes_completed_over_expected*100)/100:0,att:p.attempted_passes||0};}
+    for(const p of page.rows){const n=p.player_id;asaPass[n]={pp:p.pass_completion_percentage?Math.round(p.pass_completion_percentage*1000)/10:0,xpp:p.xpass_completion_percentage?Math.round(p.xpass_completion_percentage*1000)/10:0,poe:p.passes_completed_over_expected?Math.round(p.passes_completed_over_expected*100)/100:0,att:p.attempted_passes||0};}
     console.log(`          ✅ ${Object.keys(asaPass).length} players (${page.requests} request${page.requests===1?"":"s"}, stopped: ${page.stop}${page.duplicates?`, ${page.duplicates} duplicate rows ignored`:""}${page.totalMismatch?`, ⚠ ${page.totalMismatch}`:""})`);
   }catch(e){console.error("          ❌",e.message);}
 
   console.log("  [ASA]  Salaries (2025)...");
-  const asaSalary={};
+  const asaSalary=Object.create(null);
   try{const d=await get(`${ASA}/players/salaries?season_name=2025`);
-  for(const p of d){const n=asaNames[p.player_id]||p.player_id;asaSalary[n]={base:p.base_salary||0,guaranteed:p.guaranteed_compensation||0};}
+  for(const p of d){const n=p.player_id;asaSalary[n]={base:p.base_salary||0,guaranteed:p.guaranteed_compensation||0};}
   console.log(`          ✅ ${Object.keys(asaSalary).length} players`);}catch(e){console.error("          ❌",e.message);}
 
   // ═══════════════════════════════════════════════════════════════════════
@@ -310,7 +306,7 @@ async function main() {
   // XVqKLXRaQ0 — its stats and its identity — on both "Tiago" entries, who are two distinct Opta
   // players. createFinder identifies a claimant by its sportecId and refuses a name held by more
   // than one roster row; see src/data/roster-join.js.
-  const { createFinder } = require("./src/data/roster-join.js");
+  const { createFinder, matchAsaPlayers } = require("./src/data/roster-join.js");
   // built AFTER mlsRoster is populated (below) — the duplicate-name counts are derived from it, and
   // constructing it here against an empty array would silently disable rule 2.
   let find;
@@ -361,17 +357,20 @@ async function main() {
   }
 
 
+  const asaMatches = matchAsaPlayers(mlsRoster, asaDirectory);
+  console.log(`  [ASA] Matched ${asaMatches.size}/${mlsRoster.length} roster rows to unique ASA identities`);
   let merged=0, partial=0, skipped=0, unavailable=0;
   for (const [rpIndex, rp] of mlsRoster.entries()) {         // [A.2] iterate MLS roster, not ESPN
     const e = find(rp, rpIndex, espn) || {};                     // [A.2] fuzzy ESPN lookup
-    const xg = find(rp, rpIndex, asaXG) || {};
-    const ga = find(rp, rpIndex, asaGA) || {};
-    const pass = find(rp, rpIndex, asaPass) || {};
+    const asaId = asaMatches.get(rp);
+    const xg = asaXG[asaId] || {};
+    const ga = asaGA[asaId] || {};
+    const pass = asaPass[asaId] || {};
     const sofa = find(rp, rpIndex, sofaStats) || {};
     const _exKey = (rp._mls && rp._mls.sportecId) ? ("sportec:" + rp._mls.sportecId) : ("name:" + rp.name);/*6D.1*/
     const ex = existingPlayers[_exKey] || {};
     const sofaOK = !!sofa.tackles || !!sofa.interceptions || !!sofa.dribbles || !!sofa.aerialsWon;
-    const sal = find(rp, rpIndex, asaSalary) || {};
+    const sal = asaSalary[asaId] || {};
     const mvVal = find(rp, rpIndex, sofaValues) || 0;
     const sofaImg = typeof sofaImages !== 'undefined' ? (find(rp, rpIndex, sofaImages) || null) : null;
     const sofaId = typeof sofaPlayerIds !== 'undefined' ? (find(rp, rpIndex, sofaPlayerIds) || null) : null;
@@ -418,9 +417,9 @@ async function main() {
       optaId:         _m.optaId || null,
       // 6D: provider identity, carried on the row instead of being used as a lookup key and thrown
       // away. `ids.asa` is the only one stable across seasons — Opta and Sportec identify a player
-      // within this season only. A name ASA itself cannot disambiguate yields no asa id at all.
-      ids: (function(){const o={};if(_m.optaId)o.opta=String(_m.optaId);if(_m.sportecId)o.sportec=String(_m.sportecId);if(xg&&xg.asaId)o.asa=xg.asaId;return o;})(),
-      identityNote: (xg&&xg.asaId)?null:(asaDupNames.has(rp.name)?"ASA holds more than one player with this name":"no ASA row matched this player"),
+      // within this season only. Unresolved identities have no ASA ID.
+      ids: (function(){const o={};if(_m.optaId)o.opta=String(_m.optaId);if(_m.sportecId)o.sportec=String(_m.sportecId);if(asaId)o.asa=asaId;return o;})(),
+      identityNote: !asaId ? "no verified ASA identity" : !xg.mins ? "no ASA season xG data" : null,
       // ESPN
       matchLog: Array.isArray(e.matchLog) ? e.matchLog.slice().sort((x,y)=>String(x.date||"").localeCompare(String(y.date||""))) : [],
       ...currentScoring(mlsStatsCache, CY, sid, xg),
@@ -747,7 +746,7 @@ async function main() {
     console.log(`  ⚠️  ${noASA.length} players with 2+ goals but NO ASA data:`);
     noASA.sort((a,b)=>b.g-a.g).slice(0,10).forEach(p=>console.log(`     ${p.g}G ${p.n} (${p.t})`));
   }
-  console.log(`  ASA directory: ${Object.keys(asaNames).length} names | xG data: ${Object.keys(asaXG).length} | G+ data: ${Object.keys(asaGA).length} | Pass data: ${Object.keys(asaPass).length}`);
+  console.log(`  ASA directory: ${asaDirectory.length} names | xG data: ${Object.keys(asaXG).length} | G+ data: ${Object.keys(asaGA).length} | Pass data: ${Object.keys(asaPass).length}`);
   console.log(get.report());
   console.log(`  [JOIN] name-matched ${find.stats.resolvedByName} · refused ${find.stats.duplicateRosterName} for a duplicate roster name · refused ${find.stats.alreadyClaimed} already-claimed source rows`);
   console.log(`  ASA      Salaries: ${withSalary}`);
