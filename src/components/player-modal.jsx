@@ -6,6 +6,7 @@ import { FormSparkline, FormTrend, RadarChart } from "./charts.jsx";
 import { Badge, CardButton, PctBadge, TeamBadge } from "./ui.jsx";
 import { T, gc, gl, vc } from "../theme.mjs";
 import { useEffect, useState } from "../ui/runtime.jsx";
+import { useModalFocus } from "../ui/modal-focus.jsx";
 import { matchLogSummary } from "../ui/player-display.mjs";
 import { dv, fv, sv } from "../util/format.mjs";
 
@@ -15,6 +16,7 @@ export function PlayerModal({player:p,onClose,onCompare,isInCompare,allSeasons,c
   const[shareMsg,setShareMsg]=useState("");
   const[hsError,setHsError]=useState(false);
   useEffect(()=>setHsError(false),[p?.id]);
+  const dialogRef=useModalFocus(!!p,onClose);
   if(!p)return null;
   const ae=Number(p.passAboveExp);
   const pct=pctRanks||{};
@@ -33,16 +35,16 @@ export function PlayerModal({player:p,onClose,onCompare,isInCompare,allSeasons,c
     </div>
   );
   return <div onClick={onClose} style={{position:"fixed",inset:0,background:"rgba(0,0,0,.4)",zIndex:1000,display:"flex",alignItems:"center",justifyContent:"center",padding:16,backdropFilter:"blur(4px)"}}>
-    <div onClick={e=>e.stopPropagation()} className="resp-modal" style={{background:T.bg,border:`1px solid ${T.border}`,borderRadius:0,maxWidth:860,maxHeight:"92vh",width:"calc(100% - 16px)",overflowY:"auto",animation:"modalIn .3s ease",boxShadow:"0 24px 60px rgba(0,0,0,.2)",position:"relative"}}>
+    <div ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={p.name+" player profile"} onClick={e=>e.stopPropagation()} className="resp-modal player-modal" style={{background:T.bg,border:`1px solid ${T.border}`,borderRadius:0,maxWidth:860,maxHeight:"92dvh",width:"calc(100% - 16px)",overflowY:"auto",overscrollBehavior:"contain",animation:"modalIn .3s ease",boxShadow:"0 24px 60px rgba(0,0,0,.2)",position:"relative"}}>
       {/* Close */}
       <button aria-label="Share this player" title="Copy link" onClick={async()=>{const url=window.location.href;const title=document.title;try{if(navigator.share){await navigator.share({title,url});return;}}catch(e){if(e&&e.name==="AbortError")return;}try{await navigator.clipboard.writeText(url);setShareMsg("Link copied");}catch(e){setShareMsg(url);}setTimeout(()=>setShareMsg(""),1800);}} style={{position:"absolute",top:12,right:46,background:T.bg,border:`1px solid ${T.border}`,borderRadius:0,color:T.ink,height:26,padding:"0 9px",cursor:"pointer",fontSize:11.5,fontWeight:700,letterSpacing:.6,textTransform:"uppercase",fontFamily:T.sans,display:"flex",alignItems:"center",gap:5,zIndex:10}}><svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M12 15V3m0 0L8 7m4-4 4 4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>{shareMsg||"Share"}</button>
-      <button onClick={onClose} style={{position:"absolute",top:12,right:12,background:T.bg,border:`1px solid ${T.border}`,borderRadius:0,color:T.ink,width:26,height:26,cursor:"pointer",fontSize:18,fontWeight:700,display:"flex",alignItems:"center",justifyContent:"center",zIndex:10,lineHeight:1,fontFamily:T.sans}}>×</button>
+      <button type="button" aria-label="Close player profile" onClick={onClose} style={{position:"absolute",top:12,right:12,background:T.bg,border:`1px solid ${T.border}`,borderRadius:0,color:T.ink,width:26,height:26,cursor:"pointer",fontSize:18,fontWeight:700,display:"flex",alignItems:"center",justifyContent:"center",zIndex:10,lineHeight:1,fontFamily:T.sans}}>×</button>
       {/* Header */}
-      <div style={{padding:"28px 48px 24px 32px",borderBottom:`1px solid ${T.border}`}}>
-        <div style={{display:"flex",alignItems:"center",gap:16}}>
+      <div className="player-modal-heading" style={{padding:"28px 48px 24px 32px",borderBottom:`1px solid ${T.border}`}}>
+        <div className="player-modal-identity" style={{display:"flex",alignItems:"center",gap:16}}>
           {(p.localHeadshot||p.headshot)&&!hsError?<img src={p.localHeadshot||p.headshot} alt={p.name} style={{width:76,height:76,borderRadius:"50%",objectFit:"cover",border:`2px solid ${T.border}`,flexShrink:0}} onError={()=>setHsError(true)}/>:<TeamBadge abbr={p.team} size={52} logo={p.teamLogo}/>}
           <div style={{flex:1}}>
-            <div style={{fontFamily:T.display,fontWeight:700,fontSize:34,color:T.ink,letterSpacing:-.5,lineHeight:1}}>{p.name}</div>
+            <div className="player-modal-name" style={{fontFamily:T.display,fontWeight:700,fontSize:34,color:T.ink,letterSpacing:-.5,lineHeight:1}}>{p.name}</div>
             <div style={{display:"flex",gap:12,marginTop:2,fontSize:13,color:T.textDim,fontFamily:T.sans,flexWrap:"wrap"}}>
               <span style={{fontWeight:600}}>{p.position}</span>{p.rated&&p.mins<450&&<span title="Provisional — under 450 minutes played" style={{fontSize:10,fontFamily:T.sans,fontWeight:700,color:T.textMute,background:`${T.textMute}15`,padding:"1px 5px",borderRadius:0,letterSpacing:.5,flexShrink:0,marginLeft:6}}>PROV</span>}
               <span style={{color:T.border}}>|</span><span>{p.teamName}{p.prevTeam&&<span style={{fontSize:11.5,color:T.accent,fontWeight:600}}> (prev: {p.prevTeam})</span>}</span>
@@ -66,7 +68,7 @@ export function PlayerModal({player:p,onClose,onCompare,isInCompare,allSeasons,c
       </div>}
       {p.rated&&<>
       {/* Grade strip */}
-      <div style={{display:"grid",gridTemplateColumns:"repeat(6,1fr)",borderBottom:`1px solid ${T.border}`}}>
+      <div className="player-modal-grades" style={{display:"grid",gridTemplateColumns:"repeat(6,1fr)",borderBottom:`1px solid ${T.border}`}}>
         {(p.position==="GK"||p.position==="Goalkeeper"?[{l:"OVERALL",g:p.overall},{l:"SHOT-STOP",g:p.attack},{l:"DISTRIBUTION",g:p.passing},{l:"COMMAND",g:p.defense},{l:"SWEEPING",g:p.creativity},{l:"HANDLING",g:p.carrying}]:[{l:"OVERALL",g:p.overall},{l:"ATTACK",g:p.attack},{l:"PASSING",g:p.passing},{l:"DEFENSE",g:p.defense},{l:"CREATIVITY",g:p.creativity},{l:"CARRYING",g:p.carrying}]).map(r=>(
           <div key={r.l} style={{padding:"18px 12px",textAlign:"center",borderRight:`1px solid ${T.borderLt}`}}>
             <div style={{fontFamily:T.display,fontWeight:700,fontSize:24,color:gc(r.g),lineHeight:1}}>{r.g}</div>
@@ -108,9 +110,9 @@ export function PlayerModal({player:p,onClose,onCompare,isInCompare,allSeasons,c
       {/* Stats — 3x2 grid */}
       <div className="resp-col resp-pad" style={{padding:"24px 38px",display:"flex",gap:28,borderBottom:`1px solid ${T.borderLt}`,alignItems:"center"}}>
         <RadarChart grades={{overall:p.overall,attack:p.attack,passing:p.passing,defense:p.defense,creativity:p.creativity,carrying:p.carrying}}/>
-        <div style={{flex:1}}>
+        <div className="player-modal-percentiles" style={{flex:1,minWidth:0}}>
           <div style={{fontSize:11,color:T.textMute,fontWeight:600,letterSpacing:1.5,fontFamily:T.sans,textTransform:"uppercase",marginBottom:10}}>Percentile Ranks vs All Players</div>
-          <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:"6px 16px"}}>
+          <div className="player-percentile-grid" style={{display:"grid",gridTemplateColumns:"repeat(3,minmax(0,1fr))",gap:"6px 16px"}}>
             {[{l:"Overall",k:"overall"},{l:"Attack",k:"attack"},{l:"Passing",k:"passing"},{l:"Defense",k:"defense"},{l:"Creativity",k:"creativity"},{l:"Carrying",k:"carrying"},{l:"Goals",k:"goals"},{l:"Assists",k:"assists"},{l:"Clearances",k:"clearances"},{l:"Key Passes",k:"keyPasses"},{l:"Nutmegs",k:"nutmegs"},{l:"Pressures",k:"pressures"}].map(s=>{
               const v=pct[s.k];const c=v>=90?"#B68D40":v>=75?T.green:v>=50?T.blue:v>=25?T.textDim:T.red;
               return <div key={s.k} style={{display:"flex",alignItems:"center",gap:6}}>
@@ -297,7 +299,7 @@ export function PlayerModal({player:p,onClose,onCompare,isInCompare,allSeasons,c
         <div style={{fontSize:12,color:T.textDim,fontFamily:T.sans,marginBottom:8}}>
           <b>{logSummary.title}</b> {logSummary.logged>0?"A dash is unavailable, not zero.":logSummary.detail}
         </div>
-        {logSummary.logged>0&&<div style={{maxHeight:200,overflowY:"auto",overflowX:"auto",borderRadius:0,border:`1px solid ${T.borderLt}`,WebkitOverflowScrolling:"touch"}}>
+        {logSummary.logged>0&&<div tabIndex={0} role="region" aria-label="Match log rows; scroll for more columns" style={{maxHeight:200,overflowY:"auto",overflowX:"auto",borderRadius:0,border:`1px solid ${T.borderLt}`,WebkitOverflowScrolling:"touch"}}>
           <div style={{display:"grid",gridTemplateColumns:"64px 40px 36px 36px 30px 30px 36px 1fr",fontSize:11,color:T.textMute,fontWeight:600,letterSpacing:.5,fontFamily:T.sans,textTransform:"uppercase",padding:"6px 10px",background:T.card,borderBottom:`1px solid ${T.border}`,position:"sticky",top:0}}>
             <div>Date</div><div>Opp</div><div style={{textAlign:"center"}}>H/A</div><div style={{textAlign:"center"}}>Min</div><div style={{textAlign:"center"}}>G</div><div style={{textAlign:"center"}}>A</div><div style={{textAlign:"center"}}>Rtg</div><div style={{textAlign:"center"}}>Result</div>
           </div>
@@ -340,7 +342,7 @@ export function PlayerModal({player:p,onClose,onCompare,isInCompare,allSeasons,c
         </div>
       </div>}
 
-            <div style={{padding:"12px 28px",borderTop:`1px solid ${T.border}`,display:"flex",justifyContent:"space-between",alignItems:"center"}}>
+            <div className="player-modal-actions" style={{padding:"12px 28px",borderTop:`1px solid ${T.border}`,display:"flex",justifyContent:"space-between",alignItems:"center"}}>
         <div style={{fontSize:11,color:T.textMute,fontFamily:T.sans,fontStyle:"italic"}}>Stats via ESPN, ASA, MLS Official · USA Footy Index</div>
         <div style={{display:"flex",gap:8}}>
           <button onClick={async()=>{

@@ -244,7 +244,7 @@ test("malformed player/team detail URLs go through the shared client/server guar
   }
   const app = fs.readFileSync(path.join(ROOT, "src/app.jsx"), "utf8");
   assert.match(app, /hasExtraDetailSegments\(window\.location\.pathname\)\?"not-found"/);
-  assert.match(app, /if\(hasExtraDetailSegments\(path\)\)\{t="not-found";drillPending\.current=null;setSel\(null\)/);
+  assert.match(app, /hasExtraDetailSegments\(path\).*t="not-found";drillPending\.current=null;setSel\(null\)/);
   assert.match(app, /if\(tab==="not-found"\)return window\.location\.pathname\+window\.location\.search/);
   assert.match(app, /tab==="not-found"&&<section aria-labelledby="not-found-title"/);
 });

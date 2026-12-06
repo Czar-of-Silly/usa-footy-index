@@ -3,6 +3,7 @@ import { matchRating } from "../analytics/form.mjs";
 import { tcm } from "../data/teams.mjs";
 import { T, gb, gc, gl } from "../theme.mjs";
 import { useEffect, useMemo, useRef, useState } from "../ui/runtime.jsx";
+import { useModalFocus } from "../ui/modal-focus.jsx";
 import { searchPlayers } from "../ui/player-display.mjs";
 import { dv } from "../util/format.mjs";
 
@@ -60,17 +61,11 @@ export function NavIcon({name,size=20}){
   return <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" focusable="false">{P[name]||null}</svg>;
 }
 
-export function BottomSheet({open,onClose,title,children}){
-  useEffect(()=>{
-    if(!open)return;
-    const h=e=>{if(e.key==="Escape")onClose();};
-    document.addEventListener("keydown",h);
-    const prev=document.body.style.overflow;document.body.style.overflow="hidden";
-    return()=>{document.removeEventListener("keydown",h);document.body.style.overflow=prev;};
-  },[open]);
+export function BottomSheet({open,onClose,title,children,preferInput=false}){
+  const dialogRef=useModalFocus(open,onClose,preferInput);
   if(!open)return null;
   return <div onClick={onClose} style={{position:"fixed",inset:0,zIndex:1200,background:"rgba(0,0,0,.35)",backdropFilter:"blur(2px)"}}>
-    <div role="dialog" aria-modal="true" aria-label={title} onClick={e=>e.stopPropagation()} className="usfi-sheet" style={{position:"absolute",left:0,right:0,bottom:0,background:T.bg,borderTop:`3px solid ${T.ink}`,maxHeight:"82vh",overflowY:"auto",padding:"14px 16px calc(18px + env(safe-area-inset-bottom))",boxShadow:"0 -12px 40px rgba(0,0,0,.18)"}}>
+    <div ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title} onClick={e=>e.stopPropagation()} className="usfi-sheet" style={{position:"absolute",left:0,right:0,bottom:0,background:T.bg,borderTop:`3px solid ${T.ink}`,maxHeight:"82dvh",overflowY:"auto",overscrollBehavior:"contain",padding:"14px 16px calc(18px + env(safe-area-inset-bottom))",boxShadow:"0 -12px 40px rgba(0,0,0,.18)"}}>
       <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:12,borderBottom:`1px solid ${T.borderLt}`,paddingBottom:8}}>
         <div style={{fontFamily:T.display,fontWeight:700,fontSize:19,color:T.ink}}>{title}</div>
         <button onClick={onClose} aria-label="Close" style={{background:"none",border:`1px solid ${T.border}`,width:32,height:32,fontSize:20,lineHeight:1,cursor:"pointer",color:T.ink,fontFamily:T.serif,borderRadius:0}}>×</button>
@@ -235,10 +230,11 @@ export function PlayerSearch({players,onSelect,wide,autoFocus}){
   const res=useMemo(()=>searchPlayers(players,q,wide?12:8),[q,players,wide]);
   return <div ref={ref} style={{position:"relative",width:"100%",maxWidth:wide?"none":240}}>
     <input value={q} aria-label="Search players and teams" autoFocus={!!autoFocus} onChange={e=>{setQ(e.target.value);setOpen(true);}} placeholder={wide?"Search players or teams\u2026":"Search players..."} onFocus={()=>setOpen(true)} style={{width:"100%",padding:wide?"12px 14px":"8px 12px",background:T.surface,border:`1px solid ${T.border}`,borderRadius:0,color:T.text,fontSize:13,fontFamily:T.sans,outline:"none"}}/>
+    {wide&&open&&q.trim().length>=2&&res.length===0&&<div role="status" style={{fontSize:13,padding:"10px 12px",color:T.textDim}}>No matching players or teams.</div>}
     {open&&res.length>0&&<div style={{position:wide?"static":"absolute",top:"100%",left:0,right:0,background:T.surface,border:`1px solid ${T.border}`,borderTop:"none",borderBottomLeftRadius:6,borderBottomRightRadius:6,zIndex:500,maxHeight:320,overflowY:"auto",boxShadow:"0 12px 32px rgba(0,0,0,.12)"}}>
-      {res.map((p,i)=><div key={p.id} onClick={()=>{onSelect(p);setQ("");setOpen(false);}} style={{display:"flex",alignItems:"center",gap:10,padding:"10px 12px",borderTop:i?`1px solid ${T.borderLt}`:"none",cursor:"pointer",transition:"background .1s"}} onMouseEnter={e=>e.currentTarget.style.background=T.card} onMouseLeave={e=>e.currentTarget.style.background="transparent"}>
+      {res.map((p,i)=><button type="button" key={p.id} onClick={()=>{onSelect(p);setQ("");setOpen(false);}} style={{display:"flex",width:"100%",textAlign:"left",background:T.surface,border:0,alignItems:"center",gap:10,padding:"10px 12px",borderTop:i?`1px solid ${T.borderLt}`:"none",cursor:"pointer",transition:"background .1s"}} onMouseEnter={e=>e.currentTarget.style.background=T.card} onMouseLeave={e=>e.currentTarget.style.background="transparent"}>
         <TeamBadge abbr={p.team} size={36} logo={p.teamLogo}/><div style={{flex:1,minWidth:0}}><div style={{fontFamily:T.serif,fontWeight:600,fontSize:12,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis",color:T.ink}}>{p.name}</div><div style={{fontSize:11,color:T.textDim,fontFamily:T.sans}}>{p.position} · {p.teamName}</div></div><Badge grade={p.overall} rated={p.rated} size="sm"/>
-      </div>)}
+      </button>)}
     </div>}
   </div>;
 }
