@@ -137,4 +137,29 @@ function matchLogCoverage(observed, expected) {
     : observed === expected ? "complete" : observed ? "partial" : "missing" };
 }
 
-module.exports = { matchEspnPlayers, matchLogCoverage, espnMissingPinnedProfiles };
+// Houston's final report confirms Gillingham replaced Bond during warmups.
+// ESPN's Portland box score still credits Bond with an appearance and keeper
+// stats. Correct this exact stale lineup without transferring any player stats.
+// https://www.houstondynamofc.com/news/houston-dynamo-fc-fall-3-1-on-the-road-to-the-portland-timbers
+function correctEspnAppearance(eventId, summary) {
+  if (String(eventId) !== "761933" || String(summary?.header?.id) !== "761933") return summary;
+  const fixture = summary.header.competitions?.[0];
+  if (String(fixture?.id) !== "761933" || Date.parse(fixture.date) !== Date.parse("2026-11-02T02:45Z")) return summary;
+  const home = fixture.competitors?.find(p => p.homeAway === "home");
+  const away = fixture.competitors?.find(p => p.homeAway === "away");
+  if (String(home?.team?.id) !== "9723" || String(home?.score) !== "3" ||
+      String(away?.team?.id) !== "6077" || String(away?.score) !== "1" || !Array.isArray(summary.rosters)) return summary;
+
+  const houston = summary.rosters.find(t => t.team?.abbreviation === "HOU" && t.homeAway === "away");
+  if (!Array.isArray(houston?.roster)) return summary;
+  const bond = houston.roster.filter(p => String(p.athlete?.id) === "65434");
+  const gillingham = houston.roster.filter(p => String(p.athlete?.id) === "331136");
+  const appearances = p => Number(p?.stats?.find(s => s.name === "appearances")?.value);
+  if (bond.length !== 1 || gillingham.length !== 1 || appearances(bond[0]) !== 1 || appearances(gillingham[0]) !== 0) return summary;
+  const roster = houston.roster.flatMap(p => p === bond[0] ? [] : p === gillingham[0] ? [{
+    athlete: p.athlete, starter: true, correctedFixtureAppearance: true, stats: [{ name: "appearances", value: 1 }],
+  }] : [p]);
+  return { ...summary, rosters: summary.rosters.map(t => t === houston ? { ...t, roster } : t) };
+}
+
+module.exports = { matchEspnPlayers, matchLogCoverage, espnMissingPinnedProfiles, correctEspnAppearance };
