@@ -52,9 +52,9 @@ for (const s of cache.standings) {
   teamGrade[s.team] = wt > 0 ? Math.round(ws / wt) : 55;
 }
 
-// points table (pts, gd, gf)
-const table = [...cache.standings].sort((a, b) => (b.pts || 0) - (a.pts || 0) || ((b.gf || 0) - (b.ga || 0)) - ((a.gf || 0) - (a.ga || 0)) || (b.gf || 0) - (a.gf || 0));
-const tableRank = {}; table.forEach((s, i) => { tableRank[s.team] = i + 1; });
+// Match the verified table order; omit unresolved ranks from movement data.
+const { standingsRankMap } = require("./src/analytics/standings.js");
+const tableRank = Object.fromEntries(standingsRankMap(cache.standings,season));
 
 // power = 50% normalized pts + 30% grade + 20% last-5 form (identical to the Table tab)
 const { leagueMatches } = require("./src/data/playoffs.js");
@@ -91,4 +91,4 @@ hist.sort((a, b) => Date.parse(a.date) - Date.parse(b.date));
 hist = hist.slice(-120);
 fs.writeFileSync(seasonPath, JSON.stringify(hist));
 fs.writeFileSync(OUT, JSON.stringify(hist));
-console.log("✅ rank-history: " + hist.length + " snapshot(s), latest " + day + " — power #1 " + power[0].team + ", grade #1 " + Object.entries(teamGrade).sort((a, b) => b[1] - a[1])[0][0] + ", table #1 " + table[0].team);
+console.log("✅ rank-history: " + hist.length + " snapshot(s), latest " + day + " — power #1 " + power[0].team + ", grade #1 " + Object.entries(teamGrade).sort((a, b) => b[1] - a[1])[0][0] + ", table #1 " + (Object.keys(tableRank)[0] ?? "unresolved"));

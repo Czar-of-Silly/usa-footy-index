@@ -154,9 +154,16 @@ test("a season with no fixtures drops the form term from Power Rankings instead 
   assert.ok(Math.abs(noForm.weights.points + noForm.weights.grade - 1) < 1e-9, "remaining weights renormalise");
   // the specific regression: a neutral 50 used to stand in for form
   assert.notEqual(noForm.value, Math.round(80 * .5 + 70 * .3 + 50 * .2), "no synthetic neutral form");
-  // and the archive caches really do carry no fixtures, so this path is the live one
+  // Archive caches have no match strip. Current-season form comes from the verified
+  // regular-season results file even when the rolling match strip is empty.
   for (const yr of [2024, 2025]) { const c = cacheFor(yr); if (c) assert.equal((c.matches || []).length, 0, `${yr} has no fixture list`); }
-  assert.ok((cacheFor(2026).matches || []).length > 0, "2026 does");
+  const current = cacheFor(2026);
+  const form = JSON.parse(fs.readFileSync(path.join(ROOT, "public/data/team-form-2026.json"), "utf8"));
+  const { publishedClubForm } = require("../src/data/team-form.js");
+  assert.equal(current.standings.length, 30);
+  for (const club of current.standings) {
+    assert.equal(publishedClubForm(form, 2026, club)?.results.length, 5, `${club.team} has five verified form results`);
+  }
 });
 
 // ── 18–21. Best XI ──────────────────────────────────────────────────────────

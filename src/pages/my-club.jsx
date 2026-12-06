@@ -1,4 +1,5 @@
 // pages/my-club.jsx — extracted verbatim from the former inline app (Phase 5.3). Do not edit behaviour here without tests.
+import standingsOrder from "../analytics/standings.js";
 import { computeForm } from "../analytics/form.mjs";
 import { posGroupOf } from "../analytics/matchup.mjs";
 import { powerRankFor } from "../analytics/power-rank.mjs";
@@ -42,8 +43,7 @@ export function MyClubDesk({abbr,teams,standings,matches,players,logos,isMobile,
   const t=teams.find(x=>x.abbr===abbr)||MLS_TEAMS.find(x=>x.abbr===abbr);
   if(!t)return null;
   const s=standings.find(x=>x.team===abbr)||{};
-  const ptsOrder=[...standings].sort((a,b)=>(b.pts||0)-(a.pts||0)||((b.gf||0)-(b.ga||0))-((a.gf||0)-(a.ga||0))||(b.gf||0)-(a.gf||0)).map(x=>x.team);
-  const tableRank=ptsOrder.indexOf(abbr)+1||null;
+  const tableRank=standingsOrder.standingsRankMap(standings).get(abbr)??null;
   const gradeRank=(()=>{const o=[...teams].filter(x=>x.overall!=null).sort((a,b)=>b.overall-a.overall).map(x=>x.abbr);const i=o.indexOf(abbr);return i<0?null:i+1;})();
   const powerRank=powerRankFor(abbr,teams,standings,matches);
   const now=Date.now();

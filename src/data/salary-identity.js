@@ -38,6 +38,9 @@ const VERIFIED_GUIDE_NAMES = {
   "MLS-OBJ-00077Y": ["Carlos Garcés"], // lagalaxy.com/news/la-galaxy-acquire-defender-emiro-garces-on-loan-from-deportivo-pereira
   "MLS-OBJ-0001J2": ["João Klauss de Mello"], // St. Louis CITY SC official media guide
   "MLS-OBJ-0007VO": ["João Gabriel Martins Peglow"], // theanalyst.com/players/12768/peglow
+  "MLS-OBJ-0007XE": ["Rafael Cabral Barbosa"], // Opta full name
+  "MLS-OBJ-0005JS": ["Nicolas Hansen"], // Colorado Rapids first-team contract announcement
+  "MLS-OBJ-000CI0": ["Guilherme Augusto Vieira dos Santos"], // CBF player record names Houston Dynamo
   "MLS-OBJ-000397": ["Rafael Navarro Leal"], // theanalyst.com/players/13168/rafael-navarro
 };
 const validMoney = (value) => typeof value === "number" && Number.isFinite(value) && value >= 0;

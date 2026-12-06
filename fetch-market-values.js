@@ -1,27 +1,16 @@
-// fetch-market-values.js
-// Market values for the Trade Machine, sourced from the community-maintained
-// Transfermarkt dataset (dcaribou/transfermarkt-datasets, published on Kaggle,
-// refreshed ~weekly by THEIR CI — no scraping, no auth, no IP blocks).
-//
-// What it does:
-//   1. Downloads players.csv (public, unauthenticated) — skipped if the local
-//      market-values-cache.json is fresher than MAX_AGE_DAYS.
-//   2. Filters to MLS clubs, converts EUR -> USD.
-//   3. Verifies unique full names within the same club and writes `mv`
-//      (plus `contractExpiry`) onto each matched player.
-//   4. Writes public/data/market-values-cache.json (the standalone store, so
-//      daily fetch-data rebuilds can re-apply without re-downloading).
-//
-// Run AFTER fetch-data.js (daily is fine — download only happens when stale).
-// Usage: node fetch-market-values.js [--force]   (--force re-downloads)
-
+// Refresh identity-checked estimates from the Transfermarkt dataset mirrors.
+// A download check is not a valuation date. Use --cache-only to skip upstream.
 const fs = require("fs");
 const path = require("path");
 const https = require("https");
-const { applyMarketValues, freshDate } = require("./src/data/market-values.js");
+const { gunzipSync } = require("node:zlib");
+const { applyMarketValues, freshDate, validDate } = require("./src/data/market-values.js");
 const { requireFeedSeason } = require("./src/data/feed-season.js");
 
-const CSV_URL = "https://www.kaggle.com/api/v1/datasets/download/davidcariboo/player-scores/players.csv";
+// Mirrors documented in dcaribou/transfermarkt-datasets.
+const DATA_HOST = "https://pub-e682421888d945d684bcae8890b0ec20.r2.dev/data";
+const PLAYERS_URL = DATA_HOST + "/players.csv.gz";
+const VALUATIONS_URL = DATA_HOST + "/player_valuations.csv.gz";
 const EUR_TO_USD = 1.10;        // update quarterly-ish
 const MAX_AGE_DAYS = 6;         // re-download when the local store is older
 const MLS_COMP = "MLS1";
@@ -31,8 +20,8 @@ const MV_CACHE = path.join(DATA_DIR, "market-values-cache.json");
 const MLS_CACHE = path.join(DATA_DIR, "mls-cache.json");
 
 // ── tiny CSV parser (handles quoted fields with commas/newlines) ────────────
-function parseCSV(text) {
-  const rows = []; let row = [], field = "", inQ = false;
+function parseCSV(text, onRow) {
+  const rows = []; const emit = onRow || (row=>rows.push(row)); let row = [], field = "", inQ = false;
   for (let i = 0; i < text.length; i++) {
     const ch = text[i];
     if (inQ) {
@@ -41,11 +30,11 @@ function parseCSV(text) {
     } else {
       if (ch === '"') inQ = true;
       else if (ch === ",") { row.push(field); field = ""; }
-      else if (ch === "\n") { row.push(field); field = ""; if (row.length > 1 || row[0] !== "") rows.push(row); row = []; }
+      else if (ch === "\n") { row.push(field); field = ""; if (row.length > 1 || row[0] !== "") emit(row); row = []; }
       else if (ch !== "\r") field += ch;
     }
   }
-  if (field !== "" || row.length) { row.push(field); rows.push(row); }
+  if (field !== "" || row.length) { row.push(field); emit(row); }
   return rows;
 }
 
@@ -59,7 +48,12 @@ function download(url, depth = 0) {
       }
       if (res.statusCode !== 200) { res.resume(); return reject(new Error("HTTP " + res.statusCode)); }
       const chunks = [];
-      res.on("data", (c) => chunks.push(c));
+      let size = 0;
+      res.on("data", (c) => {
+        size += c.length;
+        if (size > 32_000_000) res.destroy(new Error("download too large"));
+        else chunks.push(c);
+      });
       res.on("end", () => resolve(Buffer.concat(chunks)));
       res.on("error", reject);
     }).on("error", reject);
@@ -71,20 +65,48 @@ function fromCsv(buf) {
   const rows = parseCSV(buf.toString("utf8").replace(/^﻿/,""));
   const head = rows[0] || [];
   const names = ["name","current_club_domestic_competition_id","market_value_in_eur",
-    "current_club_name","contract_expiration_date","last_season"];
-  const [iName,iComp,iMv,iClub,iX,iSeason] = names.map(n=>head.indexOf(n));
-  if ([iName,iComp,iMv,iClub].some(i=>i<0)) throw new Error("unexpected CSV schema");
+    "current_club_name","contract_expiration_date","last_season","player_id"];
+  const [iName,iComp,iMv,iClub,iX,iSeason,iId] = names.map(n=>head.indexOf(n));
+  if ([iName,iComp,iMv,iClub,iId].some(i=>i<0)) throw new Error("unexpected CSV schema");
   const entries = [];
   for (const row of rows.slice(1)) {
     if (row[iComp] !== MLS_COMP) continue;
     const eur = Number(row[iMv]);
     if (!row[iName] || !row[iClub] || !Number.isFinite(eur) || eur <= 0) continue;
-    entries.push({name:row[iName],club:row[iClub],mvEur:eur,mvUsd:Math.round(eur*EUR_TO_USD),
+    entries.push({playerId:/^\d+$/.test(row[iId] || "") ? row[iId] : null,
+      name:row[iName],club:row[iClub],mvEur:eur,mvUsd:Math.round(eur*EUR_TO_USD),
       contractExpiry:row[iX]?.slice(0,10)||null,lastSeason:row[iSeason]||null});
   }
   if (!entries.length) throw new Error("no usable MLS records");
   return entries;
 }
+// A summary is dated only when its amount agrees with the newest unambiguous
+// value for the same provider ID in the independently published history.
+function withValuationDates(entries, history, today) {
+  const ids = new Set(entries.map(e=>e.playerId).filter(Boolean));
+  const latest = new Map();
+  let cols;
+  parseCSV(history.toString("utf8").replace(/^\uFEFF/,""), row=>{
+    if (!cols) {
+      cols = ["player_id","date","market_value_in_eur"].map(name=>row.indexOf(name));
+      if (cols.some(i=>i<0)) throw new Error("unexpected valuation history schema");
+      return;
+    }
+    const [id,date,amount] = cols.map(i=>row[i]);
+    if (!ids.has(id) || !validDate(date) || date>today) return;
+    const value = Number(amount);
+    const eur = Number.isFinite(value) && value>0 ? value : null;
+    const existing = latest.get(id);
+    if (!existing || existing.date<date) latest.set(id,{date,eur});
+    else if (existing.date===date && existing.eur!==eur) latest.set(id,{date,eur:null});
+  });
+  if (!cols || !latest.size) throw new Error("valuation history has no usable MLS rows");
+  return entries.map(e=>{
+    const last = latest.get(e.playerId);
+    return {...e,valuationAsOf:last && last.eur===e.mvEur ? last.date : null};
+  });
+}
+const unzip = buf=>gunzipSync(buf,{maxOutputLength:100_000_000});
 async function main() {
   const today = new Date().toISOString().slice(0,10);
   let store = null;
@@ -93,18 +115,26 @@ async function main() {
     if (Array.isArray(saved.entries) && saved.entries.length) store = saved;
   } catch {}
   if (!process.argv.includes("--cache-only") &&
-      (process.argv.includes("--force") || !freshDate(store?.checkedAt || store?.asOf,Date.now(),MAX_AGE_DAYS))) {
+      (process.argv.includes("--force") || !freshDate(store?.historyCheckedAt,Date.now(),MAX_AGE_DAYS))) {
     try {
-      const entries = fromCsv(await download(CSV_URL));
-      const signature = rows=>rows.map(row=>JSON.stringify([row.name,row.club,row.mvEur,row.contractExpiry,row.lastSeason])).sort().join("\n");
-      // Re-downloading identical estimates verifies connectivity, not fresher valuations.
-      const unchanged = store && signature(store.entries) === signature(entries);
-      store = {asOf:unchanged ? store.asOf : today,checkedAt:today,
-        source:"dcaribou/transfermarkt-datasets (Kaggle)",eurToUsd:EUR_TO_USD,count:entries.length,entries};
+      let entries = fromCsv(unzip(await download(PLAYERS_URL)));
+      let historyCheckedAt = null;
+      try {
+        entries = withValuationDates(entries, unzip(await download(VALUATIONS_URL)),today);
+        historyCheckedAt = today;
+      } catch(e) {
+        console.warn("Valuation history unavailable; preserving verified dates only: "+e.message);
+        const prior = new Map((store?.entries ?? []).filter(e=>e.playerId).map(e=>[e.playerId,e]));
+        entries = entries.map(e=>{
+          const p = prior.get(e.playerId);
+          return {...e,valuationAsOf:p && p.mvEur===e.mvEur ? validDate(p.valuationAsOf) : null};
+        });
+      }
+      store = {checkedAt:today,historyCheckedAt,source:"dcaribou/transfermarkt-datasets",eurToUsd:EUR_TO_USD,
+        count:entries.length,dated:entries.filter(e=>e.valuationAsOf).length,entries};
       fs.writeFileSync(MV_CACHE,JSON.stringify(store,null,1));
-      console.log(unchanged ? "Verified unchanged market values" : "Refreshed market-value dataset");
     } catch(e) {
-      console.warn("Market-value download failed; applying last verified store only: "+e.message);
+      console.warn("Market-value player download failed; applying last verified store only: "+e.message);
     }
   }
   const cache = JSON.parse(fs.readFileSync(MLS_CACHE,"utf8"));
@@ -113,7 +143,8 @@ async function main() {
   const json = JSON.stringify(cache);
   fs.writeFileSync(MLS_CACHE,json);
   fs.writeFileSync(path.join(DATA_DIR,`mls-cache-${season}.json`),json);
-  console.log(`Applied ${matched} verified club/name estimates (dataset date: ${store?.asOf ?? "unavailable"})`);
+  const dated = cache.players.filter(p=>p.mv>0&&p.mvAsOf).length;
+  console.log(`Applied ${matched} verified club/name estimates (${dated} individually dated; source checked ${store?.checkedAt ?? "unknown"})`);
 }
 if (require.main === module) main().catch(e=>{console.error(e);process.exitCode=1;});
-module.exports = {fromCsv};
+module.exports = {fromCsv,withValuationDates};

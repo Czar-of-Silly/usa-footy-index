@@ -1,3 +1,5 @@
+import standings from "../analytics/standings.js";
+
 // A division is a view of the league table, not a new table or a playoff seed.
 export function standingsView(config) {
   const single = config?.table === "single-table";
@@ -13,10 +15,8 @@ export function tableRows(rows, { config, group = "All", groupOf, compare, sort 
   const { single, options } = standingsView(config);
   const selection = options.some(o => (Array.isArray(o) ? o[0] : o) === group) ? group : "All";
   const matches = row => selection === "All" || groupOf(row) === selection;
-  const ranked = [...(single ? rows : rows.filter(matches))]
-    .sort(compare)
-    .map((row, i) => ({ ...row, rank: i + 1 }));
-  // Preserve league rank even under a division filter or alternate statistical sort.
-  if (single) return ranked.filter(matches).sort(sort || ((a, b) => a.rank - b.rank));
-  return sort ? ranked.sort(sort).map((row, i) => ({ ...row, rank: i + 1 })) : ranked;
+  const ranked = standings.rankMlsStandings(single ? rows : rows.filter(matches),config,compare);
+  const visible = single ? ranked.filter(matches) : ranked;
+  // Alternate sorts change the view, not the club’s points-table rank.
+  return sort ? visible.sort(sort) : visible;
 }

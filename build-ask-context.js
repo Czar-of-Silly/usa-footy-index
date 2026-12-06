@@ -44,7 +44,8 @@ function loadPrep() {
 const fs = require("fs");
 const { seasonConfig, auxiliarySeasonMatches, divisionFor } = require("./src/season/catalog.js");
 
-const IDX = "public/index.html";
+const { rankMlsStandings } = require("./src/analytics/standings.js");
+const { recentFinals } = require("./src/data/ask-record.mjs");
 const CACHE = "public/data/mls-cache.json";
 const OUT = "public/data/ask-context.json";
 if (!fs.existsSync(CACHE)) { console.log("❌ Run from repo root after a fetch."); process.exit(1); }
@@ -66,18 +67,14 @@ const row = p => [p.raw.n, p.raw.t, p.pos, Math.round(grades[p.id].overall), p.r
 
 const leadersByPos = {};
 for (const pos of ["Forward", "Midfielder", "Defender", "GK"]) {
-  leadersByPos[pos] = rated.filter(p => p.pos === pos && p.raw.m >= 450)
+  leadersByPos[pos] = rated.filter(p => (pos === "GK" ? p.isGK : p.pos === pos) && p.raw.m >= 450)
     .sort((a, b) => grades[b.id].overall - grades[a.id].overall).slice(0, 10).map(row);
 }
 const topBy = (k, n = 5) => rated.filter(p => (p.raw[k] || 0) > 0)
   .sort((a, b) => (b.raw[k] || 0) - (a.raw[k] || 0)).slice(0, n).map(row);
 
-// last 21 days of finals, newest first: [YYYY-MM-DD, home, hs, as, away]
-const cutoff = Date.now() - 21 * 864e5;
-const recentResults = (cache.matches || [])
-  .filter(m => m && m.completed && m.date && Date.parse(m.date) >= cutoff)
-  .sort((a, b) => String(b.date).localeCompare(String(a.date)))
-  .map(m => [String(m.date).slice(0, 10), m.home, +m.homeScore || 0, +m.awayScore || 0, m.away]);
+// The separately updated, verified playoff record is read by the endpoint.
+const recentResults = recentFinals(cache.matches, season.id);
 
 // transfers: arrivals from the article engine's confirmed list, departures
 // from the cache's departed-player lifecycle. newsroom: approved articles.
@@ -103,10 +100,12 @@ try {
 
 const ctx = {
   generated: new Date().toISOString(),
+  dataAsOf: cache.generated || null,
+  formatVersion: 2,
   season: season.id,
   seasonLabel: season.label,
-  note: "grades: 42-99 scale computed by the USA Footy Index engine; player rows are [name, team, position, overall, goals, primary assists (excludes secondary; null means unknown), tackles, minutes]; recentResults rows are [date, homeTeam, homeGoals, awayGoals, awayTeam], newest first; transfers holds confirmed arrivals/departures as [name, team]; newsroom rows are [date, kicker, headline, dek] from the Index's own published articles",
-  standings: (cache.standings || []).map(s => ({ team: s.team, name: s.name, conf: season.table === "conferences" ? s.conf : undefined, division: divisionFor(season.id, s.team) || undefined, pts: s.pts, w: s.w, d: s.d, l: s.l, gf: s.gf, ga: s.ga })),
+  note: "grades: 0-99 scale computed by the USA Footy Index engine; player rows are [name, team, position, overall, goals, primary assists (excludes secondary; null means unknown), tackles, minutes]; leagueRank is league-wide, not a conference seed (null means unresolved); recentResults covers regular-season finals only, rows are [ET date, homeTeam, homeGoals, awayGoals, awayTeam], newest first; transfers holds confirmed arrivals/departures as [name, team]; newsroom rows are [date, kicker, headline, dek] from the Index's own published articles",
+  standings: rankMlsStandings(cache.standings,season).map(s => ({ leagueRank:s.rankUnresolved?null:s.rank, team: s.team, name: s.name, conf: season.table === "conferences" ? s.conf : undefined, division: divisionFor(season.id, s.team) || undefined, pts: s.pts, w: s.w, d: s.d, l: s.l, gf: s.gf, ga: s.ga })),
   recentResults,
   transfers,
   newsroom,

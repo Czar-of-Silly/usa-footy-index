@@ -11,6 +11,8 @@
 // rows only for players whose names appear in the question — so a typical
 // call costs a fraction of a cent on Haiku.
 
+import { playoffFinals, mentionedTeams } from "../../src/data/ask-record.mjs";
+
 const MODEL = "claude-haiku-4-5";
 const MAX_QUESTION = 300;
 const MAX_ANSWER_TOKENS = 450;
@@ -62,16 +64,15 @@ export async function onRequestPost(context) {
       if (qTokens.some(t => name.includes(t))) { matched.push(row); if (matched.length >= 12) break; }
     }
     // team-aware packing: if the question names a team, include its roster rows
-    const qWords = new Set(question.toLowerCase().replace(/./g, "").match(/[a-zà-þ'’-]+/g) || []);
-    const GENERIC = new Set(["united", "city", "club", "football", "fc", "sc", "cf"]);
-    const teamHits = [];
-    for (const s of ctx.standings || []) {
-      const abbr = String(s.team || "").toLowerCase();
-      const nameToks = (String(s.name || "").toLowerCase().replace(/./g, "").match(/[a-zà-þ'’-]{2,}/g) || []).filter(t => !GENERIC.has(t));
-      if ((abbr && qWords.has(abbr)) || nameToks.some(t => qWords.has(t))) {
-        teamHits.push(s.team);
-        if (teamHits.length >= 3) break;
-      }
+    const teamHits = mentionedTeams(question, ctx.standings || []);
+    // Read the same verified score file as the Playoffs page on every request.
+    // A playoff-only refresh should not need to rebuild the entire Ask cache.
+    let recentPlayoffResults = [];
+    if (ctx.season === 2026) {
+      try {
+        const playoffs = await env.ASSETS.fetch(new URL("/data/playoffs-2026.json", request.url));
+        if (playoffs.ok) recentPlayoffResults = playoffFinals(await playoffs.json(), ctx.season);
+      } catch { /* Leave unverified playoff results out rather than falling back to stale rows. */ }
     }
     const teamRows = {};
     for (const row of ctx.players || []) {
@@ -83,9 +84,10 @@ export async function onRequestPost(context) {
     }
 
     const packed = {
-      note: ctx.note, season: ctx.season, dataAsOf: ctx.generated,
+      note: ctx.note, season: ctx.season, dataAsOf: ctx.dataAsOf ?? ctx.generated,
       standings: ctx.standings,
-      recentResults: ctx.recentResults || [],
+      recentResults: ctx.formatVersion === 2 ? ctx.recentResults || [] : [],
+      recentPlayoffResults,
       transfers: ctx.transfers || { arrivals: [], departures: [] },
       newsroom: ctx.newsroom || [],
       topRatedByPosition: ctx.topRatedByPosition,
@@ -96,7 +98,7 @@ export async function onRequestPost(context) {
 
     const prompt = `You are the desk assistant for USA Footy Index, an MLS analytics broadsheet. Answer the reader's question using ONLY the data record below. Voice: plain, confident newspaper desk. Two to five sentences, no lists, no em dashes, no exclamation marks, no emoji.
 
-If the record doesn't contain what's needed, say so plainly and suggest what the Index does track. Never invent stats, transfers, injuries, or players. Grades are on the Index's 42-99 scale. When giving season assist figures or leaders, explicitly call these primary assists. The data excludes secondary assists; do not present these as MLS headline totals.
+If the record doesn't contain what's needed, say so plainly and suggest what the Index does track. Never invent stats, transfers, injuries, or players. Grades are on the Index's 0-99 scale. Standings and player season stats are regular season only. Playoff results are separate; when a shootout is recorded, give the match score and shootout winner (not a tie). When giving season assist figures or leaders, explicitly call these primary assists. The data excludes secondary assists; do not present these as MLS headline totals.
 
 DATA RECORD:
 ${JSON.stringify(packed)}
