@@ -10,6 +10,7 @@ const { currentScoring, retainMissingPlayers, uniqueRosterPlayers } = require(".
 const { currentDiscipline, verifiedSeasonStints } = require("./src/data/current-discipline.js");
 const { matchEspnPlayers, matchLogCoverage, espnMissingPinnedProfiles, correctEspnAppearance } = require("./src/data/espn-match-identity.js");
 const { currentAdvancedCounts } = require("./src/data/advanced-counts.js");
+const { regularSeasonTeamForm } = require("./src/data/team-form.js");
 
 const ESPN = "https://site.api.espn.com/apis/site/v2/sports/soccer/usa.1";
 const ESPN_V2 = "https://site.api.espn.com/apis/v2/sports/soccer/usa.1";
@@ -126,7 +127,7 @@ async function main() {
 
   console.log("  [ESPN] Boxscores...");
   const espn=Object.create(null), espnDirectory=new Map(); let gameIds=[];
-  let scoreboardFailures=0, scopeFailure=null;
+  let scoreboardFailures=0, scopeFailure=null, clubForm=null;
   // ESPN rejects YYYYMMDD-YYYYMMDD ranges for this league. Its year query
   // yields the season once; keep the same regular-season scope as ASA and MLS.
   const seasonLimit=1000;
@@ -142,6 +143,8 @@ async function main() {
       scopeFailure = new Error("ESPN schedule exceeds configured regular-season match count");
       throw scopeFailure;
     }
+    try { clubForm = regularSeasonTeamForm(board, gameIds, teamInfo, output.standings, SEASON.id); }
+    catch (e) { console.warn(`          ⚠️ No verified club form: ${e.message}`); }
   } catch (e) {
     if (scopeFailure) throw scopeFailure;
     scoreboardFailures++;
@@ -821,6 +824,10 @@ async function main() {
   const outDir = path.join(__dirname, "public", "data"); // [PATHFIX] app reads public/data
   if (!fs.existsSync(outDir)) fs.mkdirSync(outDir, { recursive: true });
   fs.writeFileSync(path.join(outDir, "mls-cache.json"), json);
+  if (Object.keys(clubForm?.clubs || {}).length) {
+    fs.writeFileSync(path.join(outDir, "team-form-" + SEASON.id + ".json"), JSON.stringify(clubForm) + "\n");
+    console.log(`  ✅ Verified league form for ${Object.keys(clubForm.clubs).length} clubs`);
+  }
 
   // Auto-backup if data quality is good
   try {

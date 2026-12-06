@@ -6,6 +6,7 @@ import { cardMatchPreview, cardMovers, cardPowerRankings, cardTOTW, setDataGener
 import { PlayerModal } from "./components/player-modal.jsx";
 import { Badge, BottomSheet, CardButton, ColHead, Logo, MiniSpark, MiniSparkline, MobilePlayerCard, MobileSortBar, MobileStatCard, NavIcon, PlayerSearch, PosGlyph, Select, StatChip, TableWrap, TeamBadge, TopCards } from "./components/ui.jsx";
 import { espnBoxscoreHealth } from "./data/source-health.js";
+import { publishedClubForm } from "./data/team-form.js";
 import { MLS_TEAMS } from "./data/teams.mjs";
 import { computeGrades, normPos } from "./grading/engine.mjs";
 import { preparePlayerForGrading, validatePlayer } from "./grading/prepare-player.mjs";
@@ -109,6 +110,7 @@ function MLSAnalytics(){
   const[articles,setArticles]=useState([]);
   const[cacheMeta,setCacheMeta]=useState(null);
   const[rankHistory,setRankHistory]=useState(null);
+  const[teamFormData,setTeamFormData]=useState(null);
   const[pipeStatus,setPipeStatus]=useState(null);
   const[showGrading,setShowGrading]=useState(false);
   const[showAbout,setShowAbout]=useState(false);
@@ -208,7 +210,7 @@ function MLSAnalytics(){
 
   // ── DATA LOAD ──────────────────────────────────────────────────────────────
   useEffect(()=>{let cancelled=false;async function load(){setLoading(true);setErrMsg(null);setLoadProgress(0);
-    setCacheMeta(null);setRankHistory(null);setPipeStatus(null);setArticles([]);
+    setCacheMeta(null);setRankHistory(null);setPipeStatus(null);setArticles([]);setTeamFormData(null);
     let _logos={};
     setLoadMsg("Fetching player data...");setLoadProgress(10);
     let allRaw=[];
@@ -233,6 +235,10 @@ function MLSAnalytics(){
       (cache.standings||[]).forEach(s=>{if(s.logo)_logos[s.team]=s.logo;});
       setStandingsData(cache.standings||[]);
       setMatchesData(cache.matches||[]);
+      // Only seasons with a verified provider scope can have a league-form file.
+      if(seasonConfig(season)?.providers) {
+        fetch(`/data/team-form-${season}.json`).then(r=>r.ok?r.json():null).then(data=>{if(!cancelled)setTeamFormData(data);}).catch(()=>{});
+      }
       if(season===CURRENT_SEASON){/*6B-ARTGATE*/fetch("./data/articles.json").then(r=>r.ok?r.json():[]).then(a=>{if(!cancelled)setArticles(Array.isArray(a)?a.filter(x=>x?.status==="approved"&&auxiliarySeasonMatches(x,season)):[]);}).catch(()=>{if(!cancelled)setArticles([]);});}else setArticles([]);
       allRaw=cache.players||[];
       if(!allRaw.length)throw new Error("No players in cache. Run: npm run fetch");
@@ -1118,6 +1124,7 @@ function MLSAnalytics(){
           const sortedArt=[...freshArticles].sort((a,b)=>(b.created||"").localeCompare(a.created||""));
           const leadArticle=sortedArt[0]||null;const restArticles=sortedArt.slice(1,3);
           const leadTeam=teamRank.ordered[0];
+          const leadForm=publishedClubForm(teamFormData,season,standingsData.find(s=>s.team===leadTeam?.abbr));
           const completed=[...matchesData].filter(m=>m.completed).sort((a,b)=>(b.date||"").localeCompare(a.date||"")).slice(0,8);
           const movers=graded.filter(p=>p.matchLog&&p.matchLog.length>=2).map(p=>{
             const rs=p.matchLog.map(m=>matchRating(m,p.position));const rec=rs.slice(-2),pri=rs.slice(0,-2).length?rs.slice(0,-2):rs.slice(0,1);
@@ -1167,10 +1174,11 @@ function MLSAnalytics(){
                 {leadArticle&&leadArticle.body&&<div style={{fontFamily:T.serif,fontSize:15,color:T.text,lineHeight:1.6,marginBottom:18}}>{leadArticle.body}</div>}
                 <div style={{fontFamily:T.mono,fontSize:11.5,letterSpacing:"0.12em",textTransform:"uppercase",color:T.textDim,fontWeight:600,marginBottom:18}}>By the Index {"\u00b7"} Auto-generated from live data</div>
                 <div style={{display:"flex",borderTop:`1px solid ${T.ink}`,borderBottom:`1px solid ${T.borderLt}`}}>
-                  {[[leadTeam.overall,"Team Grade"],[(leadTeam.formDelta!=null?(leadTeam.formDelta>0?"+":"")+leadTeam.formDelta:"\u2014"),"Form \u0394 5GM"],["#1","Team Grade Rank"]].map(([v,l],i)=>(
-                    <div key={l} style={{flex:1,padding:"10px 14px",borderRight:i<2?`1px solid ${T.borderLt}`:"none"}}>
-                      <div style={{fontFamily:T.mono,fontSize:22,fontWeight:700,color:T.blue}}>{v}</div>
+                  {[[leadTeam.overall,"Team Grade"],[leadForm?.label??"Unavailable","Last 5 · PPG Δ",leadForm?leadForm.results.join(" · "):"Need 5 verified league results","Points per game over the last five regular-season matches minus season points per game."],["#1","Team Grade Rank"]].map(([v,l,detail,note],i)=>(
+                    <div key={l} title={note} style={{flex:1,padding:"10px 14px",borderRight:i<2?`1px solid ${T.borderLt}`:"none"}}>
+                      <div style={{fontFamily:T.mono,fontSize:v==="Unavailable"?13:22,fontWeight:700,color:T.blue}}>{v}</div>
                       <div style={{fontFamily:T.mono,fontSize:10,letterSpacing:"0.16em",textTransform:"uppercase",color:T.textMute,marginTop:4}}>{l}</div>
+                      {detail&&<div title={note} style={{fontFamily:T.sans,fontSize:10,color:T.textDim,marginTop:3}}>{detail}</div>}
                     </div>))}
                 </div>
                 <button onClick={()=>setTab("teams")} style={{marginTop:20,background:T.ink,color:T.bg,border:"none",padding:"12px 24px",fontFamily:T.mono,fontWeight:700,fontSize:12,letterSpacing:"0.16em",textTransform:"uppercase",cursor:"pointer"}}>Read the Numbers {"\u2192"}</button>
