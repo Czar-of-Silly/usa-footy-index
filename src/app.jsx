@@ -6,12 +6,14 @@ import { cardMatchPreview, cardMovers, cardPowerRankings, cardTOTW, setDataGener
 import { PlayerModal } from "./components/player-modal.jsx";
 import { Badge, BottomSheet, CardButton, ColHead, Logo, MiniSpark, MiniSparkline, MobilePlayerCard, MobileSortBar, MobileStatCard, NavIcon, PlayerSearch, PosGlyph, Select, StatChip, TableWrap, TeamBadge, TopCards } from "./components/ui.jsx";
 import { espnBoxscoreHealth } from "./data/source-health.js";
+import { leagueMatches } from "./data/playoffs.js";
 import { publishedClubForm } from "./data/team-form.js";
 import { MLS_TEAMS } from "./data/teams.mjs";
 import { computeGrades, normPos } from "./grading/engine.mjs";
 import { preparePlayerForGrading, validatePlayer } from "./grading/prepare-player.mjs";
 import { AskDesk } from "./pages/ask.jsx";
 import { MatchupView } from "./pages/matchup.jsx";
+import { PlayoffsView } from "./pages/playoffs.jsx";
 import { MatchupsView } from "./pages/matchups.jsx";
 import { MethodologyView } from "./pages/methodology.jsx";
 import { hasSeasonPreview, SeasonPreview } from "./pages/season-preview.jsx";
@@ -234,7 +236,7 @@ function MLSAnalytics(){
       }else{setRankHistory(null);setPipeStatus(null);}
       (cache.standings||[]).forEach(s=>{if(s.logo)_logos[s.team]=s.logo;});
       setStandingsData(cache.standings||[]);
-      setMatchesData(cache.matches||[]);
+      setMatchesData(leagueMatches(cache.matches,season));
       // Only seasons with a verified provider scope can have a league-form file.
       if(seasonConfig(season)?.providers) {
         fetch(`/data/team-form-${season}.json`).then(r=>r.ok?r.json():null).then(data=>{if(!cancelled)setTeamFormData(data);}).catch(()=>{});
@@ -625,14 +627,14 @@ function MLSAnalytics(){
     return cats.map(c=>{let pool=ratedPlayers.filter(p=>parseFloat(p[c.k])>0);if(c.minField)pool=pool.filter(p=>(parseFloat(p[c.minField])||0)>=c.minVal);const sorted=pool.sort((a,b)=>(parseFloat(b[c.k])||0)-(parseFloat(a[c.k])||0));return{...c,top:sorted.slice(0,5)};}).filter(c=>c.top.length>0);
   },[players]);
 
-  const TABS=[{id:"front",l:"Front Page"},{id:"ask",l:"Ask USFI"},{id:"players",l:"Player Grades"},{id:"season",l:"Season Rating"},{id:"defense",l:"Defense"},{id:"passing",l:"Passing"},{id:"teams",l:"Teams"},{id:"rankings",l:"Table"},{id:"matchups",l:"Matchups"},{id:"leaders",l:"Leaders"},{id:"valuations",l:"Values"},{id:"positions",l:"Positional"},{id:"compare",l:"Compare"+(comparePlayers.length?` (${comparePlayers.length})`:"")},{id:"trade",l:"Trade Machine"}];
+  const TABS=[{id:"front",l:"Front Page"},{id:"ask",l:"Ask USFI"},{id:"players",l:"Player Grades"},{id:"season",l:"Season Rating"},{id:"defense",l:"Defense"},{id:"passing",l:"Passing"},{id:"teams",l:"Teams"},{id:"rankings",l:"Table"},{id:"matchups",l:"Matchups"},{id:"playoffs",l:"Playoffs"},{id:"leaders",l:"Leaders"},{id:"valuations",l:"Values"},{id:"positions",l:"Positional"},{id:"compare",l:"Compare"+(comparePlayers.length?` (${comparePlayers.length})`:"")},{id:"trade",l:"Trade Machine"}];
   const[moreOpen,setMoreOpen]=useState(false);const[searchOpen,setSearchOpen]=useState(false);
   const[matchup,setMatchup]=useState(null);
   const[myClub,setMyClubState]=useState(()=>readMyClub());
   const setMyClub=(v)=>{writeMyClub(v);setMyClubState(v);};
   const PRIMARY_IDS=["front","players","teams"];
-  const NAV_LABEL={front:"Home",players:"Players",teams:"Teams",rankings:"Rankings",matchups:"Matchups",ask:"Ask USFI",season:"Season Rating",defense:"Defense",passing:"Passing",positions:"Positional",leaders:"Leaders",compare:"Compare",trade:"Trade Machine",valuations:"Values",methodology:"Methodology & data status"};
-  const PRIMARY_NAV=["front","players","teams","rankings","matchups","ask"];
+  const NAV_LABEL={front:"Home",players:"Players",teams:"Teams",rankings:"Rankings",matchups:"Matchups",playoffs:"Playoffs",ask:"Ask USFI",season:"Season Rating",defense:"Defense",passing:"Passing",positions:"Positional",leaders:"Leaders",compare:"Compare",trade:"Trade Machine",valuations:"Values",methodology:"Methodology & data status"};
+  const PRIMARY_NAV=["front","players","teams","rankings","matchups","playoffs","ask"];
   const MORE_GROUPS=[["Analytics",["season","defense","passing","positions","leaders"]],["Tools",["compare","trade","valuations"]],["About",["methodology"]]];
   const[moreMenuOpen,setMoreMenuOpen]=useState(false);
   const moreMenuRef=useRef(null);
@@ -714,6 +716,7 @@ function MLSAnalytics(){
     if(sel)return `${sel.name} \u2014 ${sel.position}, ${sel.teamName||sel.team}${sel.overall!=null?" \u00b7 Grade "+Math.round(sel.overall):""} | USA Footy Index`;
     if(tab==="teams"&&expandTeam){const t=MLS_TEAMS.find(x=>x.abbr===expandTeam);return `${t?t.name:expandTeam} \u2014 Team Grade & Roster | USA Footy Index`;}
     if(tab==="matchup"&&matchup){const n=(ab)=>{const t=MLS_TEAMS.find(x=>x.abbr===ab);return t?t.name:ab;};return `${n(matchup.home)} v ${n(matchup.away)} \u2014 Match Preview | USA Footy Index`;}
+    if(tab==="playoffs")return "MLS Cup Playoffs | USA Footy Index";
     if(tab==="matchups")return "MLS Matchups \u2014 Every Fixture, Previewed | USA Footy Index";
     if(tab==="methodology")return "Methodology & Data Status \u2014 How the Index Works | USA Footy Index";
     if(tab==="front")return SITE_TITLE;
@@ -1059,7 +1062,7 @@ function MLSAnalytics(){
 
       <BottomSheet open={isMobile&&moreOpen} onClose={()=>setMoreOpen(false)} title="More from the Index">
         {/* MORE_SHEET_TOP */}
-        {[["Primary",["rankings","matchups","ask"]],...MORE_GROUPS].map(([g,ids])=><div key={g} style={{marginBottom:12}}>
+        {[["Primary",["rankings","matchups","playoffs","ask"]],...MORE_GROUPS].map(([g,ids])=><div key={g} style={{marginBottom:12}}>
           <div style={{fontFamily:T.mono,fontSize:11,fontWeight:700,letterSpacing:"0.18em",textTransform:"uppercase",color:T.textMute,borderBottom:`1px solid ${T.borderLt}`,paddingBottom:6,marginBottom:8}}>{g==="Primary"?"Sections":g}</div>
           <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8}}>
             {ids.map(id=>{const active=tab===id;return <button key={id} onClick={()=>goTab(id)} aria-current={active?"page":undefined} style={{textAlign:"left",background:active?T.ink:T.surface,color:active?T.bg:T.ink,border:`1px solid ${active?T.ink:T.border}`,padding:"11px 12px",cursor:"pointer",fontFamily:T.sans,borderRadius:0,minHeight:56}}>
@@ -1219,6 +1222,7 @@ function MLSAnalytics(){
               onPlayer={p=>setSel(p)} onTeam={ab=>{setExpandTeam(ab);setTeamLevel(1);goTab("teams");}} onMatchup={(h,a)=>openMatchup(h,a)}
               onCard={fx=>{const st={};standingsData.forEach(s=>{st[s.team]=s;});const teams=enrichedTeams.map(t=>{const s=st[t.abbr]||{};return{...t,pts:s.pts,w:s.w,dr:s.d,l:s.l};});cardMatchPreview({m:fx,teams,logos:teamLogos,matches:matchesData});}}/>
             :<FollowClubCTA onPick={setMyClub} isMobile={isMobile}/>}
+            {season===CURRENT_SEASON&&<p style={{fontFamily:T.sans,margin:"16px 0 0"}}><a href="/playoffs" style={{color:T.accent,fontWeight:700}}>MLS Cup Playoffs: fixtures and results →</a></p>}
             {/* ═══ DESK ROW: slate · movers ═══ */}
             {season===CURRENT_SEASON&&(()=>{
               const upcoming=[...matchesData].filter(m=>!m.completed&&m.date&&new Date(m.date)>=new Date()).sort((a,b)=>(a.date||"").localeCompare(b.date||"")).slice(0,6);
@@ -2081,9 +2085,10 @@ function MLSAnalytics(){
               // 6C: a season with no fixture list has no form to read. Feeding the blend a neutral
               // 50 invented a fifth of the published score; the term is dropped and the remaining
               // weights renormalised instead, and the header says so.
-              const formScore=teamMatches.length>0?(formPts/(teamMatches.length*3))*100:null;/*6C-POWERFORM*/
+              const verifiedForm=publishedClubForm(teamFormData,season,standingsData.find(s=>s.team===t.abbr));
+              const formScore=verifiedForm ? verifiedForm.recent/15*100 : teamMatches.length>0?(formPts/(teamMatches.length*3))*100:null;/*6C-POWERFORM*/
               const ps=powerScore({normPts,normGrade,formScore});
-              return{...t,power:ps.value,powerReduced:ps.reduced,formScore:formScore==null?null:Math.round(formScore),recentRecord:teamMatches.length};
+              return{...t,power:ps.value,powerReduced:ps.reduced,formScore:formScore==null?null:Math.round(formScore),recentRecord:verifiedForm?.results.length ?? teamMatches.length};
             }).sort((a,b)=>b.power-a.power).map((t,i)=>({...t,powerRank:i+1}));
             // Points-table rank computed independently of the user's current sort
             const ptsOrder=[...standingsData].sort((a,b)=>(b.pts||0)-(a.pts||0)||((b.gf||0)-(b.ga||0))-((a.gf||0)-(a.ga||0))||(b.gf||0)-(a.gf||0)).map(s=>s.team);
@@ -3023,6 +3028,8 @@ function MLSAnalytics(){
 
         {/* ═══ COMPARE TAB ═══════════════════════════════════════════════════ */}
         {/* ═══ MATCHUPS INDEX (Phase 5B) ═══ */}
+        {tab==="playoffs"&&<PlayoffsView logos={teamLogos}/>}
+        {!loading&&tab==="matchups"&&<div style={{maxWidth:980,margin:"0 auto 12px"}}><a href="/playoffs" onClick={e=>{e.preventDefault();goTab("playoffs");}} style={{color:T.accent,fontFamily:T.sans,fontWeight:700}}>MLS Cup Playoffs: fixtures and results →</a></div>}
         {!loading&&tab==="matchups"&&<MatchupsView matches={matchesData} teams={enrichedTeams} logos={teamLogos} isMobile={isMobile} onMatchup={(h,a)=>openMatchup(h,a)}
           onCard={fx=>{const st={};standingsData.forEach(s=>{st[s.team]=s;});const teams=enrichedTeams.map(t=>{const s=st[t.abbr]||{};return{...t,pts:s.pts,w:s.w,dr:s.d,l:s.l};});cardMatchPreview({m:fx,teams,logos:teamLogos,matches:matchesData});}}/>}
 
