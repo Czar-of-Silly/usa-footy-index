@@ -1,4 +1,5 @@
 // pages/matchup.jsx — extracted verbatim from the former inline app (Phase 5.3). Do not edit behaviour here without tests.
+import standingsOrder from "../analytics/standings.js";
 import { computeForm } from "../analytics/form.mjs";
 import { indexLean, posGroupOf } from "../analytics/matchup.mjs";
 import { CardButton, TeamBadge } from "../components/ui.jsx";
@@ -15,8 +16,8 @@ export function MatchupView({home,away,teams,standings,matches,players,logos,onP
   const hAb=fixture?fixture.home:home,aAb=fixture?fixture.away:away;
   const H=tf(hAb),A=tf(aAb);
   if(!H||!A)return <div style={{padding:40,textAlign:"center",fontFamily:T.serif,fontStyle:"italic",color:T.textDim}}>That matchup isn't in the record.</div>;
-  const ptsOrder=[...standings].sort((a,b)=>(b.pts||0)-(a.pts||0)||((b.gf||0)-(b.ga||0))-((a.gf||0)-(a.ga||0))||(b.gf||0)-(a.gf||0)).map(s=>s.team);
-  const rank=(ab)=>{const i=ptsOrder.indexOf(ab);return i<0?null:i+1;};
+  const tableRanks=standingsOrder.standingsRankMap(standings);
+  const rank=(ab)=>tableRanks.get(ab)??null;
   const played=(ab)=>{const s=st[ab]||{};return (s.w||0)+(s.d||0)+(s.l||0);};
   const ppg=(ab)=>{const g=played(ab);return g?((st[ab]||{}).pts||0)/g:null;};
   const lastN=(ab,n)=>matches.filter(m=>m.completed&&(m.home===ab||m.away===ab)&&m.date).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,n).reverse();

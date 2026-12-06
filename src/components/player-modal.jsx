@@ -49,7 +49,7 @@ export function PlayerModal({player:p,onClose,onCompare,isInCompare,allSeasons,c
               <span style={{fontWeight:600}}>{p.position}</span>{p.rated&&p.mins<450&&<span title="Provisional — under 450 minutes played" style={{fontSize:10,fontFamily:T.sans,fontWeight:700,color:T.textMute,background:`${T.textMute}15`,padding:"1px 5px",borderRadius:0,letterSpacing:.5,flexShrink:0,marginLeft:6}}>PROV</span>}
               <span style={{color:T.border}}>|</span><span>{p.teamName}{p.prevTeam&&<span style={{fontSize:11.5,color:T.accent,fontWeight:600}}> (prev: {p.prevTeam})</span>}</span>
               <span style={{color:T.border}}>|</span><span>{p.age?`${p.age} yrs`:"—"}</span>
-              <span style={{color:T.border}}>|</span><span>{formatHeight(p.heightCm)}</span>
+              <span style={{color:T.border}}>|</span><span title={p.heightSource?"Height listed by "+p.heightSource:undefined}>{formatHeight(p.heightCm)}{p.heightCm&&p.heightSource?" · "+p.heightSource:""}</span>
               <span style={{color:T.border}}>|</span><span>{p.weightKg?`${Math.round(p.weightKg*2.20462262)} lbs`:"—"}</span>
               <span style={{color:T.border}}>|</span><span>{p.mins==null?"Minutes unavailable":`${p.mins.toLocaleString()} min`}</span>
             </div>
@@ -184,7 +184,7 @@ export function PlayerModal({player:p,onClose,onCompare,isInCompare,allSeasons,c
             <span style={{fontSize:11.5,color:T.ink,fontWeight:700,letterSpacing:2,fontFamily:T.sans}}>OVERVIEW</span>
             <span style={{fontFamily:T.serif,fontWeight:700,fontSize:15,color:gc(p.overall)}}>{p.overall==null?"—":p.overall.toFixed(1)} <span style={{fontSize:11,fontWeight:600,letterSpacing:.5,opacity:.8}}>{p.overall==null?"Unavailable":gl(p.overall)}</span></span>
           </div>
-          {[["Saves",p.saves],["Clean Sheets",p.cleanSheets],["Goals Against",p.goalsConceded],["Appearances",p.games],["Minutes",p.mins?.toLocaleString()],["Market estimate",<span style={{color:vc(p.marketValue),fontWeight:600}}>{fv(p.marketValue)}{p.marketValueAsOf?" · "+p.marketValueAsOf:""}</span>],[p.salaryLabel,<span style={{fontWeight:600}}>{p.salary?`$${p.salary.toLocaleString("en-US")}${p.salaryAsOf?" · "+p.salaryAsOf:""}`:"—"}</span>]].map(([l,v])=>(
+          {[["Saves",p.saves],["Clean Sheets",p.cleanSheets],["Goals Against",p.goalsConceded],["Appearances",p.games],["Minutes",p.mins?.toLocaleString()],["Market estimate",<span style={{color:vc(p.marketValue),fontWeight:600}}>{fv(p.marketValue)}{p.marketValue>0?" · "+(p.marketValueAsOf||"Date unavailable"):""}</span>],[p.salaryLabel,<span style={{fontWeight:600}}>{p.salary?`$${p.salary.toLocaleString("en-US")}${p.salaryAsOf?" · "+p.salaryAsOf:""}`:"—"}</span>]].map(([l,v])=>(
             <div key={l} style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:5}}>
               <span style={{fontSize:12,color:T.textDim,fontFamily:T.sans}}>{l}</span>
               <span style={{fontFamily:T.serif,fontWeight:600,fontSize:14,color:T.text}}>{dv(v)}</span>
@@ -239,7 +239,7 @@ export function PlayerModal({player:p,onClose,onCompare,isInCompare,allSeasons,c
             <span style={{fontSize:11.5,color:T.ink,fontWeight:700,letterSpacing:2,fontFamily:T.sans}}>OVERVIEW</span>
             <span style={{fontFamily:T.serif,fontWeight:700,fontSize:15,color:gc(p.overall)}}>{p.overall==null?"—":p.overall.toFixed(1)} <span style={{fontSize:11,fontWeight:600,letterSpacing:.5,opacity:.8}}>{p.overall==null?"Unavailable":gl(p.overall)}</span></span>
           </div>
-          {[["Goals Added",<span style={{color:+p.totalGA>=0?T.green:T.red,fontWeight:700}}>{signedValue(p.totalGA)}</span>],["xG/90",p.xg90],["xA/90",p.xa90],["Height",p.heightCm?`${formatHeight(p.heightCm)} (${p.heightCm} cm)`:"—"],["Weight",p.weightKg?`${Math.round(p.weightKg*2.20462262)} lbs (${+p.weightKg.toFixed(1)} kg)${p.weightSource?" · "+p.weightSource:""}`:"—"],["Market estimate",<span style={{color:vc(p.marketValue),fontWeight:600}}>{fv(p.marketValue)}{p.marketValueAsOf?" · "+p.marketValueAsOf:""}</span>],[p.salaryLabel,<span style={{fontWeight:600}}>{p.salary?`$${p.salary.toLocaleString("en-US")}${p.salaryAsOf?" · "+p.salaryAsOf:""}`:"—"}</span>],["Minutes",p.mins?.toLocaleString()]].map(([l,v])=>(
+          {[["Goals Added",<span style={{color:+p.totalGA>=0?T.green:T.red,fontWeight:700}}>{signedValue(p.totalGA)}</span>],["xG/90",p.xg90],["xA/90",p.xa90],["Height",p.heightCm?`${formatHeight(p.heightCm)} (${p.heightCm} cm)${p.heightSource?" · "+p.heightSource:""}`:"—"],["Weight",p.weightKg?`${Math.round(p.weightKg*2.20462262)} lbs (${+p.weightKg.toFixed(1)} kg)${p.weightSource?" · "+p.weightSource:""}`:"—"],["Market estimate",<span style={{color:vc(p.marketValue),fontWeight:600}}>{fv(p.marketValue)}{p.marketValue>0?" · "+(p.marketValueAsOf||"Date unavailable"):""}</span>],[p.salaryLabel,<span style={{fontWeight:600}}>{p.salary?`$${p.salary.toLocaleString("en-US")}${p.salaryAsOf?" · "+p.salaryAsOf:""}`:"—"}</span>],["Minutes",p.mins?.toLocaleString()]].map(([l,v])=>(
             <div key={l} style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:5}}>
               <span style={{fontSize:12,color:T.textDim,fontFamily:T.sans}}>{l}</span>
               <span style={{fontFamily:T.serif,fontWeight:600,fontSize:14,color:T.text}}>{dv(v)}</span>

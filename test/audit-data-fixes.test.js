@@ -8,7 +8,7 @@ const trade=import("../src/trade/trade-rules.mjs");
 
 test("valuation joins require one same-club full name or a reviewed same-club alias",()=>{
   const meta={asOf:"2026-06-10"};
-  const e=(name,club,mvUsd)=>({name,club,mvUsd,contractExpiry:"2027-12-31"});
+  const e=(name,club,mvUsd)=>({name,club,mvUsd,valuationAsOf:meta.asOf,contractExpiry:"2027-12-31"});
   const store={...meta,entries:[
     e("Matt Turner","New England Revolution",7700000),e("Héctor Herrera","Houston Dynamo",2750000),
     e("Lionel Messi","Club Internacional de Fútbol Miami",15000000),
@@ -18,13 +18,13 @@ test("valuation joins require one same-club full name or a reviewed same-club al
   const p=(n,t)=>({n,t,mv:7700000,contractExpiry:"2026-06-30"});
   const cache={players:[p("Gavin Turner","DC"),p("Andrés Herrera","CLB"),p("M. Turner","NE"),p("Same Name","CLB"),
     p("Leo Messi","MIA"),p("Matt Turner","NE"),p("Twin Name","CLB"),p("Twin Name","CLB"),{...p("Lionel Messi","MIA"),departed:true}]};
-  assert.equal(applyMarketValues(cache,store),2);
+  assert.equal(applyMarketValues(cache,store,Date.parse("2026-12-06")),2);
   for(const i of [0,1,2,3,6,7,8]) {
     assert.equal(cache.players[i].mv,0);assert.ok(!Object.hasOwn(cache.players[i],"contractExpiry"));
   }
   assert.equal(cache.players[4].mv,15000000);
   assert.equal(cache.players[5].mvAsOf,meta.asOf);
-  assert.equal(cache.players[5].contractExpiry,"2027-12-31");
+  assert.equal(cache.players[5].contractExpiry,undefined);
 });
 
 test("market refresh uses the stored date and rejects invalid or empty downloads",()=>{
@@ -33,7 +33,7 @@ test("market refresh uses the stored date and rejects invalid or empty downloads
   assert.equal(freshDate("2026-12-05",now,6),true);
   assert.equal(freshDate("2026-12-08",now,6),false);
   assert.throws(()=>fromCsv(Buffer.from("<html>Download blocked</html>")),/schema/);
-  assert.throws(()=>fromCsv(Buffer.from("name,current_club_domestic_competition_id,market_value_in_eur,current_club_name\n")),/usable/);
+  assert.throws(()=>fromCsv(Buffer.from("name,current_club_domestic_competition_id,market_value_in_eur,current_club_name,player_id\n")),/usable/);
 });
 
 test("bio formatting preserves 14.8, excludes unknowns and carries inches into feet",async()=>{

@@ -16,14 +16,17 @@ const clubs = {
 const clubCodes = new Map(Object.entries(clubs).map(([code, name])=>[normalize(name),code]));
 const aliases = {
   "MIA|leo messi":"Lionel Messi",
-  "ATL|aleksey miranchuk":"Alexey Miranchuk",
   "NE|leo campana":"Leonardo Campana",
   "CLB|yevhen cheberko":"Yevgen Cheberko",
   "DC|joao peglow":"Peglow",
 };
 const key = (club,name)=>club+"|"+normalize(name);
-const expireDate = value => typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) && !isNaN(Date.parse(value)) ? value : null;
-function applyMarketValues(cache, store) {
+function validDate(value) {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
+  const time = Date.parse(value);
+  return Number.isFinite(time) && new Date(time).toISOString().slice(0,10) === value ? value : null;
+}
+function applyMarketValues(cache, store, now = Date.now()) {
   const entries = new Map();
   for (const entry of store?.entries ?? []) {
     const club = clubCodes.get(normalize(entry.club));
@@ -31,13 +34,17 @@ function applyMarketValues(cache, store) {
     const k = key(club, entry.name);
     entries.set(k, entries.has(k) ? null : entry);
   }
-  const playerKey = p => key(p.t, aliases[key(p.t,p.n)] || p.n);
+  const playerKey = p => {
+    const nameKey = key(p.t,p.n);
+    const miranchuk = (p.sportecId || p.ids?.sportec) === "MLS-OBJ-0007SK" && nameKey === "ATL|alexey miranchuk";
+    return key(p.t, miranchuk ? "Aleksey Miranchuk" : aliases[nameKey] || p.n);
+  };
   const counts = new Map();
   for (const p of cache.players) {
     if (p.departed) continue;
     const k = playerKey(p); counts.set(k,(counts.get(k)||0)+1);
   }
-  const asOf = expireDate(store?.asOf);
+  const today = new Date(now).toISOString().slice(0,10);
   let matched = 0;
   for (const p of cache.players) {
     // Prior snapshots could hold a value and contract from a different person.
@@ -45,16 +52,18 @@ function applyMarketValues(cache, store) {
     p.mv = 0;
     delete p.mvAsOf;
     delete p.contractExpiry;
-    if (!asOf || !hit || !Number.isFinite(hit.mvUsd) || hit.mvUsd <= 0) continue;
-    p.mv = hit.mvUsd; p.mvAsOf = asOf; matched++;
-    const expiry = expireDate(hit.contractExpiry);
-    if (expiry) p.contractExpiry = expiry;
+    if (!hit || !Number.isFinite(hit.mvUsd) || hit.mvUsd <= 0) continue;
+    p.mv = hit.mvUsd; matched++;
+    // Download time is not evidence of a new valuation.
+    const asOf = validDate(hit.valuationAsOf);
+    if (asOf && asOf <= today) p.mvAsOf = asOf;
+    // The historical mirror is not a verified MLS contract source.
   }
   return matched;
 }
 function freshDate(date, now, maxDays) {
-  const stamp = expireDate(date);
+  const stamp = validDate(date);
   const age = stamp ? (now - Date.parse(stamp))/86400000 : Infinity;
   return age >= 0 && age < maxDays;
 }
-module.exports = { applyMarketValues, freshDate };
+module.exports = { applyMarketValues, freshDate, validDate };

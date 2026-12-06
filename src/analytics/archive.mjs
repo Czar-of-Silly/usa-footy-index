@@ -1,3 +1,4 @@
+import standingsOrder from "./standings.js";
 // analytics/archive.mjs — Phase 6B.1.
 //
 // One place for "unknown is not zero" semantics and for the cross-season career logic that used to
@@ -592,9 +593,8 @@ export function seasonOverview(players, teams, standings, opts) {
   const { ordered } = teamGradeRanking(teams);
   const gradeLeader = ordered[0] || null;
   const table = (standings || []).filter(s => s && s.team);
-  const pointsLeader = table.length
-    ? [...table].sort((a, b) => ((b.pts || 0) - (a.pts || 0)) || (((b.gf || 0) - (b.ga || 0)) - ((a.gf || 0) - (a.ga || 0))) || ((b.gf || 0) - (a.gf || 0)))[0]
-    : null;
+  const [first] = standingsOrder.rankMlsStandings(table, seasonConfig(season));
+  const pointsLeader = first?.rankUnresolved ? null : (table.find(s=>s.team===first?.team) || null);
   return {
     season,
     gradedPlayers: graded.length,
