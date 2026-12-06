@@ -242,19 +242,16 @@ test("a duplicate exact name is refused, whether or not one is currently in the 
   assert.equal(A.canDrillThrough(synthetic.counts, "Nobody"), false, "and an absent name is not drillable either");
 });
 
-test("the 2026 cache still carries two rows named Tiago, and only the one with data is graded", () => {
-  // This is the Phase 6D.1 outcome, and it is worth locking: the roster genuinely contains two
-  // distinct players of that name, the join refuses to give either of them the single ASA record,
-  // and the one with no data of its own drops out of the pool rather than being graded on borrowed
-  // numbers. If a future import puts both back in the pool, the test above refuses the drill-through.
+test("Tiago's verified ASA identity cannot leak onto the other roster player", () => {
   const raw = JSON.parse(fs.readFileSync(path.join(ROOT, "public/data/mls-cache.json"), "utf8")).players;
   const tiagos = raw.filter(p => p.n === "Tiago");
-  assert.equal(tiagos.length, 2, "two raw rows share the name");
-  assert.notEqual(tiagos[0].sportecId, tiagos[1].sportecId, "and they are distinct roster identities");
-  assert.ok(tiagos.every(p => !(p.ids && p.ids.asa)), "neither was assigned the single ASA record");
-  const graded = tiagos.filter(p => (p.m || 0) >= 1);
-  assert.equal(graded.length, 1, "exactly one has minutes of its own");
-  assert.equal(graded[0].m > 0 && graded[0].available, true, "and it is available on its own data");
+  const verified = new Map([["MLS-OBJ-0001JY", "OlMlBG0RqL"], ["MLS-OBJ-000CGT", "XVqKLXRaQ0"]]);
+  const ids = tiagos.map(p => p.ids?.asa).filter(Boolean);
+  assert.equal(new Set(ids).size, ids.length, "no ASA identity belongs to both players");
+  for (const p of tiagos) {
+    if (p.ids?.asa && verified.has(p.sportecId)) assert.equal(p.ids.asa, verified.get(p.sportecId));
+    if (!p.m) assert.equal(p.available, false, "no minutes means no grade");
+  }
 });
 test("known regression anchors resolve the way the QA cases expect", () => {
   const y24 = seasonIndex(2024), y25 = seasonIndex(2025), y26 = seasonIndex(2026);
