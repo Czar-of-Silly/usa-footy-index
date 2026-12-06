@@ -102,7 +102,7 @@ test("current-season-only modules are gated on the selected season", () => {
   assert.doesNotMatch(app, /const CURRENT_SEASON\s*=/, "app no longer keeps a second definition");
   assert.match(app, /\{season!==CURRENT_SEASON&&<div role="note"/, "archive notice shown for historical seasons");
   assert.match(app, /\{season===CURRENT_SEASON&&wireItems\.length>0&&/, "wire ticker gated to the current season");
-  assert.match(app, /DESK ROW: slate · movers · subscribe ═══ \*\/\}\s*\{season===CURRENT_SEASON&&/, "fixture slate / movers / subscribe gated to the current season");
+  assert.match(app, /DESK ROW: slate · movers ═══ \*\/\}\s*\{season===CURRENT_SEASON&&/, "fixture slate / movers gated to the current season");
 });
 
 // ── 8. historical assists are never synthesized from xA and shown as real ───
