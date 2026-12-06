@@ -6,7 +6,39 @@
   "dek": "Leo Messi has 26 goals, 4 clear of Petar Musa.",
   "body": "Leo Messi has 26 goals, 4 clear of Petar Musa. The top totals in the season's MLS scoring table: Leo Messi (Inter Miami CF): 26; Petar Musa (FC Dallas): 22; Sam Surridge (Nashville SC): 21.",
   "status": "approved",
-  "created": "2026-12-06T01:21:53.480Z"
+  "created": "2026-12-06T02:06:19.252Z"
+ },
+ {
+  "kicker": "Matchday · Recaps",
+  "headline": "San Jose runs riot; St. Louis edges LAFC 1-0",
+  "dek": "Three Dec. 3 results split between the coasts, with San Jose the most emphatic winner of the midweek slate.",
+  "body": "New England beat Philadelphia 2-1 at home. St. Louis CITY SC held LAFC to a 1-0 result, the lone goal enough to settle matters at home. San Jose were the night's standout side, dismissing Houston Dynamo FC 3-1 at PayPal Park for the most decisive margin across all three fixtures.",
+  "created": "2026-12-06T02:08:13.441Z",
+  "status": "approved"
+ },
+ {
+  "kicker": "Roster Moves · Departures",
+  "headline": "NYCFC lose captain Martins and veteran Parks",
+  "dek": "New York City FC confirmed two out-of-contract exits, shedding a combined 3,790 minutes from their 2026 roster.",
+  "body": "Thiago Martins, the club's captain and center back, departs after five seasons and 174 appearances across all competitions, logging 2,590 minutes in 2026. Midfielder Keaton Parks ends an eight-year stint with 228 all-competition appearances to his name, contributing 1,200 minutes this season. No next club has been confirmed for either player. CF Montréal midfielder Fabian Herbers also exits the league after 939 minutes in 2026; his next club has not been confirmed.",
+  "created": "2026-12-06T02:08:13.441Z",
+  "status": "pending"
+ },
+ {
+  "kicker": "Stat Race · Assists",
+  "headline": "Three-way tie at 13 assists with season done",
+  "dek": "Evander, Espinoza, and Rusnák finished level at the top of the assists table, setting up an offseason tiebreaker conversation.",
+  "body": "Evander of FC Cincinnati, Cristian Espinoza of Nashville SC, and Albert Rusnák of Seattle Sounders FC each finished the 2026 regular season with 13 assists. No player separated from the group at any point down the stretch. The three-way deadlock is the tightest the assists race has produced in recent memory and leaves the league's creative hierarchy unresolved heading into the postseason awards process.",
+  "created": "2026-12-06T02:08:13.441Z",
+  "status": "approved"
+ },
+ {
+  "kicker": "Table · Conference Standings",
+  "headline": "Nashville's defense anchors a dominant East lead",
+  "dek": "Nashville SC sit 13 points clear of Vancouver Whitecaps across conferences, conceding the fewest goals in the league.",
+  "body": "Nashville SC top the Eastern Conference with 77 points on a 23W-8D-3L record, scoring 71 and conceding just 25, the best defensive return in MLS. Vancouver Whitecaps lead the West on 64 points (19W-7D-8L), 13 behind Nashville overall. Inter Miami CF post the league's highest goal tally at 80, nine more than Vancouver, though their defensive numbers trail Nashville's by a considerable margin.",
+  "created": "2026-12-06T02:08:13.441Z",
+  "status": "approved"
  },
  {
   "kicker": "December 3 · Results",
@@ -62,38 +94,6 @@
   "dek": "The Eastern table-topper has conceded just 25 goals all season, a figure no club in either conference can match.",
   "body": "Nashville SC lead the East on 77 points with a 23W-8D-3L record and 71 goals scored against only 25 allowed, the stingiest defense in MLS. Vancouver Whitecaps sit atop the West on 64 points, going 19W-7D-8L with 74 goals for and 34 against. Inter Miami CF own the league's best attack at 80 goals, while Nashville double as the best defensive side. The 13-point gap between the two conference leaders reflects how wide the balance of power remains across the divisions.",
   "created": "2026-12-06T00:59:16.402Z",
-  "status": "approved"
- },
- {
-  "kicker": "Match Day · Dec. 3",
-  "headline": "Revolution, Earthquakes, St. Louis Win at Home",
-  "dek": "New England, San Jose, and St. Louis CITY SC each secured three points on Wednesday, with the Earthquakes putting up the biggest number.",
-  "body": "New England edged Philadelphia 2-1 at Gillette Stadium. St. Louis CITY SC held LAFC to a 1-0 result, keeping the visitors off the board entirely. San Jose did the most damage, posting a 3-1 defeat of Houston Dynamo FC at PayPal Park. Three home wins from three matches on the night.",
-  "created": "2026-12-06T00:13:33.826Z",
-  "status": "pending"
- },
- {
-  "kicker": "Roster Moves · Departures",
-  "headline": "Austin Shed Two Veterans; D.C. Loses Stroud",
-  "dek": "Five players leave MLS rosters this cycle, headlined by a pair of exits from a rebuilding Austin FC.",
-  "body": "Austin FC parted ways with midfielder Ilie Sánchez, whose 2027 contract option was declined after 1,409 minutes this season, and center back Brendan Hines-Ike, who departed as a free agent following 1,920 minutes of service. D.C. United declined the contract option on winger Jared Stroud, who logged 719 minutes in 2026. All three are free agents. No confirmed destinations have been announced for any of the trio.",
-  "created": "2026-12-06T00:13:33.826Z",
-  "status": "pending"
- },
- {
-  "kicker": "Standings · Conference Leaders",
-  "headline": "Nashville's Defense Anchors the East; Vancouver Leads West",
-  "dek": "The Heron hold a commanding Eastern lead on 77 points, while Vancouver's attack fuels a tighter Western race.",
-  "body": "Nashville SC top the Eastern Conference at 77 points on a 23-8-3 record, with 71 goals scored and only 25 conceded, the best defensive record in MLS. Vancouver Whitecaps lead the West with 64 points, a 19-7-8 mark, and 74 goals for. Inter Miami CF own the league's highest goal total at 80. Nashville's 25 goals allowed also stands as the best defense in the league.",
-  "created": "2026-12-06T00:13:33.826Z",
-  "status": "pending"
- },
- {
-  "kicker": "Match Reports · Dec. 3",
-  "headline": "Revolution, St. Louis, San Jose win on three-game night",
-  "dek": "New England edged Philadelphia, St. Louis shut out LAFC, and San Jose routed Houston in Wednesday's MLS card.",
-  "body": "New England Revolution defeated Philadelphia Union 2-1 at home. St. Louis CITY SC held LAFC to a 1-0 result, the only shutout of the night. San Jose Earthquakes were the most emphatic, beating Houston Dynamo FC 3-1. The three results settled across both conferences, adding pressure to clubs still calculating postseason arithmetic with the table set.",
-  "created": "2026-12-05T23:20:55.429Z",
   "status": "approved"
  }
 ]
