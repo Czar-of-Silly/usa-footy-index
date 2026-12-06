@@ -11,6 +11,7 @@ const { currentDiscipline, verifiedSeasonStints } = require("./src/data/current-
 const { matchEspnPlayers, matchLogCoverage, espnMissingPinnedProfiles, correctEspnAppearance } = require("./src/data/espn-match-identity.js");
 const { currentAdvancedCounts } = require("./src/data/advanced-counts.js");
 const { regularSeasonTeamForm } = require("./src/data/team-form.js");
+const { espnPoundsToKg, indexRosterWeights, publishedRosterWeight } = require("./src/data/roster-weight.js");
 
 const ESPN = "https://site.api.espn.com/apis/site/v2/sports/soccer/usa.1";
 const ESPN_V2 = "https://site.api.espn.com/apis/v2/sports/soccer/usa.1";
@@ -120,7 +121,7 @@ async function main() {
     for(const p of flat){const pr=p?.position?.abbreviation||p?.position?.name||"M";let age=p.age||(p.dateOfBirth?Math.floor((Date.now()-new Date(p.dateOfBirth).getTime())/31557600000):null);
       const espnId = p.id || p.uid?.match(/(?:^|~)a:(\d+)(?:~|$)/)?.[1] || null;
       const hsUrl = p.headshot?.href || (espnId ? `https://a.espncdn.com/i/headshots/soccer/players/full/${espnId}.png` : null);
-      roster.push({name:p.displayName||p.fullName||"Unknown",team:a,pos:POS_MAP[pr]||POS_MAP[pr?.charAt(0)]||"Midfielder",age,headshot:hsUrl,espnId,fullName:p.fullName,dateOfBirth:p.dateOfBirth,jersey:p.jersey,ht:p.height?Math.round(p.height*2.54):null,wt:p.weight?Math.round(p.weight*0.453592):null});rc++;}
+      roster.push({name:p.displayName||p.fullName||"Unknown",team:a,pos:POS_MAP[pr]||POS_MAP[pr?.charAt(0)]||"Midfielder",age,headshot:hsUrl,espnId,fullName:p.fullName,dateOfBirth:p.dateOfBirth,jersey:p.jersey,ht:p.height?Math.round(p.height*2.54):null,wt:espnPoundsToKg(p.weight)});rc++;}
     await sleep(120);}catch{}
   }
   console.log(`          ✅ ${rc} players`);
@@ -430,6 +431,7 @@ async function main() {
     return null;
   }));
   const espnMatches=matchEspnPlayers([...mlsRoster,...retainedRoster],[...roster,...espnAppearances,...espnProfiles.filter(Boolean)]);
+  const espnWeights = indexRosterWeights(roster);
   const verifiedLog = stats => Array.isArray(stats?.matchLog)
     ? stats.matchLog.slice().sort((x,y)=>String(x.date).localeCompare(String(y.date))) : [];
   console.log(`  [ESPN] Matched ${espnMatches.size}/${mlsRoster.length+retainedRoster.length} player rows to unique athlete IDs`);
@@ -479,7 +481,7 @@ async function main() {
 
     const _m = rp._mls || {};
     output.players.push({
-      n: rp.name, t: rp.team, p: rp.pos, a: rp.age, ht: rp.ht, wt: rp.wt,
+      n: rp.name, t: rp.team, p: rp.pos, a: rp.age, ht: rp.ht, ...publishedRosterWeight(rp.wt, espnId, espnWeights),
       m: Math.round(mins),
       // [A.2 LAYER 1] MLS enrichment fields (authoritative source)
       available,                                     // bool: has stats AND mins ≥ 1
