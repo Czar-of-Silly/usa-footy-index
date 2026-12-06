@@ -24,7 +24,7 @@ export function AskDesk(){
     <div style={{fontFamily:T.serif,fontStyle:"italic",fontSize:14,color:T.textDim,margin:"8px 0 18px"}}>Questions answered strictly from the Index record: grades, races, the table. Updated with every data run.</div>
     <div style={{height:2,background:T.ink,marginBottom:2}}></div><div style={{height:1,background:T.border,marginBottom:18}}></div>
     <div style={{display:"flex",gap:8}}>
-      <input value={q} onChange={e=>setQ(e.target.value)} onKeyDown={e=>{if(e.key==="Enter")ask();}} maxLength={300} placeholder="Ask about any player, club, or race..." style={{flex:1,padding:"12px 14px",fontFamily:T.serif,fontSize:15,color:T.ink,background:T.surface,border:"1px solid "+T.border,borderRadius:0,outline:"none"}}/>
+      <input aria-label="Question for Ask USFI" value={q} onChange={e=>setQ(e.target.value)} onKeyDown={e=>{if(e.key==="Enter")ask();}} maxLength={300} placeholder="Ask about any player, club, or race..." style={{flex:1,minWidth:0,padding:"12px 14px",fontFamily:T.serif,fontSize:15,color:T.ink,background:T.surface,border:"1px solid "+T.border,borderRadius:0,outline:"none"}}/>
       <button onClick={()=>ask()} disabled={busy} style={{padding:"12px 22px",fontFamily:T.mono,fontSize:12,fontWeight:700,letterSpacing:2,color:T.bg,background:T.ink,border:"none",borderRadius:0,cursor:busy?"default":"pointer",opacity:busy?.6:1}}>ASK</button>
     </div>
     <div style={{display:"flex",flexWrap:"wrap",gap:8,marginTop:12}}>

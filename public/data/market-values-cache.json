@@ -1,8 +1,9 @@
 {
- "asOf": "2026-06-10",
+ "asOf": "2026-12-06",
+ "checkedAt": "2026-12-06",
  "source": "dcaribou/transfermarkt-datasets (Kaggle)",
  "eurToUsd": 1.1,
- "count": 232,
+ "count": 820,
  "entries": [
   {
    "name": "Óscar Ustari",
@@ -15,32 +16,32 @@
   {
    "name": "Hugo Lloris",
    "club": "Los Angeles Football Club",
-   "mvEur": 1200000,
-   "mvUsd": 1320000,
+   "mvEur": 1000000,
+   "mvUsd": 1100000,
    "contractExpiry": "2026-12-31",
    "lastSeason": "2025"
   },
   {
    "name": "Lionel Messi",
    "club": "Club Internacional de Fútbol Miami",
-   "mvEur": 35000000,
-   "mvUsd": 38500000,
+   "mvEur": 15000000,
+   "mvUsd": 16500000,
    "contractExpiry": "2028-12-31",
    "lastSeason": "2025"
   },
   {
    "name": "Maxi Moralez",
    "club": "New York City Football Club",
-   "mvEur": 200000,
-   "mvUsd": 220000,
+   "mvEur": 100000,
+   "mvUsd": 110000,
    "contractExpiry": "2026-12-31",
    "lastSeason": "2025"
   },
   {
    "name": "Marco Reus",
    "club": "Los Angeles Galaxy",
-   "mvEur": 5000000,
-   "mvUsd": 5500000,
+   "mvEur": 1500000,
+   "mvUsd": 1650000,
    "contractExpiry": "2027-12-31",
    "lastSeason": "2025"
   },
@@ -55,32 +56,32 @@
   {
    "name": "Albert Rusnák",
    "club": "Seattle Sounders FC",
-   "mvEur": 2500000,
-   "mvUsd": 2750000,
+   "mvEur": 3000000,
+   "mvUsd": 3300000,
    "contractExpiry": "2026-12-31",
    "lastSeason": "2025"
   },
   {
    "name": "Luis Suárez",
    "club": "Club Internacional de Fútbol Miami",
-   "mvEur": 4000000,
-   "mvUsd": 4400000,
+   "mvEur": 1500000,
+   "mvUsd": 1650000,
    "contractExpiry": "2026-12-31",
    "lastSeason": "2025"
   },
   {
    "name": "Eric-Maxim Choupo-Moting",
    "club": "Red Bull New York",
-   "mvEur": 2500000,
-   "mvUsd": 2750000,
+   "mvEur": 1000000,
+   "mvUsd": 1100000,
    "contractExpiry": "2026-12-31",
    "lastSeason": "2025"
   },
   {
    "name": "Erik Sviatchenko",
    "club": "Houston Dynamo",
-   "mvEur": 1500000,
-   "mvUsd": 1650000,
+   "mvEur": 500000,
+   "mvUsd": 550000,
    "contractExpiry": "2026-12-31",
    "lastSeason": "2025"
   },
@@ -95,16 +96,16 @@
   {
    "name": "Thomas Müller",
    "club": "Vancouver Whitecaps FC",
-   "mvEur": 5000000,
-   "mvUsd": 5500000,
+   "mvEur": 4000000,
+   "mvUsd": 4400000,
    "contractExpiry": "2026-12-31",
    "lastSeason": "2025"
   },
   {
    "name": "Roman Bürki",
    "club": "St. Louis City Soccer Club",
-   "mvEur": 2500000,
-   "mvUsd": 2750000,
+   "mvEur": 1000000,
+   "mvUsd": 1100000,
    "contractExpiry": "2027-12-31",
    "lastSeason": "2025"
   },
@@ -115,6 +116,14 @@
    "mvUsd": 3850000,
    "contractExpiry": null,
    "lastSeason": "2024"
+  },
+  {
+   "name": "Ilie Sánchez",
+   "club": "Austin FC",
+   "mvEur": 200000,
+   "mvUsd": 220000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
   },
   {
    "name": "Jordi Alba",
@@ -133,82 +142,114 @@
    "lastSeason": "2024"
   },
   {
-   "name": "Maya Yoshida",
-   "club": "Los Angeles Galaxy",
-   "mvEur": 500000,
-   "mvUsd": 550000,
+   "name": "Lucas Hoyos",
+   "club": "Atlanta United Football Club",
+   "mvEur": 150000,
+   "mvUsd": 165000,
    "contractExpiry": "2026-12-31",
    "lastSeason": "2025"
   },
   {
-   "name": "James Rodríguez",
+   "name": "Diego Chará",
+   "club": "Portland Timbers",
+   "mvEur": 100000,
+   "mvUsd": 110000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Michael Boxall",
    "club": "Minnesota United FC",
-   "mvEur": 6000000,
-   "mvUsd": 6600000,
-   "contractExpiry": "2026-06-30",
+   "mvEur": 150000,
+   "mvUsd": 165000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Maya Yoshida",
+   "club": "Los Angeles Galaxy",
+   "mvEur": 100000,
+   "mvUsd": 110000,
+   "contractExpiry": "2026-12-31",
    "lastSeason": "2025"
   },
   {
    "name": "Ashley Westwood",
    "club": "Charlotte Football Club",
-   "mvEur": 850000,
-   "mvUsd": 935000,
+   "mvEur": 300000,
+   "mvUsd": 330000,
    "contractExpiry": "2026-12-31",
    "lastSeason": "2025"
   },
   {
    "name": "Heung-min Son",
    "club": "Los Angeles Football Club",
-   "mvEur": 17000000,
-   "mvUsd": 18700000,
+   "mvEur": 15000000,
+   "mvUsd": 16500000,
+   "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Stefan Frei",
+   "club": "Seattle Sounders FC",
+   "mvEur": 100000,
+   "mvUsd": 110000,
    "contractExpiry": "2027-12-31",
    "lastSeason": "2025"
   },
   {
    "name": "Rafael Cabral",
    "club": "Real Salt Lake",
-   "mvEur": 550000,
-   "mvUsd": 605000,
+   "mvEur": 200000,
+   "mvUsd": 220000,
    "contractExpiry": "2027-12-31",
    "lastSeason": "2025"
   },
   {
    "name": "Emil Forsberg",
    "club": "Red Bull New York",
-   "mvEur": 5000000,
-   "mvUsd": 5500000,
+   "mvEur": 1800000,
+   "mvUsd": 1980000,
    "contractExpiry": "2026-12-31",
    "lastSeason": "2025"
   },
   {
    "name": "Alejandro Bedoya",
    "club": "Philadelphia Union",
-   "mvEur": 250000,
-   "mvUsd": 275000,
+   "mvEur": 100000,
+   "mvUsd": 110000,
    "contractExpiry": "2026-12-31",
    "lastSeason": "2025"
   },
   {
-   "name": "Héctor Herrera",
-   "club": "Houston Dynamo",
-   "mvEur": 2500000,
-   "mvUsd": 2750000,
+   "name": "Nathan Byrne",
+   "club": "Charlotte Football Club",
+   "mvEur": 500000,
+   "mvUsd": 550000,
    "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Sean Johnson",
+   "club": "D.C. United",
+   "mvEur": 300000,
+   "mvUsd": 330000,
+   "contractExpiry": "2027-06-30",
    "lastSeason": "2025"
   },
   {
    "name": "Carles Gil",
    "club": "New England Revolution",
-   "mvEur": 5000000,
-   "mvUsd": 5500000,
+   "mvEur": 1800000,
+   "mvUsd": 1980000,
    "contractExpiry": "2026-12-31",
    "lastSeason": "2025"
   },
   {
    "name": "Jonathan Bond",
    "club": "Houston Dynamo",
-   "mvEur": 800000,
-   "mvUsd": 880000,
+   "mvEur": 500000,
+   "mvUsd": 550000,
    "contractExpiry": "2026-12-31",
    "lastSeason": "2025"
   },
@@ -221,43 +262,75 @@
    "lastSeason": "2024"
   },
   {
+   "name": "Kristijan Kahlina",
+   "club": "Charlotte Football Club",
+   "mvEur": 1200000,
+   "mvUsd": 1320000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
    "name": "Tim Ream",
    "club": "Charlotte Football Club",
-   "mvEur": 800000,
-   "mvUsd": 880000,
+   "mvEur": 150000,
+   "mvUsd": 165000,
    "contractExpiry": "2026-12-31",
    "lastSeason": "2025"
   },
   {
    "name": "Andy Nájar",
    "club": "Nashville SC",
-   "mvEur": 500000,
-   "mvUsd": 550000,
+   "mvEur": 400000,
+   "mvUsd": 440000,
    "contractExpiry": "2026-12-31",
    "lastSeason": "2025"
   },
   {
    "name": "Wilfried Zaha",
    "club": "Charlotte Football Club",
-   "mvEur": 4000000,
-   "mvUsd": 4400000,
+   "mvEur": 3500000,
+   "mvUsd": 3850000,
    "contractExpiry": "2026-06-30",
    "lastSeason": "2025"
   },
   {
    "name": "Hany Mukhtar",
    "club": "Nashville SC",
-   "mvEur": 12000000,
-   "mvUsd": 13200000,
+   "mvEur": 6000000,
+   "mvUsd": 6600000,
    "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Evan Bush",
+   "club": "Columbus Crew",
+   "mvEur": 50000,
+   "mvUsd": 55000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Robin Jansson",
+   "club": "Orlando City Soccer Club",
+   "mvEur": 400000,
+   "mvUsd": 440000,
+   "contractExpiry": "2027-12-31",
    "lastSeason": "2025"
   },
   {
    "name": "Erik Thommy",
    "club": "Los Angeles Galaxy",
-   "mvEur": 2000000,
-   "mvUsd": 2200000,
+   "mvEur": 1200000,
+   "mvUsd": 1320000,
    "contractExpiry": "2027-06-30",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Aníbal Godoy",
+   "club": "San Diego Football Club",
+   "mvEur": 100000,
+   "mvUsd": 110000,
+   "contractExpiry": "2026-12-31",
    "lastSeason": "2025"
   },
   {
@@ -277,27 +350,43 @@
    "lastSeason": "2024"
   },
   {
-   "name": "Timo Werner",
-   "club": "San Jose Earthquakes",
-   "mvEur": 17000000,
-   "mvUsd": 18700000,
-   "contractExpiry": "2028-06-30",
+   "name": "Diego Fagúndez",
+   "club": "New England Revolution",
+   "mvEur": 1200000,
+   "mvUsd": 1320000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Sebastien Ibeagha",
+   "club": "FC Dallas",
+   "mvEur": 200000,
+   "mvUsd": 220000,
+   "contractExpiry": "2026-12-31",
    "lastSeason": "2025"
   },
   {
    "name": "Rudy Camacho",
    "club": "Columbus Crew",
-   "mvEur": 500000,
-   "mvUsd": 550000,
+   "mvEur": 150000,
+   "mvUsd": 165000,
    "contractExpiry": "2026-12-31",
    "lastSeason": "2025"
   },
   {
    "name": "Robin Lod",
    "club": "Chicago Fire Soccer Club",
-   "mvEur": 2500000,
-   "mvUsd": 2750000,
+   "mvEur": 1000000,
+   "mvUsd": 1100000,
    "contractExpiry": "2028-06-30",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Joe Willis",
+   "club": "Nashville SC",
+   "mvEur": 125000,
+   "mvUsd": 137500,
+   "contractExpiry": "2026-12-31",
    "lastSeason": "2025"
   },
   {
@@ -315,6 +404,46 @@
    "mvUsd": 2200000,
    "contractExpiry": "2026-11-30",
    "lastSeason": "2024"
+  },
+  {
+   "name": "Felipe Mora",
+   "club": "Portland Timbers",
+   "mvEur": 1800000,
+   "mvUsd": 1980000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Kee-hee Kim",
+   "club": "Seattle Sounders FC",
+   "mvEur": 125000,
+   "mvUsd": 137500,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Paul Marie",
+   "club": "San Jose Earthquakes",
+   "mvEur": 400000,
+   "mvUsd": 440000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Jimmy Maurer",
+   "club": "Houston Dynamo",
+   "mvEur": 100000,
+   "mvUsd": 110000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Jakob Glesnes",
+   "club": "Los Angeles Galaxy",
+   "mvEur": 2000000,
+   "mvUsd": 2200000,
+   "contractExpiry": "2029-06-30",
+   "lastSeason": "2025"
   },
   {
    "name": "Tim Leibold",
@@ -335,25 +464,65 @@
   {
    "name": "Timo Baumgartl",
    "club": "St. Louis City Soccer Club",
+   "mvEur": 800000,
+   "mvUsd": 880000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Maxime Crépeau",
+   "club": "Orlando City Soccer Club",
    "mvEur": 1800000,
    "mvUsd": 1980000,
-   "contractExpiry": "2026-12-31",
+   "contractExpiry": "2028-06-30",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Samuel Piette",
+   "club": "Club de Foot Montréal",
+   "mvEur": 600000,
+   "mvUsd": 660000,
+   "contractExpiry": "2027-12-31",
    "lastSeason": "2025"
   },
   {
    "name": "Marcel Hartel",
    "club": "St. Louis City Soccer Club",
-   "mvEur": 2800000,
-   "mvUsd": 3080000,
+   "mvEur": 4000000,
+   "mvUsd": 4400000,
    "contractExpiry": "2028-06-30",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Alvas Powell",
+   "club": "Football Club Cincinnati",
+   "mvEur": 300000,
+   "mvUsd": 330000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Paul Arriola",
+   "club": "Seattle Sounders FC",
+   "mvEur": 2000000,
+   "mvUsd": 2200000,
+   "contractExpiry": "2027-12-31",
    "lastSeason": "2025"
   },
   {
    "name": "Ryan Gauld",
    "club": "Vancouver Whitecaps FC",
-   "mvEur": 7000000,
-   "mvUsd": 7700000,
+   "mvEur": 3800000,
+   "mvUsd": 4180000,
    "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Fabian Herbers",
+   "club": "Club de Foot Montréal",
+   "mvEur": 400000,
+   "mvUsd": 440000,
+   "contractExpiry": "2026-12-31",
    "lastSeason": "2025"
   },
   {
@@ -365,10 +534,18 @@
    "lastSeason": "2025"
   },
   {
+   "name": "Wil Trapp",
+   "club": "Minnesota United FC",
+   "mvEur": 500000,
+   "mvUsd": 550000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
    "name": "Tyler Boyd",
    "club": "Los Angeles Football Club",
-   "mvEur": 600000,
-   "mvUsd": 660000,
+   "mvEur": 500000,
+   "mvUsd": 550000,
    "contractExpiry": "2026-12-31",
    "lastSeason": "2025"
   },
@@ -378,6 +555,22 @@
    "mvEur": 1500000,
    "mvUsd": 1650000,
    "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Antônio Carlos",
+   "club": "Houston Dynamo",
+   "mvEur": 500000,
+   "mvUsd": 550000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Prince Owusu",
+   "club": "Club de Foot Montréal",
+   "mvEur": 4500000,
+   "mvUsd": 4950000,
+   "contractExpiry": "2028-06-30",
    "lastSeason": "2025"
   },
   {
@@ -391,17 +584,33 @@
   {
    "name": "Sebastian Schonlau",
    "club": "Vancouver Whitecaps FC",
-   "mvEur": 2000000,
-   "mvUsd": 2200000,
+   "mvEur": 500000,
+   "mvUsd": 550000,
    "contractExpiry": "2026-12-31",
    "lastSeason": "2025"
   },
   {
-   "name": "André Gomes",
-   "club": "Columbus Crew",
-   "mvEur": 4500000,
-   "mvUsd": 4950000,
-   "contractExpiry": "2027-06-30",
+   "name": "William Yarbrough",
+   "club": "Toronto FC",
+   "mvEur": 75000,
+   "mvUsd": 82500,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Fafà Picault",
+   "club": "Atlanta United Football Club",
+   "mvEur": 200000,
+   "mvUsd": 220000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Amahl Pellegrino",
+   "club": "San Diego Football Club",
+   "mvEur": 250000,
+   "mvUsd": 275000,
+   "contractExpiry": "2026-12-31",
    "lastSeason": "2025"
   },
   {
@@ -415,32 +624,48 @@
   {
    "name": "Zack Steffen",
    "club": "Colorado Rapids",
-   "mvEur": 2000000,
-   "mvUsd": 2200000,
+   "mvEur": 1500000,
+   "mvUsd": 1650000,
    "contractExpiry": "2026-12-31",
    "lastSeason": "2025"
   },
   {
    "name": "Mikkel Desler",
    "club": "Austin FC",
-   "mvEur": 3000000,
-   "mvUsd": 3300000,
+   "mvEur": 1200000,
+   "mvUsd": 1320000,
    "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Mark Delgado",
+   "club": "Los Angeles Football Club",
+   "mvEur": 2500000,
+   "mvUsd": 2750000,
+   "contractExpiry": "2028-12-31",
    "lastSeason": "2025"
   },
   {
    "name": "Wilder Cartagena",
    "club": "Orlando City Soccer Club",
-   "mvEur": 2500000,
-   "mvUsd": 2750000,
+   "mvEur": 1200000,
+   "mvUsd": 1320000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Julian Gressel",
+   "club": "Minnesota United FC",
+   "mvEur": 1200000,
+   "mvUsd": 1320000,
    "contractExpiry": "2026-12-31",
    "lastSeason": "2025"
   },
   {
    "name": "Stian Gregersen",
    "club": "Atlanta United Football Club",
-   "mvEur": 2000000,
-   "mvUsd": 2200000,
+   "mvEur": 1500000,
+   "mvUsd": 1650000,
    "contractExpiry": "2027-12-31",
    "lastSeason": "2025"
   },
@@ -455,41 +680,73 @@
   {
    "name": "Christian Ramirez",
    "club": "Austin FC",
-   "mvEur": 600000,
-   "mvUsd": 660000,
+   "mvEur": 200000,
+   "mvUsd": 220000,
    "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Ben Lundt",
+   "club": "St. Louis City Soccer Club",
+   "mvEur": 200000,
+   "mvUsd": 220000,
+   "contractExpiry": "2027-12-31",
    "lastSeason": "2025"
   },
   {
    "name": "Silvan Hefti",
    "club": "D.C. United",
-   "mvEur": 2500000,
-   "mvUsd": 2750000,
+   "mvEur": 800000,
+   "mvUsd": 880000,
    "contractExpiry": "2027-06-30",
    "lastSeason": "2025"
   },
   {
    "name": "Stijn Spierings",
    "club": "Real Salt Lake",
-   "mvEur": 1200000,
-   "mvUsd": 1320000,
+   "mvEur": 1800000,
+   "mvUsd": 1980000,
    "contractExpiry": "2028-06-30",
    "lastSeason": "2025"
   },
   {
    "name": "Ethan Horvath",
    "club": "Red Bull New York",
-   "mvEur": 1800000,
-   "mvUsd": 1980000,
+   "mvEur": 1000000,
+   "mvUsd": 1100000,
    "contractExpiry": "2027-06-30",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Andre Blake",
+   "club": "Philadelphia Union",
+   "mvEur": 300000,
+   "mvUsd": 330000,
+   "contractExpiry": "2026-12-31",
    "lastSeason": "2025"
   },
   {
    "name": "Oleksandr Svatok",
    "club": "Austin FC",
-   "mvEur": 2000000,
-   "mvUsd": 2200000,
+   "mvEur": 1200000,
+   "mvUsd": 1320000,
    "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Eric Miller",
+   "club": "Portland Timbers",
+   "mvEur": 200000,
+   "mvUsd": 220000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Walker Zimmerman",
+   "club": "Toronto FC",
+   "mvEur": 1500000,
+   "mvUsd": 1650000,
+   "contractExpiry": "2028-06-30",
    "lastSeason": "2025"
   },
   {
@@ -501,18 +758,34 @@
    "lastSeason": "2025"
   },
   {
+   "name": "Dániel Gazdag",
+   "club": "Columbus Crew",
+   "mvEur": 3000000,
+   "mvUsd": 3300000,
+   "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
    "name": "Anton Salétros",
    "club": "Chicago Fire Soccer Club",
-   "mvEur": 1500000,
-   "mvUsd": 1650000,
+   "mvEur": 2500000,
+   "mvUsd": 2750000,
    "contractExpiry": "2028-12-31",
    "lastSeason": "2025"
   },
   {
    "name": "Saba Lobjanidze",
    "club": "Atlanta United Football Club",
-   "mvEur": 2000000,
-   "mvUsd": 2200000,
+   "mvEur": 3000000,
+   "mvUsd": 3300000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Robert Taylor",
+   "club": "Austin FC",
+   "mvEur": 1000000,
+   "mvUsd": 1100000,
    "contractExpiry": "2026-12-31",
    "lastSeason": "2025"
   },
@@ -533,27 +806,51 @@
    "lastSeason": "2025"
   },
   {
+   "name": "Andrew Farrell",
+   "club": "New England Revolution",
+   "mvEur": 125000,
+   "mvUsd": 137500,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
    "name": "Aleksey Miranchuk",
    "club": "Atlanta United Football Club",
-   "mvEur": 10000000,
-   "mvUsd": 11000000,
+   "mvEur": 7500000,
+   "mvUsd": 8250000,
    "contractExpiry": "2027-12-31",
    "lastSeason": "2025"
   },
   {
    "name": "Rodrigo De Paul",
    "club": "Club Internacional de Fútbol Miami",
-   "mvEur": 15000000,
-   "mvUsd": 16500000,
+   "mvEur": 14000000,
+   "mvUsd": 15400000,
    "contractExpiry": "2029-12-31",
    "lastSeason": "2025"
   },
   {
    "name": "DeAndre Yedlin",
    "club": "Real Salt Lake",
-   "mvEur": 2000000,
-   "mvUsd": 2200000,
+   "mvEur": 600000,
+   "mvUsd": 660000,
    "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Ryan Hollingshead",
+   "club": "Los Angeles Football Club",
+   "mvEur": 400000,
+   "mvUsd": 440000,
+   "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Duane Holmes",
+   "club": "Houston Dynamo",
+   "mvEur": 600000,
+   "mvUsd": 660000,
+   "contractExpiry": "2026-12-31",
    "lastSeason": "2025"
   },
   {
@@ -565,42 +862,82 @@
    "lastSeason": "2025"
   },
   {
+   "name": "Gustav Berggren",
+   "club": "Red Bull New York",
+   "mvEur": 2500000,
+   "mvUsd": 2750000,
+   "contractExpiry": "2028-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Ramiro",
+   "club": "FC Dallas",
+   "mvEur": 500000,
+   "mvUsd": 550000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
    "name": "Eduard Löwen",
    "club": "St. Louis City Soccer Club",
-   "mvEur": 4500000,
-   "mvUsd": 4950000,
+   "mvEur": 3500000,
+   "mvUsd": 3850000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Jonathan Osorio",
+   "club": "Toronto FC",
+   "mvEur": 1000000,
+   "mvUsd": 1100000,
    "contractExpiry": "2026-12-31",
    "lastSeason": "2025"
   },
   {
    "name": "Jamal Thiaré",
    "club": "Columbus Crew",
-   "mvEur": 600000,
-   "mvUsd": 660000,
+   "mvEur": 300000,
+   "mvUsd": 330000,
    "contractExpiry": "2026-12-31",
    "lastSeason": "2025"
   },
   {
    "name": "Pep Biel",
    "club": "Charlotte Football Club",
-   "mvEur": 3000000,
-   "mvUsd": 3300000,
+   "mvEur": 5500000,
+   "mvUsd": 6050000,
    "contractExpiry": "2027-12-31",
    "lastSeason": "2025"
   },
   {
    "name": "Sergi Palencia",
    "club": "Los Angeles Football Club",
-   "mvEur": 2000000,
-   "mvUsd": 2200000,
+   "mvEur": 2500000,
+   "mvUsd": 2750000,
    "contractExpiry": "2028-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Keegan Rosenberry",
+   "club": "Colorado Rapids",
+   "mvEur": 600000,
+   "mvUsd": 660000,
+   "contractExpiry": "2027-12-31",
    "lastSeason": "2025"
   },
   {
    "name": "Marcus Ingvartsen",
    "club": "San Diego Football Club",
-   "mvEur": 6500000,
-   "mvUsd": 7150000,
+   "mvEur": 4000000,
+   "mvUsd": 4400000,
+   "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Aaron Long",
+   "club": "Los Angeles Football Club",
+   "mvEur": 600000,
+   "mvUsd": 660000,
    "contractExpiry": "2027-12-31",
    "lastSeason": "2025"
   },
@@ -613,19 +950,59 @@
    "lastSeason": "2025"
   },
   {
+   "name": "Brandt Bronico",
+   "club": "Charlotte Football Club",
+   "mvEur": 1200000,
+   "mvUsd": 1320000,
+   "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Daniel Lovitz",
+   "club": "Nashville SC",
+   "mvEur": 300000,
+   "mvUsd": 330000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "John McCarthy",
+   "club": "Red Bull New York",
+   "mvEur": 300000,
+   "mvUsd": 330000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Alex Bono",
+   "club": "D.C. United",
+   "mvEur": 200000,
+   "mvUsd": 220000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
    "name": "Miguel Almirón",
    "club": "Atlanta United Football Club",
-   "mvEur": 9000000,
-   "mvUsd": 9900000,
+   "mvEur": 7000000,
+   "mvUsd": 7700000,
    "contractExpiry": "2027-12-31",
    "lastSeason": "2025"
   },
   {
    "name": "Manu García",
    "club": "Sporting Kansas City",
-   "mvEur": 3500000,
-   "mvUsd": 3850000,
+   "mvEur": 4000000,
+   "mvUsd": 4400000,
    "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Thiago Martins",
+   "club": "New York City Football Club",
+   "mvEur": 2500000,
+   "mvUsd": 2750000,
+   "contractExpiry": "2026-12-31",
    "lastSeason": "2025"
   },
   {
@@ -653,6 +1030,14 @@
    "lastSeason": "2024"
   },
   {
+   "name": "Emmanuel Boateng",
+   "club": "San Diego Football Club",
+   "mvEur": 100000,
+   "mvUsd": 110000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
    "name": "Jonathan Rodríguez",
    "club": "Portland Timbers",
    "mvEur": 4000000,
@@ -663,24 +1048,24 @@
   {
    "name": "Sergio Reguilón",
    "club": "Club Internacional de Fútbol Miami",
-   "mvEur": 12000000,
-   "mvUsd": 13200000,
+   "mvEur": 3500000,
+   "mvUsd": 3850000,
    "contractExpiry": "2027-12-31",
    "lastSeason": "2025"
   },
   {
    "name": "Sam Adekugbe",
    "club": "Vancouver Whitecaps FC",
-   "mvEur": 1800000,
-   "mvUsd": 1980000,
+   "mvEur": 500000,
+   "mvUsd": 550000,
    "contractExpiry": "2026-12-31",
    "lastSeason": "2025"
   },
   {
    "name": "Jonathan Bamba",
    "club": "Chicago Fire Soccer Club",
-   "mvEur": 9000000,
-   "mvUsd": 9900000,
+   "mvEur": 3500000,
+   "mvUsd": 3850000,
    "contractExpiry": "2027-12-31",
    "lastSeason": "2025"
   },
@@ -695,8 +1080,8 @@
   {
    "name": "Ezequiel Ponce",
    "club": "Houston Dynamo",
-   "mvEur": 5000000,
-   "mvUsd": 5500000,
+   "mvEur": 4000000,
+   "mvUsd": 4400000,
    "contractExpiry": "2027-06-30",
    "lastSeason": "2025"
   },
@@ -709,34 +1094,66 @@
    "lastSeason": "2024"
   },
   {
+   "name": "Brad Stuver",
+   "club": "Austin FC",
+   "mvEur": 300000,
+   "mvUsd": 330000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Nick Hagglund",
+   "club": "Football Club Cincinnati",
+   "mvEur": 300000,
+   "mvUsd": 330000,
+   "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Yohei Takaoka",
+   "club": "Vancouver Whitecaps FC",
+   "mvEur": 3500000,
+   "mvUsd": 3850000,
+   "contractExpiry": "2027-06-30",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Anderson Julio",
+   "club": "FC Dallas",
+   "mvEur": 2500000,
+   "mvUsd": 2750000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
    "name": "Timothy Tillman",
    "club": "Los Angeles Football Club",
-   "mvEur": 1500000,
-   "mvUsd": 1650000,
+   "mvEur": 3000000,
+   "mvUsd": 3300000,
    "contractExpiry": "2028-12-31",
    "lastSeason": "2025"
   },
   {
    "name": "Lewis Morgan",
    "club": "San Diego Football Club",
-   "mvEur": 4000000,
-   "mvUsd": 4400000,
+   "mvEur": 1000000,
+   "mvUsd": 1100000,
    "contractExpiry": "2026-12-31",
    "lastSeason": "2025"
   },
   {
    "name": "Bryan Acosta",
    "club": "Nashville SC",
-   "mvEur": 1200000,
-   "mvUsd": 1320000,
+   "mvEur": 600000,
+   "mvUsd": 660000,
    "contractExpiry": "2026-12-31",
    "lastSeason": "2025"
   },
   {
    "name": "Myrto Uzuni",
    "club": "Austin FC",
-   "mvEur": 8000000,
-   "mvUsd": 8800000,
+   "mvEur": 4000000,
+   "mvUsd": 4400000,
    "contractExpiry": "2027-12-31",
    "lastSeason": "2025"
   },
@@ -751,38 +1168,46 @@
   {
    "name": "Luca de la Torre",
    "club": "Charlotte Football Club",
-   "mvEur": 3000000,
-   "mvUsd": 3300000,
+   "mvEur": 2500000,
+   "mvUsd": 2750000,
    "contractExpiry": "2029-06-30",
    "lastSeason": "2025"
   },
   {
    "name": "Hirving Lozano",
    "club": "San Diego Football Club",
-   "mvEur": 8000000,
-   "mvUsd": 8800000,
+   "mvEur": 3500000,
+   "mvUsd": 3850000,
    "contractExpiry": "2028-12-31",
    "lastSeason": "2025"
   },
   {
    "name": "Diego Rossi",
    "club": "Columbus Crew",
-   "mvEur": 7000000,
-   "mvUsd": 7700000,
+   "mvEur": 7500000,
+   "mvUsd": 8250000,
    "contractExpiry": "2026-12-31",
    "lastSeason": "2025"
   },
   {
    "name": "Tristan Muyumba",
    "club": "Atlanta United Football Club",
-   "mvEur": 1000000,
-   "mvUsd": 1100000,
+   "mvEur": 1800000,
+   "mvUsd": 1980000,
    "contractExpiry": "2026-12-31",
    "lastSeason": "2025"
   },
   {
    "name": "Hannes Wolf",
    "club": "New York City Football Club",
+   "mvEur": 5000000,
+   "mvUsd": 5500000,
+   "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Christopher McVey",
+   "club": "San Diego Football Club",
    "mvEur": 2000000,
    "mvUsd": 2200000,
    "contractExpiry": "2027-12-31",
@@ -791,16 +1216,24 @@
   {
    "name": "Ondrej Lingr",
    "club": "Houston Dynamo",
-   "mvEur": 3500000,
-   "mvUsd": 3850000,
+   "mvEur": 3000000,
+   "mvUsd": 3300000,
    "contractExpiry": "2028-06-30",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Dániel Sallói",
+   "club": "Toronto FC",
+   "mvEur": 2500000,
+   "mvUsd": 2750000,
+   "contractExpiry": "2026-12-31",
    "lastSeason": "2025"
   },
   {
    "name": "Besard Šabović",
    "club": "Austin FC",
-   "mvEur": 500000,
-   "mvUsd": 550000,
+   "mvEur": 1500000,
+   "mvUsd": 1650000,
    "contractExpiry": "2027-12-31",
    "lastSeason": "2025"
   },
@@ -815,32 +1248,72 @@
   {
    "name": "Evander",
    "club": "Football Club Cincinnati",
-   "mvEur": 8000000,
-   "mvUsd": 8800000,
+   "mvEur": 16000000,
+   "mvUsd": 17600000,
    "contractExpiry": "2027-12-31",
    "lastSeason": "2025"
   },
   {
    "name": "Alexandros Katranis",
    "club": "Real Salt Lake",
-   "mvEur": 650000,
-   "mvUsd": 715000,
+   "mvEur": 1000000,
+   "mvUsd": 1100000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Daniel Ríos",
+   "club": "Club de Foot Montréal",
+   "mvEur": 500000,
+   "mvUsd": 550000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Ariel Lassiter",
+   "club": "Portland Timbers",
+   "mvEur": 500000,
+   "mvUsd": 550000,
    "contractExpiry": "2026-12-31",
    "lastSeason": "2025"
   },
   {
    "name": "Riqui Puig",
    "club": "Los Angeles Galaxy",
-   "mvEur": 12000000,
-   "mvUsd": 13200000,
+   "mvEur": 10000000,
+   "mvUsd": 11000000,
    "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Jonathan González",
+   "club": "San Jose Earthquakes",
+   "mvEur": 600000,
+   "mvUsd": 660000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Justen Glad",
+   "club": "Real Salt Lake",
+   "mvEur": 3000000,
+   "mvUsd": 3300000,
+   "contractExpiry": "2026-12-31",
    "lastSeason": "2025"
   },
   {
    "name": "Shapi Suleymanov",
    "club": "Sporting Kansas City",
-   "mvEur": 2000000,
-   "mvUsd": 2200000,
+   "mvEur": 2500000,
+   "mvUsd": 2750000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "JT Marcinkowski",
+   "club": "Los Angeles Galaxy",
+   "mvEur": 400000,
+   "mvUsd": 440000,
    "contractExpiry": "2026-12-31",
    "lastSeason": "2025"
   },
@@ -853,18 +1326,42 @@
    "lastSeason": "2025"
   },
   {
+   "name": "Ranko Veselinović",
+   "club": "Vancouver Whitecaps FC",
+   "mvEur": 2800000,
+   "mvUsd": 3080000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
    "name": "Dejan Joveljić",
    "club": "Sporting Kansas City",
-   "mvEur": 3500000,
-   "mvUsd": 3850000,
+   "mvEur": 6500000,
+   "mvUsd": 7150000,
    "contractExpiry": "2027-12-31",
    "lastSeason": "2025"
   },
   {
    "name": "Connor Ronan",
    "club": "Colorado Rapids",
-   "mvEur": 1000000,
-   "mvUsd": 1100000,
+   "mvEur": 1200000,
+   "mvUsd": 1320000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Jordan Morris",
+   "club": "Seattle Sounders FC",
+   "mvEur": 3000000,
+   "mvUsd": 3300000,
+   "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Benjamín Kuscevic",
+   "club": "Toronto FC",
+   "mvEur": 1800000,
+   "mvUsd": 1980000,
    "contractExpiry": "2026-12-31",
    "lastSeason": "2025"
   },
@@ -879,24 +1376,88 @@
   {
    "name": "Yevgen Cheberko",
    "club": "Columbus Crew",
+   "mvEur": 1200000,
+   "mvUsd": 1320000,
+   "contractExpiry": "2026-06-30",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Noel Caliskan",
+   "club": "Real Salt Lake",
+   "mvEur": 1800000,
+   "mvUsd": 1980000,
+   "contractExpiry": "2029-06-30",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Yeimar Gómez Andrade",
+   "club": "Seattle Sounders FC",
    "mvEur": 1000000,
    "mvUsd": 1100000,
-   "contractExpiry": "2026-06-30",
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Mauricio Pineda",
+   "club": "Chicago Fire Soccer Club",
+   "mvEur": 1200000,
+   "mvUsd": 1320000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Joao Ortiz",
+   "club": "Portland Timbers",
+   "mvEur": 1500000,
+   "mvUsd": 1650000,
+   "contractExpiry": "2027-12-31",
    "lastSeason": "2025"
   },
   {
    "name": "Kyle Duncan",
    "club": "Minnesota United FC",
-   "mvEur": 1500000,
-   "mvUsd": 1650000,
+   "mvEur": 1200000,
+   "mvUsd": 1320000,
    "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Jackson Yueill",
+   "club": "New England Revolution",
+   "mvEur": 1000000,
+   "mvUsd": 1100000,
+   "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Pablo Sisniega",
+   "club": "San Diego Football Club",
+   "mvEur": 150000,
+   "mvUsd": 165000,
+   "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "John Nelson",
+   "club": "Los Angeles Galaxy",
+   "mvEur": 800000,
+   "mvUsd": 880000,
+   "contractExpiry": "2028-06-30",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Tyler Miller",
+   "club": "Charlotte Football Club",
+   "mvEur": 100000,
+   "mvUsd": 110000,
+   "contractExpiry": "2028-06-30",
    "lastSeason": "2025"
   },
   {
    "name": "Djibril Diani",
    "club": "Charlotte Football Club",
-   "mvEur": 500000,
-   "mvUsd": 550000,
+   "mvEur": 1000000,
+   "mvUsd": 1100000,
    "contractExpiry": "2026-12-31",
    "lastSeason": "2025"
   },
@@ -911,9 +1472,57 @@
   {
    "name": "Matt Polster",
    "club": "New England Revolution",
+   "mvEur": 500000,
+   "mvUsd": 550000,
+   "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Nicholas Hagen",
+   "club": "Columbus Crew",
+   "mvEur": 200000,
+   "mvUsd": 220000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Tim Parker",
+   "club": "Red Bull New York",
+   "mvEur": 300000,
+   "mvUsd": 330000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Derrick Etienne Jr.",
+   "club": "Toronto FC",
    "mvEur": 800000,
    "mvUsd": 880000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Cristian Roldán",
+   "club": "Seattle Sounders FC",
+   "mvEur": 3500000,
+   "mvUsd": 3850000,
    "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Earl Edwards Jr.",
+   "club": "San Jose Earthquakes",
+   "mvEur": 100000,
+   "mvUsd": 110000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Jeison Palacios",
+   "club": "Nashville SC",
+   "mvEur": 500000,
+   "mvUsd": 550000,
+   "contractExpiry": "2026-12-31",
    "lastSeason": "2025"
   },
   {
@@ -943,9 +1552,41 @@
   {
    "name": "Chris Durkin",
    "club": "St. Louis City Soccer Club",
-   "mvEur": 1500000,
-   "mvUsd": 1650000,
+   "mvEur": 2000000,
+   "mvUsd": 2200000,
    "contractExpiry": "2028-06-30",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Raheem Edwards",
+   "club": "Toronto FC",
+   "mvEur": 800000,
+   "mvUsd": 880000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Greg Ranjitsingh",
+   "club": "New York City Football Club",
+   "mvEur": 75000,
+   "mvUsd": 82500,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Dave Romney",
+   "club": "San Jose Earthquakes",
+   "mvEur": 500000,
+   "mvUsd": 550000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Sergio Santos",
+   "club": "Atlanta United Football Club",
+   "mvEur": 600000,
+   "mvUsd": 660000,
+   "contractExpiry": "2026-12-31",
    "lastSeason": "2025"
   },
   {
@@ -957,18 +1598,58 @@
    "lastSeason": "2025"
   },
   {
-   "name": "Sergio Córdova",
+   "name": "Rafael Navarro",
+   "club": "Colorado Rapids",
+   "mvEur": 6000000,
+   "mvUsd": 6600000,
+   "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "David Brekalo",
+   "club": "Orlando City Soccer Club",
+   "mvEur": 3500000,
+   "mvUsd": 3850000,
+   "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Tah Anunga",
+   "club": "Football Club Cincinnati",
+   "mvEur": 800000,
+   "mvUsd": 880000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Joshua Yaro",
    "club": "St. Louis City Soccer Club",
-   "mvEur": 1500000,
-   "mvUsd": 1650000,
-   "contractExpiry": "2026-06-30",
+   "mvEur": 400000,
+   "mvUsd": 440000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Evan Louro",
+   "club": "Football Club Cincinnati",
+   "mvEur": 150000,
+   "mvUsd": 165000,
+   "contractExpiry": "2026-12-31",
    "lastSeason": "2025"
   },
   {
    "name": "David Schnegg",
    "club": "Charlotte Football Club",
-   "mvEur": 1800000,
-   "mvUsd": 1980000,
+   "mvEur": 1500000,
+   "mvUsd": 1650000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Henry Wingo",
+   "club": "Toronto FC",
+   "mvEur": 300000,
+   "mvUsd": 330000,
    "contractExpiry": "2026-12-31",
    "lastSeason": "2025"
   },
@@ -981,26 +1662,42 @@
    "lastSeason": "2025"
   },
   {
+   "name": "Adrián Zendejas",
+   "club": "Vancouver Whitecaps FC",
+   "mvEur": 150000,
+   "mvUsd": 165000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
    "name": "Vítor Costa",
    "club": "San Jose Earthquakes",
-   "mvEur": 500000,
-   "mvUsd": 550000,
+   "mvEur": 400000,
+   "mvUsd": 440000,
    "contractExpiry": "2026-12-31",
    "lastSeason": "2025"
   },
   {
    "name": "Aiden O'Neill",
    "club": "New York City Football Club",
-   "mvEur": 1500000,
-   "mvUsd": 1650000,
+   "mvEur": 3000000,
+   "mvUsd": 3300000,
    "contractExpiry": "2028-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Cayman Togashi",
+   "club": "Atlanta United Football Club",
+   "mvEur": 150000,
+   "mvUsd": 165000,
+   "contractExpiry": "2026-12-31",
    "lastSeason": "2025"
   },
   {
    "name": "Petar Musa",
    "club": "FC Dallas",
-   "mvEur": 8000000,
-   "mvUsd": 8800000,
+   "mvEur": 12000000,
+   "mvUsd": 13200000,
    "contractExpiry": "2027-12-31",
    "lastSeason": "2025"
   },
@@ -1013,74 +1710,178 @@
    "lastSeason": "2024"
   },
   {
+   "name": "Brandon Vazquez",
+   "club": "Austin FC",
+   "mvEur": 5000000,
+   "mvUsd": 5500000,
+   "contractExpiry": "2028-12-31",
+   "lastSeason": "2025"
+  },
+  {
    "name": "Emmanuel Latte Lath",
    "club": "Atlanta United Football Club",
-   "mvEur": 4500000,
-   "mvUsd": 4950000,
+   "mvEur": 10000000,
+   "mvUsd": 11000000,
    "contractExpiry": "2028-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "James Sands",
+   "club": "New York City Football Club",
+   "mvEur": 5000000,
+   "mvUsd": 5500000,
+   "contractExpiry": "2030-06-30",
    "lastSeason": "2025"
   },
   {
    "name": "Josh Sargent",
    "club": "Toronto FC",
-   "mvEur": 12000000,
-   "mvUsd": 13200000,
+   "mvEur": 16000000,
+   "mvUsd": 17600000,
    "contractExpiry": "2031-06-30",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Will Sands",
+   "club": "New England Revolution",
+   "mvEur": 600000,
+   "mvUsd": 660000,
+   "contractExpiry": "2030-06-30",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Miki Yamane",
+   "club": "Los Angeles Galaxy",
+   "mvEur": 800000,
+   "mvUsd": 880000,
+   "contractExpiry": "2026-12-31",
    "lastSeason": "2025"
   },
   {
    "name": "Marco Pašalić",
    "club": "Orlando City Soccer Club",
-   "mvEur": 350000,
-   "mvUsd": 385000,
+   "mvEur": 6500000,
+   "mvUsd": 7150000,
    "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Josh Cohen",
+   "club": "Chicago Fire Soccer Club",
+   "mvEur": 100000,
+   "mvUsd": 110000,
+   "contractExpiry": "2027-06-30",
    "lastSeason": "2025"
   },
   {
    "name": "Sam Surridge",
    "club": "Nashville SC",
-   "mvEur": 5500000,
-   "mvUsd": 6050000,
+   "mvEur": 8000000,
+   "mvUsd": 8800000,
    "contractExpiry": "2028-06-30",
    "lastSeason": "2025"
   },
   {
    "name": "Kye Rowles",
    "club": "D.C. United",
-   "mvEur": 1200000,
-   "mvUsd": 1320000,
+   "mvEur": 1500000,
+   "mvUsd": 1650000,
    "contractExpiry": "2026-12-31",
    "lastSeason": "2025"
   },
   {
    "name": "Strahinja Tanasijević",
    "club": "New York City Football Club",
-   "mvEur": 500000,
-   "mvUsd": 550000,
+   "mvEur": 400000,
+   "mvUsd": 440000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Mason Stajduhar",
+   "club": "Real Salt Lake",
+   "mvEur": 175000,
+   "mvUsd": 192500,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Aarón Herrera",
+   "club": "D.C. United",
+   "mvEur": 1500000,
+   "mvUsd": 1650000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Pablo Ruiz",
+   "club": "Real Salt Lake",
+   "mvEur": 1000000,
+   "mvUsd": 1100000,
    "contractExpiry": "2026-12-31",
    "lastSeason": "2025"
   },
   {
    "name": "Mamadou Fofana",
    "club": "New England Revolution",
-   "mvEur": 1800000,
-   "mvUsd": 1980000,
+   "mvEur": 2000000,
+   "mvUsd": 2200000,
    "contractExpiry": "2027-12-31",
    "lastSeason": "2025"
   },
   {
    "name": "Japhet Sery Larsen",
    "club": "Philadelphia Union",
-   "mvEur": 900000,
-   "mvUsd": 990000,
+   "mvEur": 1500000,
+   "mvUsd": 1650000,
    "contractExpiry": "2029-06-30",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Griffin Dorsey",
+   "club": "Orlando City Soccer Club",
+   "mvEur": 1500000,
+   "mvUsd": 1650000,
+   "contractExpiry": "2028-06-30",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Jack Maher",
+   "club": "Nashville SC",
+   "mvEur": 2000000,
+   "mvUsd": 2200000,
+   "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Onni Valakari",
+   "club": "San Diego Football Club",
+   "mvEur": 5000000,
+   "mvUsd": 5500000,
+   "contractExpiry": "2028-12-31",
    "lastSeason": "2025"
   },
   {
    "name": "Brendan Hines-Ike",
    "club": "Austin FC",
-   "mvEur": 700000,
-   "mvUsd": 770000,
+   "mvEur": 1000000,
+   "mvUsd": 1100000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Alex Muyl",
+   "club": "Nashville SC",
+   "mvEur": 2000000,
+   "mvUsd": 2200000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Richie Laryea",
+   "club": "Toronto FC",
+   "mvEur": 1000000,
+   "mvUsd": 1100000,
    "contractExpiry": "2026-12-31",
    "lastSeason": "2025"
   },
@@ -1093,34 +1894,66 @@
    "lastSeason": "2025"
   },
   {
+   "name": "Maren Haile-Selassie",
+   "club": "Chicago Fire Soccer Club",
+   "mvEur": 1800000,
+   "mvUsd": 1980000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Agustín Bouzat",
+   "club": "Houston Dynamo",
+   "mvEur": 600000,
+   "mvUsd": 660000,
+   "contractExpiry": "2028-06-30",
+   "lastSeason": "2025"
+  },
+  {
    "name": "Wessam Abou Ali",
    "club": "Columbus Crew",
-   "mvEur": 500000,
-   "mvUsd": 550000,
+   "mvEur": 6000000,
+   "mvUsd": 6600000,
    "contractExpiry": "2027-12-31",
    "lastSeason": "2025"
   },
   {
    "name": "Joaquín Pereyra",
    "club": "Minnesota United FC",
-   "mvEur": 4500000,
-   "mvUsd": 4950000,
+   "mvEur": 5000000,
+   "mvUsd": 5500000,
    "contractExpiry": "2028-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Amar Sejdić",
+   "club": "Columbus Crew",
+   "mvEur": 300000,
+   "mvUsd": 330000,
+   "contractExpiry": "2026-12-31",
    "lastSeason": "2025"
   },
   {
    "name": "Matt Turner",
    "club": "New England Revolution",
-   "mvEur": 7000000,
-   "mvUsd": 7700000,
+   "mvEur": 2500000,
+   "mvUsd": 2750000,
    "contractExpiry": "2026-06-30",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Olivier Mbaizo",
+   "club": "Philadelphia Union",
+   "mvEur": 300000,
+   "mvUsd": 330000,
+   "contractExpiry": "2026-12-31",
    "lastSeason": "2025"
   },
   {
    "name": "Tomas Ostrák",
    "club": "St. Louis City Soccer Club",
-   "mvEur": 1800000,
-   "mvUsd": 1980000,
+   "mvEur": 800000,
+   "mvUsd": 880000,
    "contractExpiry": "2026-12-31",
    "lastSeason": "2025"
   },
@@ -1133,90 +1966,218 @@
    "lastSeason": "2025"
   },
   {
-   "name": "Teenage Hadebe",
-   "club": "Football Club Cincinnati",
-   "mvEur": 2000000,
-   "mvUsd": 2200000,
+   "name": "James Pantemis",
+   "club": "Portland Timbers",
+   "mvEur": 1000000,
+   "mvUsd": 1100000,
    "contractExpiry": "2026-12-31",
    "lastSeason": "2025"
   },
   {
-   "name": "Mateusz Bogusz",
-   "club": "Houston Dynamo",
-   "mvEur": 1200000,
-   "mvUsd": 1320000,
-   "contractExpiry": "2028-06-30",
+   "name": "Kyle Smith",
+   "club": "Football Club Cincinnati",
+   "mvEur": 300000,
+   "mvUsd": 330000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Teenage Hadebe",
+   "club": "Football Club Cincinnati",
+   "mvEur": 900000,
+   "mvUsd": 990000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Edvard Tagseth",
+   "club": "Nashville SC",
+   "mvEur": 3000000,
+   "mvUsd": 3300000,
+   "contractExpiry": "2027-12-31",
    "lastSeason": "2025"
   },
   {
    "name": "Ronaldo Vieira",
    "club": "San Jose Earthquakes",
-   "mvEur": 1500000,
-   "mvUsd": 1650000,
+   "mvEur": 800000,
+   "mvUsd": 880000,
    "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Artur",
+   "club": "Houston Dynamo",
+   "mvEur": 3000000,
+   "mvUsd": 3300000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Nouhou",
+   "club": "Seattle Sounders FC",
+   "mvEur": 3500000,
+   "mvUsd": 3850000,
+   "contractExpiry": "2029-06-30",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Kevin O'Toole",
+   "club": "New York City Football Club",
+   "mvEur": 1200000,
+   "mvUsd": 1320000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Maximiliano Falcón",
+   "club": "Club Internacional de Fútbol Miami",
+   "mvEur": 1800000,
+   "mvUsd": 1980000,
+   "contractExpiry": "2028-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Dayne St. Clair",
+   "club": "Club Internacional de Fútbol Miami",
+   "mvEur": 3500000,
+   "mvUsd": 3850000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Martín Ojeda",
+   "club": "Orlando City Soccer Club",
+   "mvEur": 9000000,
+   "mvUsd": 9900000,
+   "contractExpiry": "2029-06-30",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Joel Waterman",
+   "club": "Chicago Fire Soccer Club",
+   "mvEur": 2000000,
+   "mvUsd": 2200000,
+   "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Tomas Totland",
+   "club": "St. Louis City Soccer Club",
+   "mvEur": 1000000,
+   "mvUsd": 1100000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Guilherme",
+   "club": "Houston Dynamo",
+   "mvEur": 2800000,
+   "mvUsd": 3080000,
+   "contractExpiry": "2028-06-30",
    "lastSeason": "2025"
   },
   {
    "name": "Ryan Porteous",
    "club": "Los Angeles Football Club",
-   "mvEur": 2500000,
-   "mvUsd": 2750000,
+   "mvEur": 3000000,
+   "mvUsd": 3300000,
    "contractExpiry": "2028-12-31",
    "lastSeason": "2025"
   },
   {
    "name": "Juan Manuel Sanabria",
    "club": "Real Salt Lake",
-   "mvEur": 7000000,
-   "mvUsd": 7700000,
+   "mvEur": 4000000,
+   "mvUsd": 4400000,
    "contractExpiry": "2030-06-30",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Dagur Dan Thórhallsson",
+   "club": "Club de Foot Montréal",
+   "mvEur": 1500000,
+   "mvUsd": 1650000,
+   "contractExpiry": "2028-06-30",
    "lastSeason": "2025"
   },
   {
    "name": "André Franco",
    "club": "Chicago Fire Soccer Club",
-   "mvEur": 2000000,
-   "mvUsd": 2200000,
+   "mvEur": 1200000,
+   "mvUsd": 1320000,
    "contractExpiry": "2028-06-30",
    "lastSeason": "2025"
   },
   {
    "name": "Enea Mihaj",
    "club": "Atlanta United Football Club",
-   "mvEur": 4000000,
-   "mvUsd": 4400000,
+   "mvEur": 3500000,
+   "mvUsd": 3850000,
    "contractExpiry": "2028-12-31",
    "lastSeason": "2025"
   },
   {
    "name": "José Cifuentes",
    "club": "Toronto FC",
-   "mvEur": 4500000,
-   "mvUsd": 4950000,
+   "mvEur": 4000000,
+   "mvUsd": 4400000,
    "contractExpiry": "2026-06-30",
    "lastSeason": "2025"
   },
   {
    "name": "Keaton Parks",
    "club": "New York City Football Club",
-   "mvEur": 4000000,
-   "mvUsd": 4400000,
+   "mvEur": 3000000,
+   "mvUsd": 3300000,
    "contractExpiry": "2026-12-31",
    "lastSeason": "2025"
   },
   {
    "name": "Robert Voloder",
    "club": "Red Bull New York",
-   "mvEur": 1500000,
-   "mvUsd": 1650000,
+   "mvEur": 800000,
+   "mvUsd": 880000,
    "contractExpiry": "2028-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Brandon Servania",
+   "club": "D.C. United",
+   "mvEur": 800000,
+   "mvUsd": 880000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Franco Negri",
+   "club": "Houston Dynamo",
+   "mvEur": 400000,
+   "mvUsd": 440000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Eddie Segura",
+   "club": "Los Angeles Football Club",
+   "mvEur": 2000000,
+   "mvUsd": 2200000,
+   "contractExpiry": "2026-12-31",
    "lastSeason": "2025"
   },
   {
    "name": "Sébastian Breza",
    "club": "Club de Foot Montréal",
-   "mvEur": 600000,
-   "mvUsd": 660000,
+   "mvEur": 250000,
+   "mvUsd": 275000,
+   "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Jeremy Ebobisse",
+   "club": "Los Angeles Football Club",
+   "mvEur": 800000,
+   "mvUsd": 880000,
    "contractExpiry": "2027-12-31",
    "lastSeason": "2025"
   },
@@ -1237,26 +2198,122 @@
    "lastSeason": "2025"
   },
   {
-   "name": "Indiana Vassilev",
-   "club": "Philadelphia Union",
+   "name": "Tomás Romero",
+   "club": "New York City Football Club",
+   "mvEur": 150000,
+   "mvUsd": 165000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Facundo Torres",
+   "club": "Austin FC",
+   "mvEur": 10000000,
+   "mvUsd": 11000000,
+   "contractExpiry": "2030-06-30",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Omir Fernandez",
+   "club": "Portland Timbers",
+   "mvEur": 1000000,
+   "mvUsd": 1100000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Miles Robinson",
+   "club": "Football Club Cincinnati",
+   "mvEur": 3500000,
+   "mvUsd": 3850000,
+   "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Lucas Halter",
+   "club": "Houston Dynamo",
    "mvEur": 1500000,
    "mvUsd": 1650000,
+   "contractExpiry": "2030-06-30",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Or Blorian",
+   "club": "Sporting Kansas City",
+   "mvEur": 2000000,
+   "mvUsd": 2200000,
+   "contractExpiry": "2029-06-30",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Eduard Atuesta",
+   "club": "Orlando City Soccer Club",
+   "mvEur": 3500000,
+   "mvUsd": 3850000,
+   "contractExpiry": "2029-06-30",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Žan Kolmanič",
+   "club": "Austin FC",
+   "mvEur": 800000,
+   "mvUsd": 880000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Nicolas Hansen",
+   "club": "Colorado Rapids",
+   "mvEur": 300000,
+   "mvUsd": 330000,
    "contractExpiry": "2028-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Michael Collodi",
+   "club": "FC Dallas",
+   "mvEur": 400000,
+   "mvUsd": 440000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Indiana Vassilev",
+   "club": "Philadelphia Union",
+   "mvEur": 2500000,
+   "mvUsd": 2750000,
+   "contractExpiry": "2028-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Jesús Ferreira",
+   "club": "Seattle Sounders FC",
+   "mvEur": 4500000,
+   "mvUsd": 4950000,
+   "contractExpiry": "2027-12-31",
    "lastSeason": "2025"
   },
   {
    "name": "Steven Alzate",
    "club": "Atlanta United Football Club",
-   "mvEur": 4000000,
-   "mvUsd": 4400000,
+   "mvEur": 2500000,
+   "mvUsd": 2750000,
    "contractExpiry": "2030-12-31",
    "lastSeason": "2025"
   },
   {
    "name": "Reggie Cannon",
    "club": "Colorado Rapids",
-   "mvEur": 3000000,
-   "mvUsd": 3300000,
+   "mvEur": 1500000,
+   "mvUsd": 1650000,
+   "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Alonso Martínez",
+   "club": "New York City Football Club",
+   "mvEur": 5000000,
+   "mvUsd": 5500000,
    "contractExpiry": "2027-12-31",
    "lastSeason": "2025"
   },
@@ -1271,72 +2328,232 @@
   {
    "name": "Kévin Denkey",
    "club": "Football Club Cincinnati",
-   "mvEur": 14000000,
-   "mvUsd": 15400000,
+   "mvEur": 12000000,
+   "mvUsd": 13200000,
    "contractExpiry": "2028-12-31",
    "lastSeason": "2025"
   },
   {
    "name": "Ian Harkes",
    "club": "San Jose Earthquakes",
-   "mvEur": 450000,
-   "mvUsd": 495000,
+   "mvEur": 800000,
+   "mvUsd": 880000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Lalas Abubakar",
+   "club": "FC Dallas",
+   "mvEur": 300000,
+   "mvUsd": 330000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Stefan Cleveland",
+   "club": "Sporting Kansas City",
+   "mvEur": 150000,
+   "mvUsd": 165000,
    "contractExpiry": "2026-12-31",
    "lastSeason": "2025"
   },
   {
    "name": "Matty Longstaff",
    "club": "Club de Foot Montréal",
-   "mvEur": 900000,
-   "mvUsd": 990000,
-   "contractExpiry": "2026-12-31",
-   "lastSeason": "2025"
-  },
-  {
-   "name": "Djordje Mihailovic",
-   "club": "Toronto FC",
-   "mvEur": 3000000,
-   "mvUsd": 3300000,
-   "contractExpiry": "2028-12-31",
-   "lastSeason": "2025"
-  },
-  {
-   "name": "Osaze Urhoghide",
-   "club": "FC Dallas",
-   "mvEur": 600000,
-   "mvUsd": 660000,
-   "contractExpiry": "2028-12-31",
-   "lastSeason": "2025"
-  },
-  {
-   "name": "Iván Angulo",
-   "club": "Orlando City Soccer Club",
    "mvEur": 1500000,
    "mvUsd": 1650000,
    "contractExpiry": "2026-12-31",
    "lastSeason": "2025"
   },
   {
+   "name": "Djordje Mihailovic",
+   "club": "Toronto FC",
+   "mvEur": 5500000,
+   "mvUsd": 6050000,
+   "contractExpiry": "2028-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Kamal Miller",
+   "club": "Portland Timbers",
+   "mvEur": 2500000,
+   "mvUsd": 2750000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Thomas Hasal",
+   "club": "Los Angeles Football Club",
+   "mvEur": 200000,
+   "mvUsd": 220000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Jack Elliott",
+   "club": "Chicago Fire Soccer Club",
+   "mvEur": 2500000,
+   "mvUsd": 2750000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Andrés Perea",
+   "club": "New York City Football Club",
+   "mvEur": 2500000,
+   "mvUsd": 2750000,
+   "contractExpiry": "2028-06-30",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Braian Ojeda",
+   "club": "Orlando City Soccer Club",
+   "mvEur": 3500000,
+   "mvUsd": 3850000,
+   "contractExpiry": "2029-06-30",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Osaze Urhoghide",
+   "club": "FC Dallas",
+   "mvEur": 2000000,
+   "mvUsd": 2200000,
+   "contractExpiry": "2028-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Tai Baribo",
+   "club": "D.C. United",
+   "mvEur": 6000000,
+   "mvUsd": 6600000,
+   "contractExpiry": "2030-06-30",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Luca Petrasso",
+   "club": "Club de Foot Montréal",
+   "mvEur": 800000,
+   "mvUsd": 880000,
+   "contractExpiry": "2029-06-30",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "George Marks",
+   "club": "Philadelphia Union",
+   "mvEur": 100000,
+   "mvUsd": 110000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Sam Rogers",
+   "club": "Chicago Fire Soccer Club",
+   "mvEur": 500000,
+   "mvUsd": 550000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Trey Muse",
+   "club": "Portland Timbers",
+   "mvEur": 150000,
+   "mvUsd": 165000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Iván Angulo",
+   "club": "Orlando City Soccer Club",
+   "mvEur": 3000000,
+   "mvUsd": 3300000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
    "name": "João Klauss",
    "club": "Los Angeles Galaxy",
-   "mvEur": 4000000,
-   "mvUsd": 4400000,
+   "mvEur": 2500000,
+   "mvUsd": 2750000,
    "contractExpiry": "2026-12-31",
    "lastSeason": "2025"
   },
   {
    "name": "Kristoffer Velde",
    "club": "Portland Timbers",
-   "mvEur": 4500000,
-   "mvUsd": 4950000,
+   "mvEur": 5000000,
+   "mvUsd": 5500000,
    "contractExpiry": "2028-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Matt Freese",
+   "club": "New York City Football Club",
+   "mvEur": 2000000,
+   "mvUsd": 2200000,
+   "contractExpiry": "2030-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Nkosi Tafari",
+   "club": "Los Angeles Football Club",
+   "mvEur": 2000000,
+   "mvUsd": 2200000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Paul Rothrock",
+   "club": "Seattle Sounders FC",
+   "mvEur": 2800000,
+   "mvUsd": 3080000,
+   "contractExpiry": "2029-06-30",
    "lastSeason": "2025"
   },
   {
    "name": "Alex Mighten",
    "club": "San Diego Football Club",
-   "mvEur": 600000,
-   "mvUsd": 660000,
+   "mvEur": 700000,
+   "mvUsd": 770000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Damian Las",
+   "club": "Austin FC",
+   "mvEur": 300000,
+   "mvUsd": 330000,
+   "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Kenny Nielsen",
+   "club": "Los Angeles Football Club",
+   "mvEur": 75000,
+   "mvUsd": 82500,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Conrad Wallem",
+   "club": "St. Louis City Soccer Club",
+   "mvEur": 2500000,
+   "mvUsd": 2750000,
+   "contractExpiry": "2029-06-30",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Josh Atencio",
+   "club": "Colorado Rapids",
+   "mvEur": 2000000,
+   "mvUsd": 2200000,
+   "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Peter Stroud",
+   "club": "Minnesota United FC",
+   "mvEur": 800000,
+   "mvUsd": 880000,
    "contractExpiry": "2026-12-31",
    "lastSeason": "2025"
   },
@@ -1349,58 +2566,114 @@
    "lastSeason": "2024"
   },
   {
+   "name": "Jackson Ragen",
+   "club": "Seattle Sounders FC",
+   "mvEur": 3000000,
+   "mvUsd": 3300000,
+   "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
    "name": "Dylan Chambost",
    "club": "Columbus Crew",
-   "mvEur": 700000,
-   "mvUsd": 770000,
+   "mvEur": 2500000,
+   "mvUsd": 2750000,
    "contractExpiry": "2029-06-30",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Miguel Navarro",
+   "club": "Colorado Rapids",
+   "mvEur": 2000000,
+   "mvUsd": 2200000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Alec Smir",
+   "club": "Minnesota United FC",
+   "mvEur": 150000,
+   "mvUsd": 165000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Tom Barlow",
+   "club": "Football Club Cincinnati",
+   "mvEur": 300000,
+   "mvUsd": 330000,
+   "contractExpiry": "2026-12-31",
    "lastSeason": "2025"
   },
   {
    "name": "Lukas Engel",
    "club": "Real Salt Lake",
-   "mvEur": 2200000,
-   "mvUsd": 2420000,
+   "mvEur": 3000000,
+   "mvUsd": 3300000,
    "contractExpiry": "2028-12-31",
-   "lastSeason": "2025"
-  },
-  {
-   "name": "Stephen Eustaquio",
-   "club": "Los Angeles Football Club",
-   "mvEur": 11000000,
-   "mvUsd": 12100000,
-   "contractExpiry": "2026-06-30",
    "lastSeason": "2025"
   },
   {
    "name": "Liel Abada",
    "club": "Charlotte Football Club",
-   "mvEur": 7000000,
-   "mvUsd": 7700000,
+   "mvEur": 5000000,
+   "mvUsd": 5500000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "D.J. Taylor",
+   "club": "Minnesota United FC",
+   "mvEur": 300000,
+   "mvUsd": 330000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Daniel",
+   "club": "San Jose Earthquakes",
+   "mvEur": 800000,
+   "mvUsd": 880000,
    "contractExpiry": "2026-12-31",
    "lastSeason": "2025"
   },
   {
    "name": "Zorhan Bassong",
    "club": "Sporting Kansas City",
-   "mvEur": 250000,
-   "mvUsd": 275000,
+   "mvEur": 1000000,
+   "mvUsd": 1100000,
    "contractExpiry": "2029-06-30",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "CJ dos Santos",
+   "club": "San Diego Football Club",
+   "mvEur": 1000000,
+   "mvUsd": 1100000,
+   "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Tomás Chancalay",
+   "club": "Minnesota United FC",
+   "mvEur": 2500000,
+   "mvUsd": 2750000,
+   "contractExpiry": "2028-06-30",
    "lastSeason": "2025"
   },
   {
    "name": "Joseph Paintsil",
    "club": "Los Angeles Galaxy",
-   "mvEur": 9500000,
-   "mvUsd": 10450000,
+   "mvEur": 6000000,
+   "mvUsd": 6600000,
    "contractExpiry": "2027-12-31",
    "lastSeason": "2025"
   },
   {
    "name": "Sam Vines",
    "club": "Houston Dynamo",
-   "mvEur": 1500000,
-   "mvUsd": 1650000,
+   "mvEur": 800000,
+   "mvUsd": 880000,
    "contractExpiry": "2027-12-31",
    "lastSeason": "2025"
   },
@@ -1413,34 +2686,122 @@
    "lastSeason": "2025"
   },
   {
-   "name": "Louis Munteanu",
-   "club": "D.C. United",
-   "mvEur": 1400000,
-   "mvUsd": 1540000,
-   "contractExpiry": "2029-06-30",
+   "name": "Jeff Gal",
+   "club": "Chicago Fire Soccer Club",
+   "mvEur": 75000,
+   "mvUsd": 82500,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Tristan Blackmon",
+   "club": "Vancouver Whitecaps FC",
+   "mvEur": 3500000,
+   "mvUsd": 3850000,
+   "contractExpiry": "2030-06-30",
    "lastSeason": "2025"
   },
   {
    "name": "Chris Mueller",
    "club": "Chicago Fire Soccer Club",
-   "mvEur": 2000000,
-   "mvUsd": 2200000,
+   "mvEur": 300000,
+   "mvUsd": 330000,
    "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Brandon Bye",
+   "club": "Portland Timbers",
+   "mvEur": 1800000,
+   "mvUsd": 1980000,
+   "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Danny Musovski",
+   "club": "Seattle Sounders FC",
+   "mvEur": 2500000,
+   "mvUsd": 2750000,
+   "contractExpiry": "2028-06-30",
    "lastSeason": "2025"
   },
   {
    "name": "Jon Gallagher",
    "club": "Austin FC",
+   "mvEur": 1800000,
+   "mvUsd": 1980000,
+   "contractExpiry": "2028-06-30",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Brian White",
+   "club": "Vancouver Whitecaps FC",
+   "mvEur": 5000000,
+   "mvUsd": 5500000,
+   "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Álex Roldán",
+   "club": "Seattle Sounders FC",
+   "mvEur": 3500000,
+   "mvUsd": 3850000,
+   "contractExpiry": "2029-06-30",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Pavel Bucha",
+   "club": "Football Club Cincinnati",
+   "mvEur": 4000000,
+   "mvUsd": 4400000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Pedro Amador",
+   "club": "Atlanta United Football Club",
+   "mvEur": 850000,
+   "mvUsd": 935000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Jesús Bueno",
+   "club": "Philadelphia Union",
+   "mvEur": 800000,
+   "mvUsd": 880000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Jordan Farr",
+   "club": "D.C. United",
+   "mvEur": 150000,
+   "mvUsd": 165000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Victor Olatunji",
+   "club": "Real Salt Lake",
    "mvEur": 2000000,
    "mvUsd": 2200000,
    "contractExpiry": "2028-06-30",
    "lastSeason": "2025"
   },
   {
-   "name": "Pedro Amador",
-   "club": "Atlanta United Football Club",
-   "mvEur": 700000,
-   "mvUsd": 770000,
+   "name": "Mahala Opoku",
+   "club": "Club de Foot Montréal",
+   "mvEur": 400000,
+   "mvUsd": 440000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Dante Sealy",
+   "club": "Colorado Rapids",
+   "mvEur": 1500000,
+   "mvUsd": 1650000,
    "contractExpiry": "2026-12-31",
    "lastSeason": "2025"
   },
@@ -1453,27 +2814,107 @@
    "lastSeason": "2025"
   },
   {
-   "name": "Cheikh Sabaly",
-   "club": "Vancouver Whitecaps FC",
-   "mvEur": 2000000,
-   "mvUsd": 2200000,
-   "contractExpiry": "2029-06-30",
+   "name": "Jared Stroud",
+   "club": "D.C. United",
+   "mvEur": 1200000,
+   "mvUsd": 1320000,
+   "contractExpiry": "2026-12-31",
    "lastSeason": "2025"
+  },
+  {
+   "name": "Frankie Amaya",
+   "club": "Club de Foot Montréal",
+   "mvEur": 1500000,
+   "mvUsd": 1650000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Mathías Laborda",
+   "club": "Vancouver Whitecaps FC",
+   "mvEur": 4000000,
+   "mvUsd": 4400000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "John Pulskamp",
+   "club": "Sporting Kansas City",
+   "mvEur": 600000,
+   "mvUsd": 660000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Andrés Reyes",
+   "club": "San Diego Football Club",
+   "mvEur": 1200000,
+   "mvUsd": 1320000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Jacob Jackson",
+   "club": "FC Dallas",
+   "mvEur": 100000,
+   "mvUsd": 110000,
+   "contractExpiry": null,
+   "lastSeason": "2024"
   },
   {
    "name": "Zane Monlouis",
    "club": "Toronto FC",
-   "mvEur": 400000,
-   "mvUsd": 440000,
+   "mvEur": 600000,
+   "mvUsd": 660000,
    "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Jeremy Rafanello",
+   "club": "Philadelphia Union",
+   "mvEur": 200000,
+   "mvUsd": 220000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Mathieu Choinière",
+   "club": "Los Angeles Football Club",
+   "mvEur": 800000,
+   "mvUsd": 880000,
+   "contractExpiry": "2028-12-31",
    "lastSeason": "2025"
   },
   {
    "name": "Kelvin Yeboah",
    "club": "Minnesota United FC",
-   "mvEur": 4000000,
-   "mvUsd": 4400000,
+   "mvEur": 7000000,
+   "mvUsd": 7700000,
    "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Matti Peltola",
+   "club": "D.C. United",
+   "mvEur": 1500000,
+   "mvUsd": 1650000,
+   "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Novak Mićović",
+   "club": "Los Angeles Galaxy",
+   "mvEur": 500000,
+   "mvUsd": 550000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Sean Zawadzki",
+   "club": "Columbus Crew",
+   "mvEur": 2500000,
+   "mvUsd": 2750000,
+   "contractExpiry": "2030-12-31",
    "lastSeason": "2025"
   },
   {
@@ -1485,67 +2926,395 @@
    "lastSeason": "2025"
   },
   {
-   "name": "Cole Bassett",
-   "club": "Portland Timbers",
-   "mvEur": 2000000,
-   "mvUsd": 2200000,
-   "contractExpiry": "2027-12-31",
-   "lastSeason": "2025"
-  },
-  {
-   "name": "Leonardo Campana",
-   "club": "New England Revolution",
-   "mvEur": 3500000,
-   "mvUsd": 3850000,
-   "contractExpiry": "2027-12-31",
-   "lastSeason": "2025"
-  },
-  {
-   "name": "Iván Jaime",
-   "club": "Club de Foot Montréal",
-   "mvEur": 5000000,
-   "mvUsd": 5500000,
-   "contractExpiry": "2026-06-30",
-   "lastSeason": "2025"
-  },
-  {
-   "name": "Griffin Yow",
-   "club": "New England Revolution",
-   "mvEur": 2500000,
-   "mvUsd": 2750000,
-   "contractExpiry": "2029-06-30",
-   "lastSeason": "2025"
-  },
-  {
-   "name": "Peglow",
-   "club": "D.C. United",
-   "mvEur": 1500000,
-   "mvUsd": 1650000,
-   "contractExpiry": "2027-12-31",
-   "lastSeason": "2025"
-  },
-  {
-   "name": "Danley Jean Jacques",
-   "club": "Philadelphia Union",
+   "name": "Lawrence Ennali",
+   "club": "Houston Dynamo",
    "mvEur": 2000000,
    "mvUsd": 2200000,
    "contractExpiry": "2026-12-31",
    "lastSeason": "2025"
   },
   {
-   "name": "Milan Iloski",
+   "name": "Cole Bassett",
+   "club": "Portland Timbers",
+   "mvEur": 3500000,
+   "mvUsd": 3850000,
+   "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Leonardo Campana",
+   "club": "New England Revolution",
+   "mvEur": 2000000,
+   "mvUsd": 2200000,
+   "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Peter Kingston",
+   "club": "Seattle Sounders FC",
+   "mvEur": 600000,
+   "mvUsd": 660000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Iván Jaime",
+   "club": "Club de Foot Montréal",
+   "mvEur": 4000000,
+   "mvUsd": 4400000,
+   "contractExpiry": "2026-06-30",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Nathan Harriel",
+   "club": "Philadelphia Union",
+   "mvEur": 1500000,
+   "mvUsd": 1650000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Justin Haak",
+   "club": "Los Angeles Galaxy",
+   "mvEur": 2500000,
+   "mvUsd": 2750000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Gabriel Segal",
+   "club": "D.C. United",
+   "mvEur": 150000,
+   "mvUsd": 165000,
+   "contractExpiry": "2027-06-30",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Jordan Adebayo-Smith",
+   "club": "Minnesota United FC",
+   "mvEur": 100000,
+   "mvUsd": 110000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Hunter Sulte",
+   "club": "Portland Timbers",
+   "mvEur": 150000,
+   "mvUsd": 165000,
+   "contractExpiry": "2028-06-30",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Pedro de la Vega",
+   "club": "Seattle Sounders FC",
+   "mvEur": 2000000,
+   "mvUsd": 2200000,
+   "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Nikola Petković",
+   "club": "Seattle Sounders FC",
+   "mvEur": 1000000,
+   "mvUsd": 1100000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Rafael Santos",
+   "club": "St. Louis City Soccer Club",
+   "mvEur": 800000,
+   "mvUsd": 880000,
+   "contractExpiry": "2027-06-30",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Calvin Harris",
+   "club": "Sporting Kansas City",
+   "mvEur": 800000,
+   "mvUsd": 880000,
+   "contractExpiry": "2027-06-30",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Tayvon Gray",
+   "club": "New York City Football Club",
+   "mvEur": 3000000,
+   "mvUsd": 3300000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Antino Lopez",
+   "club": "Seattle Sounders FC",
+   "mvEur": 300000,
+   "mvUsd": 330000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Will Reilly",
+   "club": "Atlanta United Football Club",
+   "mvEur": 400000,
+   "mvUsd": 440000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Peglow",
+   "club": "D.C. United",
+   "mvEur": 1200000,
+   "mvUsd": 1320000,
+   "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Carlos Harvey",
+   "club": "Minnesota United FC",
+   "mvEur": 600000,
+   "mvUsd": 660000,
+   "contractExpiry": "2028-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Danley Jean Jacques",
    "club": "Philadelphia Union",
    "mvEur": 3000000,
    "mvUsd": 3300000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Conner Antley",
+   "club": "D.C. United",
+   "mvEur": 300000,
+   "mvUsd": 330000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Yannick Bright",
+   "club": "Club Internacional de Fútbol Miami",
+   "mvEur": 2000000,
+   "mvUsd": 2200000,
+   "contractExpiry": "2028-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Jayden Nelson",
+   "club": "Austin FC",
+   "mvEur": 2000000,
+   "mvUsd": 2200000,
+   "contractExpiry": "2028-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Tanner Beason",
+   "club": "New England Revolution",
+   "mvEur": 800000,
+   "mvUsd": 880000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Andrew Thomas",
+   "club": "Seattle Sounders FC",
+   "mvEur": 800000,
+   "mvUsd": 880000,
    "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Jonathan Dean",
+   "club": "Chicago Fire Soccer Club",
+   "mvEur": 800000,
+   "mvUsd": 880000,
+   "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Hassani Dotson",
+   "club": "Seattle Sounders FC",
+   "mvEur": 3000000,
+   "mvUsd": 3300000,
+   "contractExpiry": "2028-06-30",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Ethan Bartlow",
+   "club": "Sporting Kansas City",
+   "mvEur": 600000,
+   "mvUsd": 660000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Ryan Sailor",
+   "club": "Seattle Sounders FC",
+   "mvEur": 200000,
+   "mvUsd": 220000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Ian Murphy",
+   "club": "Colorado Rapids",
+   "mvEur": 1000000,
+   "mvUsd": 1100000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "DeJuan Jones",
+   "club": "San Jose Earthquakes",
+   "mvEur": 2500000,
+   "mvUsd": 2750000,
+   "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Jack Skahan",
+   "club": "San Jose Earthquakes",
+   "mvEur": 500000,
+   "mvUsd": 550000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Josh Bauer",
+   "club": "Nashville SC",
+   "mvEur": 400000,
+   "mvUsd": 440000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Isaiah Parente",
+   "club": "Los Angeles Galaxy",
+   "mvEur": 350000,
+   "mvUsd": 385000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Jacob Shaffelburg",
+   "club": "Los Angeles Football Club",
+   "mvEur": 2500000,
+   "mvUsd": 2750000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Philip Quinton",
+   "club": "Real Salt Lake",
+   "mvEur": 800000,
+   "mvUsd": 880000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Dylan Nealis",
+   "club": "Red Bull New York",
+   "mvEur": 1800000,
+   "mvUsd": 1980000,
+   "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Andrew Gutman",
+   "club": "Chicago Fire Soccer Club",
+   "mvEur": 1500000,
+   "mvUsd": 1650000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Daniel Munie",
+   "club": "San Jose Earthquakes",
+   "mvEur": 2500000,
+   "mvUsd": 2750000,
+   "contractExpiry": "2028-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Sang-bin Jeong",
+   "club": "St. Louis City Soccer Club",
+   "mvEur": 1500000,
+   "mvUsd": 1650000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Henry Kessler",
+   "club": "Charlotte Football Club",
+   "mvEur": 1500000,
+   "mvUsd": 1650000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Ryan Raposo",
+   "club": "Los Angeles Football Club",
+   "mvEur": 500000,
+   "mvUsd": 550000,
+   "contractExpiry": "2028-06-30",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Jahkeele Marshall-Rutty",
+   "club": "Red Bull New York",
+   "mvEur": 2000000,
+   "mvUsd": 2200000,
+   "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Keisuke Kurokawa",
+   "club": "D.C. United",
+   "mvEur": 1200000,
+   "mvUsd": 1320000,
+   "contractExpiry": "2029-06-30",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Facundo Mura",
+   "club": "Club Internacional de Fútbol Miami",
+   "mvEur": 2000000,
+   "mvUsd": 2200000,
+   "contractExpiry": "2029-06-30",
    "lastSeason": "2025"
   },
   {
    "name": "Brayan Vera",
    "club": "Club de Foot Montréal",
-   "mvEur": 1000000,
-   "mvUsd": 1100000,
+   "mvEur": 1500000,
+   "mvUsd": 1650000,
    "contractExpiry": "2028-06-30",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Sam Junqua",
+   "club": "Real Salt Lake",
+   "mvEur": 800000,
+   "mvUsd": 880000,
+   "contractExpiry": "2028-06-30",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Luis Barraza",
+   "club": "Club Internacional de Fútbol Miami",
+   "mvEur": 300000,
+   "mvUsd": 330000,
+   "contractExpiry": "2027-06-30",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Sean Nealis",
+   "club": "D.C. United",
+   "mvEur": 1200000,
+   "mvUsd": 1320000,
+   "contractExpiry": "2026-12-31",
    "lastSeason": "2025"
   },
   {
@@ -1557,6 +3326,30 @@
    "lastSeason": "2025"
   },
   {
+   "name": "Ibrahim Aliyu",
+   "club": "Houston Dynamo",
+   "mvEur": 1000000,
+   "mvUsd": 1100000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Patrick Schulte",
+   "club": "Columbus Crew",
+   "mvEur": 3500000,
+   "mvUsd": 3850000,
+   "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Jansen Miller",
+   "club": "Sporting Kansas City",
+   "mvEur": 800000,
+   "mvUsd": 880000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
    "name": "Brayan Ceballos",
    "club": "New England Revolution",
    "mvEur": 1800000,
@@ -1565,67 +3358,323 @@
    "lastSeason": "2025"
   },
   {
-   "name": "Osaze De Rosario",
-   "club": "Seattle Sounders FC",
-   "mvEur": 250000,
-   "mvUsd": 275000,
+   "name": "Edwin Cerrillo",
+   "club": "Los Angeles Galaxy",
+   "mvEur": 3500000,
+   "mvUsd": 3850000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Santiago Moreno",
+   "club": "FC Dallas",
+   "mvEur": 3000000,
+   "mvUsd": 3300000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Joseph Rosales",
+   "club": "Austin FC",
+   "mvEur": 2500000,
+   "mvUsd": 2750000,
    "contractExpiry": "2029-06-30",
    "lastSeason": "2025"
   },
   {
-   "name": "Maxwell Woledzi",
-   "club": "Nashville SC",
-   "mvEur": 400000,
-   "mvUsd": 440000,
-   "contractExpiry": "2028-12-31",
-   "lastSeason": "2025"
-  },
-  {
-   "name": "Lasse Berg Johnsen",
-   "club": "Sporting Kansas City",
-   "mvEur": 1800000,
-   "mvUsd": 1980000,
-   "contractExpiry": "2028-06-30",
-   "lastSeason": "2025"
-  },
-  {
-   "name": "Capita",
-   "club": "Sporting Kansas City",
-   "mvEur": 250000,
-   "mvUsd": 275000,
-   "contractExpiry": "2029-06-30",
-   "lastSeason": "2025"
-  },
-  {
-   "name": "Victor Loturi",
-   "club": "Club de Foot Montréal",
+   "name": "Ralph Priso",
+   "club": "Vancouver Whitecaps FC",
    "mvEur": 800000,
    "mvUsd": 880000,
    "contractExpiry": "2026-12-31",
    "lastSeason": "2025"
   },
   {
-   "name": "Darius Johnson",
-   "club": "San Jose Earthquakes",
-   "mvEur": 275000,
-   "mvUsd": 302500,
+   "name": "Osaze De Rosario",
+   "club": "Seattle Sounders FC",
+   "mvEur": 800000,
+   "mvUsd": 880000,
+   "contractExpiry": "2029-06-30",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Lukas MacNaughton",
+   "club": "St. Louis City Soccer Club",
+   "mvEur": 800000,
+   "mvUsd": 880000,
+   "contractExpiry": "2027-06-30",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Brooks Thompson",
+   "club": "FC Dallas",
+   "mvEur": 125000,
+   "mvUsd": 137500,
+   "contractExpiry": "2026-06-30",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Jake Davis",
+   "club": "Sporting Kansas City",
+   "mvEur": 1800000,
+   "mvUsd": 1980000,
+   "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Maxwell Woledzi",
+   "club": "Nashville SC",
+   "mvEur": 3000000,
+   "mvUsd": 3300000,
+   "contractExpiry": "2028-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Patrickson Delgado",
+   "club": "FC Dallas",
+   "mvEur": 3000000,
+   "mvUsd": 3300000,
+   "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Juan Mosquera",
+   "club": "Portland Timbers",
+   "mvEur": 3000000,
+   "mvUsd": 3300000,
+   "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Jimer Fory",
+   "club": "Portland Timbers",
+   "mvEur": 1800000,
+   "mvUsd": 1980000,
+   "contractExpiry": "2028-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "David Ayala",
+   "club": "Club Internacional de Fútbol Miami",
+   "mvEur": 2500000,
+   "mvUsd": 2750000,
    "contractExpiry": "2026-12-31",
    "lastSeason": "2025"
   },
   {
-   "name": "Fabian Mrozek",
-   "club": "Football Club Cincinnati",
+   "name": "Rocco Ríos Novo",
+   "club": "Club Internacional de Fútbol Miami",
+   "mvEur": 500000,
+   "mvUsd": 550000,
+   "contractExpiry": "2029-06-30",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Julián Aude",
+   "club": "Los Angeles Galaxy",
+   "mvEur": 2000000,
+   "mvUsd": 2200000,
+   "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Wikelman Carmona",
+   "club": "Club de Foot Montréal",
+   "mvEur": 3000000,
+   "mvUsd": 3300000,
+   "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Alexander Aravena",
+   "club": "Portland Timbers",
+   "mvEur": 3500000,
+   "mvUsd": 3850000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Lasse Berg Johnsen",
+   "club": "Sporting Kansas City",
+   "mvEur": 3000000,
+   "mvUsd": 3300000,
+   "contractExpiry": "2028-06-30",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Capita",
+   "club": "Sporting Kansas City",
+   "mvEur": 2000000,
+   "mvUsd": 2200000,
+   "contractExpiry": "2029-06-30",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Sekou Bangoura",
+   "club": "Columbus Crew",
+   "mvEur": 900000,
+   "mvUsd": 990000,
+   "contractExpiry": "2029-06-30",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Elijah Wynder",
+   "club": "Los Angeles Galaxy",
+   "mvEur": 1200000,
+   "mvUsd": 1320000,
+   "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Bongokuhle Hlongwane",
+   "club": "Minnesota United FC",
+   "mvEur": 2000000,
+   "mvUsd": 2200000,
+   "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Dennis Gjengaar",
+   "club": "Red Bull New York",
+   "mvEur": 1000000,
+   "mvUsd": 1100000,
+   "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Victor Loturi",
+   "club": "Club de Foot Montréal",
+   "mvEur": 1200000,
+   "mvUsd": 1320000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Emeka Eneli",
+   "club": "Real Salt Lake",
+   "mvEur": 2000000,
+   "mvUsd": 2200000,
+   "contractExpiry": "2028-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Mauricio Cuevas",
+   "club": "Los Angeles Galaxy",
+   "mvEur": 600000,
+   "mvUsd": 660000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Darius Johnson",
+   "club": "San Jose Earthquakes",
+   "mvEur": 175000,
+   "mvUsd": 192500,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Sunusi Ibrahim",
+   "club": "Club de Foot Montréal",
+   "mvEur": 400000,
+   "mvUsd": 440000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Tucker Lepley",
+   "club": "Los Angeles Galaxy",
    "mvEur": 200000,
    "mvUsd": 220000,
    "contractExpiry": "2026-12-31",
    "lastSeason": "2025"
   },
   {
+   "name": "Mohamed Farsi",
+   "club": "Columbus Crew",
+   "mvEur": 2500000,
+   "mvUsd": 2750000,
+   "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Talles Magno",
+   "club": "New York City Football Club",
+   "mvEur": 3500000,
+   "mvUsd": 3850000,
+   "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Theodore Ku-DiPietro",
+   "club": "Colorado Rapids",
+   "mvEur": 1200000,
+   "mvUsd": 1320000,
+   "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Fabian Mrozek",
+   "club": "Football Club Cincinnati",
+   "mvEur": 150000,
+   "mvUsd": 165000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Morris Duggan",
+   "club": "Minnesota United FC",
+   "mvEur": 1800000,
+   "mvUsd": 1980000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Noah Streit",
+   "club": "Club de Foot Montréal",
+   "mvEur": 400000,
+   "mvUsd": 440000,
+   "contractExpiry": "2029-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Luke Pruter",
+   "club": "Columbus Crew",
+   "mvEur": 25000,
+   "mvUsd": 27500,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Garrison Tubbs",
+   "club": "D.C. United",
+   "mvEur": 200000,
+   "mvUsd": 220000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Kai Trewin",
+   "club": "New York City Football Club",
+   "mvEur": 1800000,
+   "mvUsd": 1980000,
+   "contractExpiry": "2029-06-30",
+   "lastSeason": "2025"
+  },
+  {
    "name": "Morgan Guilavogui",
    "club": "Real Salt Lake",
-   "mvEur": 4000000,
-   "mvUsd": 4400000,
+   "mvEur": 4500000,
+   "mvUsd": 4950000,
    "contractExpiry": "2029-06-30",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Jovan Lukić",
+   "club": "Philadelphia Union",
+   "mvEur": 3000000,
+   "mvUsd": 3300000,
+   "contractExpiry": "2026-12-31",
    "lastSeason": "2025"
   },
   {
@@ -1637,103 +3686,119 @@
    "lastSeason": "2025"
   },
   {
-   "name": "Ivan Losenko",
+   "name": "Dominik Marczuk",
+   "club": "Real Salt Lake",
+   "mvEur": 1200000,
+   "mvUsd": 1320000,
+   "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Dawid Bugaj",
    "club": "Club de Foot Montréal",
-   "mvEur": 300000,
-   "mvUsd": 330000,
+   "mvEur": 600000,
+   "mvUsd": 660000,
    "contractExpiry": "2026-12-31",
    "lastSeason": "2025"
   },
   {
-   "name": "Hamzat Ojediran",
-   "club": "Colorado Rapids",
-   "mvEur": 1000000,
-   "mvUsd": 1100000,
-   "contractExpiry": "2029-06-30",
+   "name": "Gabriel Pec",
+   "club": "Los Angeles Galaxy",
+   "mvEur": 7000000,
+   "mvUsd": 7700000,
+   "contractExpiry": null,
    "lastSeason": "2025"
   },
   {
-   "name": "David Da Costa",
-   "club": "Portland Timbers",
-   "mvEur": 6000000,
-   "mvUsd": 6600000,
+   "name": "Dor Turgeman",
+   "club": "New England Revolution",
+   "mvEur": 4500000,
+   "mvUsd": 4950000,
    "contractExpiry": "2028-12-31",
    "lastSeason": "2025"
   },
   {
-   "name": "Nicolás Fernández Mercau",
-   "club": "New York City Football Club",
-   "mvEur": 2000000,
-   "mvUsd": 2200000,
-   "contractExpiry": "2029-12-31",
-   "lastSeason": "2025"
-  },
-  {
-   "name": "Matheus Pereira",
+   "name": "Nicksoen Gomis",
    "club": "Toronto FC",
-   "mvEur": 2500000,
-   "mvUsd": 2750000,
-   "contractExpiry": "2028-06-30",
-   "lastSeason": "2025"
-  },
-  {
-   "name": "Caden Clark",
-   "club": "D.C. United",
-   "mvEur": 2000000,
-   "mvUsd": 2200000,
-   "contractExpiry": "2026-12-31",
-   "lastSeason": "2025"
-  },
-  {
-   "name": "Juan Mina",
-   "club": "Red Bull New York",
-   "mvEur": 200000,
-   "mvUsd": 220000,
-   "contractExpiry": "2026-12-31",
-   "lastSeason": "2025"
-  },
-  {
-   "name": "Zach Booth",
-   "club": "Real Salt Lake",
    "mvEur": 500000,
    "mvUsd": 550000,
    "contractExpiry": "2026-12-31",
    "lastSeason": "2025"
   },
   {
-   "name": "Brian Schwake",
-   "club": "Nashville SC",
-   "mvEur": 250000,
-   "mvUsd": 275000,
+   "name": "Kobe Franklin",
+   "club": "Toronto FC",
+   "mvEur": 600000,
+   "mvUsd": 660000,
    "contractExpiry": "2026-12-31",
    "lastSeason": "2025"
   },
   {
-   "name": "Alejandro Alvarado",
-   "club": "San Diego Football Club",
-   "mvEur": 150000,
-   "mvUsd": 165000,
+   "name": "Deandre Kerr",
+   "club": "Toronto FC",
+   "mvEur": 1000000,
+   "mvUsd": 1100000,
    "contractExpiry": "2026-12-31",
    "lastSeason": "2025"
   },
   {
-   "name": "Paxten Aaronson",
+   "name": "Hamzat Ojediran",
    "club": "Colorado Rapids",
-   "mvEur": 7000000,
-   "mvUsd": 7700000,
-   "contractExpiry": "2030-12-31",
+   "mvEur": 3000000,
+   "mvUsd": 3300000,
+   "contractExpiry": "2029-06-30",
    "lastSeason": "2025"
   },
   {
-   "name": "Justin Che",
-   "club": "Red Bull New York",
-   "mvEur": 700000,
-   "mvUsd": 770000,
+   "name": "David Da Costa",
+   "club": "Portland Timbers",
+   "mvEur": 5000000,
+   "mvUsd": 5500000,
    "contractExpiry": "2028-12-31",
    "lastSeason": "2025"
   },
   {
-   "name": "Antony",
+   "name": "Drake Callender",
+   "club": "Minnesota United FC",
+   "mvEur": 1200000,
+   "mvUsd": 1320000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Daniel Edelman",
+   "club": "St. Louis City Soccer Club",
+   "mvEur": 2000000,
+   "mvUsd": 2200000,
+   "contractExpiry": "2029-06-30",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Sam Sarver",
+   "club": "FC Dallas",
+   "mvEur": 800000,
+   "mvUsd": 880000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Jalen Neal",
+   "club": "Club de Foot Montréal",
+   "mvEur": 800000,
+   "mvUsd": 880000,
+   "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Jack McGlynn",
+   "club": "Houston Dynamo",
+   "mvEur": 5000000,
+   "mvUsd": 5500000,
+   "contractExpiry": "2028-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Finn Surman",
    "club": "Portland Timbers",
    "mvEur": 1800000,
    "mvUsd": 1980000,
@@ -1741,19 +3806,547 @@
    "lastSeason": "2025"
   },
   {
+   "name": "Oliver Larraz",
+   "club": "Vancouver Whitecaps FC",
+   "mvEur": 1000000,
+   "mvUsd": 1100000,
+   "contractExpiry": "2027-06-30",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Sebastian Berhalter",
+   "club": "Vancouver Whitecaps FC",
+   "mvEur": 8000000,
+   "mvUsd": 8800000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Jon Bell",
+   "club": "Austin FC",
+   "mvEur": 300000,
+   "mvUsd": 330000,
+   "contractExpiry": "2028-06-30",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Benji Kikanović",
+   "club": "San Jose Earthquakes",
+   "mvEur": 800000,
+   "mvUsd": 880000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Nicolás Fernández Mercau",
+   "club": "New York City Football Club",
+   "mvEur": 8500000,
+   "mvUsd": 9350000,
+   "contractExpiry": "2029-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Matheus Pereira",
+   "club": "Toronto FC",
+   "mvEur": 1500000,
+   "mvUsd": 1650000,
+   "contractExpiry": "2028-06-30",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Bryce Duke",
+   "club": "San Diego Football Club",
+   "mvEur": 1200000,
+   "mvUsd": 1320000,
+   "contractExpiry": "2027-06-30",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Guilherme Biro",
+   "club": "Austin FC",
+   "mvEur": 2000000,
+   "mvUsd": 2200000,
+   "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Belal Halbouni",
+   "club": "Vancouver Whitecaps FC",
+   "mvEur": 300000,
+   "mvUsd": 330000,
+   "contractExpiry": "2027-06-30",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Leonardo Barroso",
+   "club": "Chicago Fire Soccer Club",
+   "mvEur": 1000000,
+   "mvUsd": 1100000,
+   "contractExpiry": "2028-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Caden Clark",
+   "club": "D.C. United",
+   "mvEur": 1000000,
+   "mvUsd": 1100000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Juan Mina",
+   "club": "Red Bull New York",
+   "mvEur": 400000,
+   "mvUsd": 440000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Matheus Nascimento",
+   "club": "Los Angeles Galaxy",
+   "mvEur": 2000000,
+   "mvUsd": 2200000,
+   "contractExpiry": "2026-06-30",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Ian Fray",
+   "club": "Club Internacional de Fútbol Miami",
+   "mvEur": 800000,
+   "mvUsd": 880000,
+   "contractExpiry": "2029-06-30",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Herman Johansson",
+   "club": "FC Dallas",
+   "mvEur": 1800000,
+   "mvUsd": 1980000,
+   "contractExpiry": "2029-06-30",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Brandan Craig",
+   "club": "Club de Foot Montréal",
+   "mvEur": 400000,
+   "mvUsd": 440000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Kobi Henry",
+   "club": "Real Salt Lake",
+   "mvEur": 100000,
+   "mvUsd": 110000,
+   "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Efraín Morales",
+   "club": "Club de Foot Montréal",
+   "mvEur": 600000,
+   "mvUsd": 660000,
+   "contractExpiry": "2028-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Thomas Williams",
+   "club": "Nashville SC",
+   "mvEur": 175000,
+   "mvUsd": 192500,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Darren Yapi",
+   "club": "Colorado Rapids",
+   "mvEur": 2500000,
+   "mvUsd": 2750000,
+   "contractExpiry": "2029-06-30",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Zach Booth",
+   "club": "Real Salt Lake",
+   "mvEur": 350000,
+   "mvUsd": 385000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Brian Schwake",
+   "club": "Nashville SC",
+   "mvEur": 1000000,
+   "mvUsd": 1100000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Jonathan Sirois",
+   "club": "FC Dallas",
+   "mvEur": 800000,
+   "mvUsd": 880000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Javier Otero",
+   "club": "Orlando City Soccer Club",
+   "mvEur": 150000,
+   "mvUsd": 165000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Tyler Wolff",
+   "club": "Real Salt Lake",
+   "mvEur": 400000,
+   "mvUsd": 440000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Bode Hidalgo",
+   "club": "Club de Foot Montréal",
+   "mvEur": 1500000,
+   "mvUsd": 1650000,
+   "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Alejandro Alvarado",
+   "club": "San Diego Football Club",
+   "mvEur": 200000,
+   "mvUsd": 220000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Chris Brady",
+   "club": "Chicago Fire Soccer Club",
+   "mvEur": 2500000,
+   "mvUsd": 2750000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Zac McGraw",
+   "club": "Portland Timbers",
+   "mvEur": 500000,
+   "mvUsd": 550000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Raul Gustavo",
+   "club": "New York City Football Club",
+   "mvEur": 1500000,
+   "mvUsd": 1650000,
+   "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Matthew Edwards",
+   "club": "Atlanta United Football Club",
+   "mvEur": 450000,
+   "mvUsd": 495000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Ajani Fortune",
+   "club": "Atlanta United Football Club",
+   "mvEur": 1200000,
+   "mvUsd": 1320000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Reed Baker-Whiting",
+   "club": "Nashville SC",
+   "mvEur": 800000,
+   "mvUsd": 880000,
+   "contractExpiry": "2028-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Ayoub Jabbari",
+   "club": "Football Club Cincinnati",
+   "mvEur": 1500000,
+   "mvUsd": 1650000,
+   "contractExpiry": "2028-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Jack Jasinski",
+   "club": "San Jose Earthquakes",
+   "mvEur": 300000,
+   "mvUsd": 330000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Quinn Sullivan",
+   "club": "Philadelphia Union",
+   "mvEur": 5000000,
+   "mvUsd": 5500000,
+   "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Paxten Aaronson",
+   "club": "Colorado Rapids",
+   "mvEur": 6000000,
+   "mvUsd": 6600000,
+   "contractExpiry": "2030-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Justin Che",
+   "club": "Red Bull New York",
+   "mvEur": 800000,
+   "mvUsd": 880000,
+   "contractExpiry": "2028-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Isaiah LeFlore",
+   "club": "Nashville SC",
+   "mvEur": 25000,
+   "mvUsd": 27500,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Owen Wolff",
+   "club": "Austin FC",
+   "mvEur": 4000000,
+   "mvUsd": 4400000,
+   "contractExpiry": "2030-06-30",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Antony",
+   "club": "Portland Timbers",
+   "mvEur": 5000000,
+   "mvUsd": 5500000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Warren Madrigal",
+   "club": "Nashville SC",
+   "mvEur": 1500000,
+   "mvUsd": 1650000,
+   "contractExpiry": "2029-06-30",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Isaac Boehmer",
+   "club": "Vancouver Whitecaps FC",
+   "mvEur": 250000,
+   "mvUsd": 275000,
+   "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Joaquín Valiente",
+   "club": "FC Dallas",
+   "mvEur": 1800000,
+   "mvUsd": 1980000,
+   "contractExpiry": "2028-06-30",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Joran Gerbet",
+   "club": "Orlando City Soccer Club",
+   "mvEur": 400000,
+   "mvUsd": 440000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Gabriel Pirani",
+   "club": "D.C. United",
+   "mvEur": 1500000,
+   "mvUsd": 1650000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Lorenzo Dellavalle",
+   "club": "Los Angeles Football Club",
+   "mvEur": 75000,
+   "mvUsd": 82500,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Noah Allen",
+   "club": "Club Internacional de Fútbol Miami",
+   "mvEur": 2000000,
+   "mvUsd": 2200000,
+   "contractExpiry": "2028-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Jaziel Orozco",
+   "club": "St. Louis City Soccer Club",
+   "mvEur": 500000,
+   "mvUsd": 550000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Nolan Norris",
+   "club": "FC Dallas",
+   "mvEur": 500000,
+   "mvUsd": 550000,
+   "contractExpiry": "2029-06-30",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Sergio Oregel",
+   "club": "Chicago Fire Soccer Club",
+   "mvEur": 1000000,
+   "mvUsd": 1100000,
+   "contractExpiry": "2028-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Ahmed Qasem",
+   "club": "Nashville SC",
+   "mvEur": 3500000,
+   "mvUsd": 3850000,
+   "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Nelson Palacio",
+   "club": "Real Salt Lake",
+   "mvEur": 1500000,
+   "mvUsd": 1650000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Simon Becher",
+   "club": "St. Louis City Soccer Club",
+   "mvEur": 800000,
+   "mvUsd": 880000,
+   "contractExpiry": "2028-06-30",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Preston Judd",
+   "club": "San Jose Earthquakes",
+   "mvEur": 2500000,
+   "mvUsd": 2750000,
+   "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Daniel Pereira",
+   "club": "Austin FC",
+   "mvEur": 3000000,
+   "mvUsd": 3300000,
+   "contractExpiry": "2028-06-30",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Ender Echenique",
+   "club": "Football Club Cincinnati",
+   "mvEur": 1200000,
+   "mvUsd": 1320000,
+   "contractExpiry": "2028-12-31",
+   "lastSeason": "2025"
+  },
+  {
    "name": "Telasco Segovia",
    "club": "Club Internacional de Fútbol Miami",
-   "mvEur": 4500000,
-   "mvUsd": 4950000,
+   "mvEur": 6000000,
+   "mvUsd": 6600000,
    "contractExpiry": "2029-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Arnau Farnós",
+   "club": "New York City Football Club",
+   "mvEur": 150000,
+   "mvUsd": 165000,
+   "contractExpiry": "2026-12-31",
    "lastSeason": "2025"
   },
   {
    "name": "Agustín Anello",
    "club": "Philadelphia Union",
-   "mvEur": 450000,
-   "mvUsd": 495000,
+   "mvEur": 1800000,
+   "mvUsd": 1980000,
    "contractExpiry": "2029-06-30",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Nicolás Romero",
+   "club": "Minnesota United FC",
+   "mvEur": 2800000,
+   "mvUsd": 3080000,
+   "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Archie Goodwin",
+   "club": "Charlotte Football Club",
+   "mvEur": 750000,
+   "mvUsd": 825000,
+   "contractExpiry": "2028-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Kenji Cabrera",
+   "club": "Vancouver Whitecaps FC",
+   "mvEur": 1600000,
+   "mvUsd": 1760000,
+   "contractExpiry": "2028-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Nariman Akhundzada",
+   "club": "Columbus Crew",
+   "mvEur": 2000000,
+   "mvUsd": 2200000,
+   "contractExpiry": "2029-06-30",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Geovane Jesus",
+   "club": "FC Dallas",
+   "mvEur": 400000,
+   "mvUsd": 440000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Patrick Yazbek",
+   "club": "Nashville SC",
+   "mvEur": 3500000,
+   "mvUsd": 3850000,
+   "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Micael",
+   "club": "Club Internacional de Fútbol Miami",
+   "mvEur": 4000000,
+   "mvUsd": 4400000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Jefferson Díaz",
+   "club": "Minnesota United FC",
+   "mvEur": 1500000,
+   "mvUsd": 1650000,
+   "contractExpiry": "2026-12-31",
    "lastSeason": "2025"
   },
   {
@@ -1767,72 +4360,448 @@
   {
    "name": "Willy Kumado",
    "club": "San Diego Football Club",
-   "mvEur": 1200000,
-   "mvUsd": 1320000,
+   "mvEur": 1000000,
+   "mvUsd": 1100000,
    "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Bernard Kamungo",
+   "club": "FC Dallas",
+   "mvEur": 1000000,
+   "mvUsd": 1100000,
+   "contractExpiry": "2027-12-31",
    "lastSeason": "2025"
   },
   {
    "name": "Jules-Anthony Vilsaint",
    "club": "Toronto FC",
-   "mvEur": 100000,
-   "mvUsd": 110000,
+   "mvEur": 400000,
+   "mvUsd": 440000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Diego Luna",
+   "club": "Real Salt Lake",
+   "mvEur": 8000000,
+   "mvUsd": 8800000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "CJ Fodrey",
+   "club": "Austin FC",
+   "mvEur": 350000,
+   "mvUsd": 385000,
+   "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Noel Buck",
+   "club": "San Jose Earthquakes",
+   "mvEur": 1000000,
+   "mvUsd": 1100000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Malcolm Fry",
+   "club": "New England Revolution",
+   "mvEur": 75000,
+   "mvUsd": 82500,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Felipe Andrade",
+   "club": "Houston Dynamo",
+   "mvEur": 2000000,
+   "mvUsd": 2200000,
+   "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "AJ Marcucci",
+   "club": "Red Bull New York",
+   "mvEur": 200000,
+   "mvUsd": 220000,
+   "contractExpiry": "2029-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Thomas Gillier",
+   "club": "Club de Foot Montréal",
+   "mvEur": 1800000,
+   "mvUsd": 1980000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Matthew Corcoran",
+   "club": "Nashville SC",
+   "mvEur": 1500000,
+   "mvUsd": 1650000,
+   "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Roald Mitchell",
+   "club": "Red Bull New York",
+   "mvEur": 150000,
+   "mvUsd": 165000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Justin Reynolds",
+   "club": "Sporting Kansas City",
+   "mvEur": 200000,
+   "mvUsd": 220000,
    "contractExpiry": "2026-12-31",
    "lastSeason": "2025"
   },
   {
    "name": "Kevin Kelsy",
    "club": "Portland Timbers",
-   "mvEur": 2500000,
-   "mvUsd": 2750000,
+   "mvEur": 4000000,
+   "mvUsd": 4400000,
    "contractExpiry": "2028-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Cody Baker",
+   "club": "Seattle Sounders FC",
+   "mvEur": 200000,
+   "mvUsd": 220000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Djé D'Avilla",
+   "club": "Chicago Fire Soccer Club",
+   "mvEur": 4000000,
+   "mvUsd": 4400000,
+   "contractExpiry": "2028-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Griffin Dillon",
+   "club": "Real Salt Lake",
+   "mvEur": 600000,
+   "mvUsd": 660000,
+   "contractExpiry": null,
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Rafael Mosquera",
+   "club": "Red Bull New York",
+   "mvEur": 300000,
+   "mvUsd": 330000,
+   "contractExpiry": "2028-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Kosi Thompson",
+   "club": "Colorado Rapids",
+   "mvEur": 850000,
+   "mvUsd": 935000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Marcos Zambrano",
+   "club": "New England Revolution",
+   "mvEur": 150000,
+   "mvUsd": 165000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Noah Cobb",
+   "club": "Colorado Rapids",
+   "mvEur": 1000000,
+   "mvUsd": 1100000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Gonzalo Luján",
+   "club": "Club Internacional de Fútbol Miami",
+   "mvEur": 2000000,
+   "mvUsd": 2200000,
+   "contractExpiry": "2027-12-31",
    "lastSeason": "2025"
   },
   {
    "name": "Mamadou Mbacke",
    "club": "St. Louis City Soccer Club",
-   "mvEur": 2000000,
-   "mvUsd": 2200000,
+   "mvEur": 300000,
+   "mvUsd": 330000,
+   "contractExpiry": "2028-06-30",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Agustín Ojeda",
+   "club": "New York City Football Club",
+   "mvEur": 5000000,
+   "mvUsd": 5500000,
+   "contractExpiry": "2028-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Kerwin Vargas",
+   "club": "Charlotte Football Club",
+   "mvEur": 3500000,
+   "mvUsd": 3850000,
+   "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Alexis Manyoma",
+   "club": "Colorado Rapids",
+   "mvEur": 1200000,
+   "mvUsd": 1320000,
+   "contractExpiry": "2026-07-21",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Nelson Quiñónes",
+   "club": "Houston Dynamo",
+   "mvEur": 400000,
+   "mvUsd": 440000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Amin Boudri",
+   "club": "Los Angeles Football Club",
+   "mvEur": 3000000,
+   "mvUsd": 3300000,
+   "contractExpiry": "2029-06-30",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Jackson Hopkins",
+   "club": "D.C. United",
+   "mvEur": 1800000,
+   "mvUsd": 1980000,
+   "contractExpiry": "2029-06-30",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "David Ruíz",
+   "club": "Club Internacional de Fútbol Miami",
+   "mvEur": 1500000,
+   "mvUsd": 1650000,
+   "contractExpiry": "2028-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Diego García",
+   "club": "FC Dallas",
+   "mvEur": 75000,
+   "mvUsd": 82500,
+   "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Woobens Pacius",
+   "club": "Nashville SC",
+   "mvEur": 600000,
+   "mvUsd": 660000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Carlos Garcés",
+   "club": "Los Angeles Galaxy",
+   "mvEur": 800000,
+   "mvUsd": 880000,
+   "contractExpiry": "2028-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Brooklyn Raines",
+   "club": "New England Revolution",
+   "mvEur": 2500000,
+   "mvUsd": 2750000,
+   "contractExpiry": "2029-06-30",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Luke Brennan",
+   "club": "Atlanta United Football Club",
+   "mvEur": 400000,
+   "mvUsd": 440000,
+   "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Hugo Picard",
+   "club": "Columbus Crew",
+   "mvEur": 3000000,
+   "mvUsd": 3300000,
+   "contractExpiry": "2028-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Ilay Feingold",
+   "club": "New England Revolution",
+   "mvEur": 3000000,
+   "mvUsd": 3300000,
+   "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Owen Gene",
+   "club": "Minnesota United FC",
+   "mvEur": 1500000,
+   "mvUsd": 1650000,
+   "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Tomás Jacob",
+   "club": "Atlanta United Football Club",
+   "mvEur": 4000000,
+   "mvUsd": 4400000,
+   "contractExpiry": "2029-06-30",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Idan Toklomati",
+   "club": "Charlotte Football Club",
+   "mvEur": 4500000,
+   "mvUsd": 4950000,
+   "contractExpiry": "2029-06-30",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Jorge Ruvalcaba",
+   "club": "Red Bull New York",
+   "mvEur": 6000000,
+   "mvUsd": 6600000,
+   "contractExpiry": "2030-06-30",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Osvald Søe",
+   "club": "San Diego Football Club",
+   "mvEur": 500000,
+   "mvUsd": 550000,
    "contractExpiry": "2028-06-30",
    "lastSeason": "2025"
   },
   {
    "name": "Nectarios Triantis",
    "club": "Minnesota United FC",
-   "mvEur": 2500000,
-   "mvUsd": 2750000,
+   "mvEur": 3500000,
+   "mvUsd": 3850000,
    "contractExpiry": "2029-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Édier Ocampo",
+   "club": "Vancouver Whitecaps FC",
+   "mvEur": 3500000,
+   "mvUsd": 3850000,
+   "contractExpiry": "2027-12-31",
    "lastSeason": "2025"
   },
   {
    "name": "Artem Smolyakov",
    "club": "Los Angeles Football Club",
-   "mvEur": 1800000,
-   "mvUsd": 1980000,
+   "mvEur": 1500000,
+   "mvUsd": 1650000,
    "contractExpiry": "2028-12-31",
    "lastSeason": "2025"
   },
   {
-   "name": "Dante Polvara",
-   "club": "St. Louis City Soccer Club",
+   "name": "Kristian Fletcher",
+   "club": "Football Club Cincinnati",
+   "mvEur": 600000,
+   "mvUsd": 660000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Ben Bender",
+   "club": "Philadelphia Union",
+   "mvEur": 300000,
+   "mvUsd": 330000,
+   "contractExpiry": "2027-06-30",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Ousseni Bouda",
+   "club": "San Jose Earthquakes",
+   "mvEur": 1800000,
+   "mvUsd": 1980000,
+   "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Roman Celentano",
+   "club": "Football Club Cincinnati",
+   "mvEur": 2500000,
+   "mvUsd": 2750000,
+   "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Lucas Bartlett",
+   "club": "D.C. United",
+   "mvEur": 1500000,
+   "mvUsd": 1650000,
+   "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Anthony Markanich Jr.",
+   "club": "Minnesota United FC",
+   "mvEur": 3000000,
+   "mvUsd": 3300000,
+   "contractExpiry": "2028-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Nick Markanich",
+   "club": "Houston Dynamo",
    "mvEur": 400000,
    "mvUsd": 440000,
-   "contractExpiry": "2028-06-30",
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Luka Gavran",
+   "club": "Toronto FC",
+   "mvEur": 800000,
+   "mvUsd": 880000,
+   "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Niko Tsakiris",
+   "club": "San Jose Earthquakes",
+   "mvEur": 5000000,
+   "mvUsd": 5500000,
+   "contractExpiry": "2029-06-30",
    "lastSeason": "2025"
   },
   {
    "name": "Igor Jesus",
    "club": "Los Angeles Football Club",
-   "mvEur": 3500000,
-   "mvUsd": 3850000,
+   "mvEur": 3000000,
+   "mvUsd": 3300000,
    "contractExpiry": "2028-12-31",
    "lastSeason": "2025"
   },
   {
    "name": "Duran Ferree",
    "club": "San Diego Football Club",
-   "mvEur": 150000,
-   "mvUsd": 165000,
+   "mvEur": 1500000,
+   "mvUsd": 1650000,
    "contractExpiry": "2027-12-31",
    "lastSeason": "2025"
   },
@@ -1845,19 +4814,1755 @@
    "lastSeason": "2025"
   },
   {
-   "name": "Fallou Fall",
+   "name": "Kyle Hiebert",
    "club": "St. Louis City Soccer Club",
+   "mvEur": 1000000,
+   "mvUsd": 1100000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Célio Pompeu",
+   "club": "St. Louis City Soccer Club",
+   "mvEur": 800000,
+   "mvUsd": 880000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Miguel Perez",
+   "club": "St. Louis City Soccer Club",
+   "mvEur": 500000,
+   "mvUsd": 550000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Ran Binyamin",
+   "club": "FC Dallas",
+   "mvEur": 1200000,
+   "mvUsd": 1320000,
+   "contractExpiry": "2029-06-30",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "David Poreba",
+   "club": "Chicago Fire Soccer Club",
+   "mvEur": 50000,
+   "mvUsd": 55000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "David Martínez",
+   "club": "Los Angeles Football Club",
+   "mvEur": 5000000,
+   "mvUsd": 5500000,
+   "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Bryan Ramírez",
+   "club": "Football Club Cincinnati",
+   "mvEur": 3000000,
+   "mvUsd": 3300000,
+   "contractExpiry": "2029-06-30",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Juan Jose Arias",
+   "club": "Real Salt Lake",
+   "mvEur": 1200000,
+   "mvUsd": 1320000,
+   "contractExpiry": "2026-07-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Máximo Carrizo",
+   "club": "New York City Football Club",
+   "mvEur": 400000,
+   "mvUsd": 440000,
+   "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Xavier Valdez",
+   "club": "Nashville SC",
+   "mvEur": 75000,
+   "mvUsd": 82500,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Jordan Knight",
+   "club": "Nashville SC",
+   "mvEur": 100000,
+   "mvUsd": 110000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Jackson Travis",
+   "club": "Colorado Rapids",
+   "mvEur": 800000,
+   "mvUsd": 880000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Max Arfsten",
+   "club": "Columbus Crew",
+   "mvEur": 5000000,
+   "mvUsd": 5500000,
+   "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Devin Padelford",
+   "club": "Minnesota United FC",
+   "mvEur": 500000,
+   "mvUsd": 550000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Tyler Hall",
+   "club": "Club Internacional de Fútbol Miami",
+   "mvEur": 100000,
+   "mvUsd": 110000,
+   "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Stuart Hawkins",
+   "club": "Seattle Sounders FC",
+   "mvEur": 175000,
+   "mvUsd": 192500,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Oscar Verhoeven",
+   "club": "San Diego Football Club",
+   "mvEur": 1000000,
+   "mvUsd": 1100000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Pedro Soma",
+   "club": "San Diego Football Club",
+   "mvEur": 800000,
+   "mvUsd": 880000,
+   "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Micah Burton",
+   "club": "Austin FC",
+   "mvEur": 100000,
+   "mvUsd": 110000,
+   "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Gavin Turner",
+   "club": "D.C. United",
+   "mvEur": 100000,
+   "mvUsd": 110000,
+   "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Nathan Ordaz",
+   "club": "Los Angeles Football Club",
+   "mvEur": 2000000,
+   "mvUsd": 2200000,
+   "contractExpiry": "2029-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Georgi Minoungou",
+   "club": "Colorado Rapids",
+   "mvEur": 1500000,
+   "mvUsd": 1650000,
+   "contractExpiry": "2028-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Tahir Reid-Brown",
+   "club": "Orlando City Soccer Club",
+   "mvEur": 200000,
+   "mvUsd": 220000,
+   "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Adam Beaudry",
+   "club": "Colorado Rapids",
+   "mvEur": 200000,
+   "mvUsd": 220000,
+   "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Nolan Miller",
+   "club": "Orlando City Soccer Club",
+   "mvEur": 500000,
+   "mvUsd": 550000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Jackson Gilman",
+   "club": "Toronto FC",
+   "mvEur": 75000,
+   "mvUsd": 82500,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Frankie Westfield",
+   "club": "Philadelphia Union",
+   "mvEur": 1500000,
+   "mvUsd": 1650000,
+   "contractExpiry": "2028-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Gerardo Valenzuela",
+   "club": "Football Club Cincinnati",
+   "mvEur": 1800000,
+   "mvUsd": 1980000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Cabral Carter",
+   "club": "Los Angeles Football Club",
+   "mvEur": 75000,
+   "mvUsd": 82500,
+   "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Luis Rivera",
+   "club": "Real Salt Lake",
+   "mvEur": 50000,
+   "mvUsd": 55000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Snyder Brunell",
+   "club": "Seattle Sounders FC",
+   "mvEur": 1500000,
+   "mvUsd": 1650000,
+   "contractExpiry": "2028-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Nimfasha Berchimas",
+   "club": "Charlotte Football Club",
+   "mvEur": 1500000,
+   "mvUsd": 1650000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Brian Romero",
+   "club": "Charlotte Football Club",
+   "mvEur": 125000,
+   "mvUsd": 137500,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Ethan Kohler",
+   "club": "New England Revolution",
+   "mvEur": 500000,
+   "mvUsd": 550000,
+   "contractExpiry": "2029-06-30",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Gilberto Flores",
+   "club": "Football Club Cincinnati",
+   "mvEur": 1200000,
+   "mvUsd": 1320000,
+   "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Alonso Coello",
+   "club": "Toronto FC",
+   "mvEur": 1000000,
+   "mvUsd": 1100000,
+   "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Omar Valencia",
+   "club": "Red Bull New York",
+   "mvEur": 1000000,
+   "mvUsd": 1100000,
+   "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Max Anchor",
+   "club": "Seattle Sounders FC",
+   "mvEur": 150000,
+   "mvUsd": 165000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Marcus Caldeira",
+   "club": "Minnesota United FC",
+   "mvEur": 100000,
+   "mvUsd": 110000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Tate Johnson",
+   "club": "Vancouver Whitecaps FC",
+   "mvEur": 2000000,
+   "mvUsd": 2200000,
+   "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Aidan Stokes",
+   "club": "Red Bull New York",
+   "mvEur": 50000,
+   "mvUsd": 55000,
+   "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Andrew Rick",
+   "club": "Philadelphia Union",
+   "mvEur": 300000,
+   "mvUsd": 330000,
+   "contractExpiry": "2028-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Rubén Ramos",
+   "club": "Los Angeles Galaxy",
+   "mvEur": 175000,
+   "mvUsd": 192500,
+   "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Zavier Gozo",
+   "club": "Real Salt Lake",
+   "mvEur": 6000000,
+   "mvUsd": 6600000,
+   "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Caden Glover",
+   "club": "St. Louis City Soccer Club",
+   "mvEur": 150000,
+   "mvUsd": 165000,
+   "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Santi Morales",
+   "club": "Club Internacional de Fútbol Miami",
+   "mvEur": 125000,
+   "mvUsd": 137500,
+   "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Justin Ellis",
+   "club": "Orlando City Soccer Club",
+   "mvEur": 500000,
+   "mvUsd": 550000,
+   "contractExpiry": "2027-06-30",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Stiven Jimenez",
+   "club": "Football Club Cincinnati",
+   "mvEur": 200000,
+   "mvUsd": 220000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Israel Boatwright",
+   "club": "Club Internacional de Fútbol Miami",
+   "mvEur": 25000,
+   "mvUsd": 27500,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Drew Baiera",
+   "club": "New York City Football Club",
+   "mvEur": 200000,
+   "mvUsd": 220000,
+   "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Cavan Sullivan",
+   "club": "Philadelphia Union",
+   "mvEur": 4500000,
+   "mvUsd": 4950000,
+   "contractExpiry": "2028-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Ervin Torres",
+   "club": "Austin FC",
    "mvEur": 100000,
    "mvUsd": 110000,
    "contractExpiry": "2028-12-31",
    "lastSeason": "2025"
   },
   {
+   "name": "David Vazquez",
+   "club": "San Diego Football Club",
+   "mvEur": 1000000,
+   "mvUsd": 1100000,
+   "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Adrian Wibowo",
+   "club": "Los Angeles Football Club",
+   "mvEur": 100000,
+   "mvUsd": 110000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Lazar Stefanović",
+   "club": "Toronto FC",
+   "mvEur": 300000,
+   "mvUsd": 330000,
+   "contractExpiry": "2028-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Harbor Miller",
+   "club": "Los Angeles Galaxy",
+   "mvEur": 800000,
+   "mvUsd": 880000,
+   "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Markus Cimermancic",
+   "club": "Toronto FC",
+   "mvEur": 250000,
+   "mvUsd": 275000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Iago Teodoro",
+   "club": "Orlando City Soccer Club",
+   "mvEur": 1500000,
+   "mvUsd": 1650000,
+   "contractExpiry": "2029-06-30",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Nick Fernández",
+   "club": "San Jose Earthquakes",
+   "mvEur": 300000,
+   "mvUsd": 330000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Peyton Miller",
+   "club": "New England Revolution",
+   "mvEur": 4500000,
+   "mvUsd": 4950000,
+   "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Samuel Gidi",
+   "club": "Football Club Cincinnati",
+   "mvEur": 2500000,
+   "mvUsd": 2750000,
+   "contractExpiry": "2028-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Wayne Frederick",
+   "club": "Colorado Rapids",
+   "mvEur": 600000,
+   "mvUsd": 660000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Luca Langoni",
+   "club": "New England Revolution",
+   "mvEur": 5000000,
+   "mvUsd": 5500000,
+   "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Eddy Davis III",
+   "club": "Philadelphia Union",
+   "mvEur": 75000,
+   "mvUsd": 82500,
+   "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Jayden Reid",
+   "club": "Sporting Kansas City",
+   "mvEur": 600000,
+   "mvUsd": 660000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Mihail Gherasimencov",
+   "club": "Vancouver Whitecaps FC",
+   "mvEur": 500000,
+   "mvUsd": 550000,
+   "contractExpiry": "2028-06-30",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Fallou Fall",
+   "club": "St. Louis City Soccer Club",
+   "mvEur": 2800000,
+   "mvUsd": 3080000,
+   "contractExpiry": "2028-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "MyKhi Joyner",
+   "club": "St. Louis City Soccer Club",
+   "mvEur": 200000,
+   "mvUsd": 220000,
+   "contractExpiry": "2028-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Olger Escobar",
+   "club": "Club de Foot Montréal",
+   "mvEur": 500000,
+   "mvUsd": 550000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Jonathan Shore",
+   "club": "New York City Football Club",
+   "mvEur": 1000000,
+   "mvUsd": 1100000,
+   "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Cole Mrowka",
+   "club": "Columbus Crew",
+   "mvEur": 125000,
+   "mvUsd": 137500,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Jude Terry",
+   "club": "Los Angeles Football Club",
+   "mvEur": 75000,
+   "mvUsd": 82500,
+   "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Bryce Jamison",
+   "club": "Colorado Rapids",
+   "mvEur": 450000,
+   "mvUsd": 495000,
+   "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Ezequiel Abadia-Reda",
+   "club": "Club Internacional de Fútbol Miami",
+   "mvEur": 100000,
+   "mvUsd": 110000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Zakaria Taifi",
+   "club": "Orlando City Soccer Club",
+   "mvEur": 350000,
+   "mvUsd": 385000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Cooper Sanchez",
+   "club": "Atlanta United Football Club",
+   "mvEur": 1000000,
+   "mvUsd": 1100000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Julian Hall",
+   "club": "Red Bull New York",
+   "mvEur": 8000000,
+   "mvUsd": 8800000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Christopher Cupps",
+   "club": "Chicago Fire Soccer Club",
+   "mvEur": 100000,
+   "mvUsd": 110000,
+   "contractExpiry": "2028-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Luca Moisa",
+   "club": "Real Salt Lake",
+   "mvEur": 600000,
+   "mvUsd": 660000,
+   "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Andy Rojas",
+   "club": "Red Bull New York",
+   "mvEur": 1000000,
+   "mvUsd": 1100000,
+   "contractExpiry": "2028-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Gustavo Caraballo",
+   "club": "Orlando City Soccer Club",
+   "mvEur": 250000,
+   "mvUsd": 275000,
+   "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Tomás Avilés",
+   "club": "Club de Foot Montréal",
+   "mvEur": 2500000,
+   "mvUsd": 2750000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Kenyel Michel",
+   "club": "Minnesota United FC",
+   "mvEur": 800000,
+   "mvUsd": 880000,
+   "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Jeevan Badwal",
+   "club": "Vancouver Whitecaps FC",
+   "mvEur": 800000,
+   "mvUsd": 880000,
+   "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Liam MacKenzie",
+   "club": "Vancouver Whitecaps FC",
+   "mvEur": 200000,
+   "mvUsd": 220000,
+   "contractExpiry": "2028-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Olwethu Makhanya",
+   "club": "Philadelphia Union",
+   "mvEur": 2000000,
+   "mvUsd": 2200000,
+   "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Mauricio González",
+   "club": "Minnesota United FC",
+   "mvEur": 900000,
+   "mvUsd": 990000,
+   "contractExpiry": "2030-06-30",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Anisse Saidi",
+   "club": "San Diego Football Club",
+   "mvEur": 300000,
+   "mvUsd": 330000,
+   "contractExpiry": "2028-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Andrei Chirilă",
+   "club": "Football Club Cincinnati",
+   "mvEur": 500000,
+   "mvUsd": 550000,
+   "contractExpiry": "2029-06-30",
+   "lastSeason": "2025"
+  },
+  {
    "name": "Gennadiy Synchuk",
    "club": "Club de Foot Montréal",
-   "mvEur": 10000,
-   "mvUsd": 11000,
+   "mvEur": 3000000,
+   "mvUsd": 3300000,
    "contractExpiry": "2028-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Tiago",
+   "club": "Orlando City Soccer Club",
+   "mvEur": 3500000,
+   "mvUsd": 3850000,
+   "contractExpiry": "2028-06-30",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Matt Evans",
+   "club": "Los Angeles Football Club",
+   "mvEur": 50000,
+   "mvUsd": 55000,
+   "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Kaick",
+   "club": "FC Dallas",
+   "mvEur": 3500000,
+   "mvUsd": 3850000,
+   "contractExpiry": "2028-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Shak Mohammed",
+   "club": "Nashville SC",
+   "mvEur": 150000,
+   "mvUsd": 165000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "J.C. Ngando",
+   "club": "Vancouver Whitecaps FC",
+   "mvEur": 600000,
+   "mvUsd": 660000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Duncan McGuire",
+   "club": "Orlando City Soccer Club",
+   "mvEur": 2000000,
+   "mvUsd": 2200000,
+   "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Stephen Afrifa",
+   "club": "Sporting Kansas City",
+   "mvEur": 500000,
+   "mvUsd": 550000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Sergi Solans",
+   "club": "Real Salt Lake",
+   "mvEur": 2000000,
+   "mvUsd": 2200000,
+   "contractExpiry": "2027-06-30",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Taha Habroune",
+   "club": "Columbus Crew",
+   "mvEur": 2500000,
+   "mvUsd": 2750000,
+   "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Tyson Pearce",
+   "club": "St. Louis City Soccer Club",
+   "mvEur": 100000,
+   "mvUsd": 110000,
+   "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Adyn Torres",
+   "club": "Atlanta United Football Club",
+   "mvEur": 100000,
+   "mvUsd": 110000,
+   "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Diego Borges",
+   "club": "Sporting Kansas City",
+   "mvEur": 1000000,
+   "mvUsd": 1100000,
+   "contractExpiry": "2030-06-30",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Dániel Pintér",
+   "club": "Club Internacional de Fútbol Miami",
+   "mvEur": 200000,
+   "mvUsd": 220000,
+   "contractExpiry": "2028-06-30",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Julián Bazán",
+   "club": "Red Bull New York",
+   "mvEur": 600000,
+   "mvUsd": 660000,
+   "contractExpiry": "2028-06-30",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Nicholas Simmonds",
+   "club": "FC Dallas",
+   "mvEur": 75000,
+   "mvUsd": 82500,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Aleksandr Guboglo",
+   "club": "Club de Foot Montréal",
+   "mvEur": 350000,
+   "mvUsd": 385000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Ariath Piol",
+   "club": "Real Salt Lake",
+   "mvEur": 400000,
+   "mvUsd": 440000,
+   "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Bruno Damiani",
+   "club": "Philadelphia Union",
+   "mvEur": 2000000,
+   "mvUsd": 2200000,
+   "contractExpiry": "2028-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Rodolfo Aloko",
+   "club": "Charlotte Football Club",
+   "mvEur": 1000000,
+   "mvUsd": 1100000,
+   "contractExpiry": "2030-06-30",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Andrew Privett",
+   "club": "Charlotte Football Club",
+   "mvEur": 1200000,
+   "mvUsd": 1320000,
+   "contractExpiry": "2028-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Chris Rindov",
+   "club": "Los Angeles Galaxy",
+   "mvEur": 150000,
+   "mvUsd": 165000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Isaac Walker",
+   "club": "Charlotte Football Club",
+   "mvEur": 25000,
+   "mvUsd": 27500,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Philippe Ndinga",
+   "club": "Philadelphia Union",
+   "mvEur": 1200000,
+   "mvUsd": 1320000,
+   "contractExpiry": "2029-06-30",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Jack Neeley",
+   "club": "Charlotte Football Club",
+   "mvEur": 50000,
+   "mvUsd": 55000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Sebastian Gomez",
+   "club": "Seattle Sounders FC",
+   "mvEur": 75000,
+   "mvUsd": 82500,
+   "contractExpiry": "2029-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Kimani Stewart-Baynes",
+   "club": "Colorado Rapids",
+   "mvEur": 200000,
+   "mvUsd": 220000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Hakim Karamoko",
+   "club": "D.C. United",
+   "mvEur": 50000,
+   "mvUsd": 55000,
+   "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Kalani Kossa-Rienzi",
+   "club": "Seattle Sounders FC",
+   "mvEur": 1000000,
+   "mvUsd": 1100000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Jacob Bartlett",
+   "club": "Sporting Kansas City",
+   "mvEur": 1000000,
+   "mvUsd": 1100000,
+   "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Tanner Rosborough",
+   "club": "Red Bull New York",
+   "mvEur": 200000,
+   "mvUsd": 220000,
+   "contractExpiry": "2028-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Baye Coulibaly",
+   "club": "Charlotte Football Club",
+   "mvEur": 1500000,
+   "mvUsd": 1650000,
+   "contractExpiry": "2028-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Cielo Tschantret",
+   "club": "Sporting Kansas City",
+   "mvEur": 50000,
+   "mvUsd": 55000,
+   "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Ronald Donkor",
+   "club": "Red Bull New York",
+   "mvEur": 2000000,
+   "mvUsd": 2200000,
+   "contractExpiry": "2030-06-30",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Luca Bombino",
+   "club": "San Diego Football Club",
+   "mvEur": 2500000,
+   "mvUsd": 2750000,
+   "contractExpiry": "2029-06-30",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Aron John",
+   "club": "Charlotte Football Club",
+   "mvEur": 75000,
+   "mvUsd": 82500,
+   "contractExpiry": "2028-06-30",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Mohammed Sofo",
+   "club": "Red Bull New York",
+   "mvEur": 1000000,
+   "mvUsd": 1100000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Cristiano Oliveira",
+   "club": "New England Revolution",
+   "mvEur": 125000,
+   "mvUsd": 137500,
+   "contractExpiry": "2029-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Eric Klein",
+   "club": "New England Revolution",
+   "mvEur": 100000,
+   "mvUsd": 110000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Puso Dithejane",
+   "club": "Chicago Fire Soccer Club",
+   "mvEur": 1000000,
+   "mvUsd": 1100000,
+   "contractExpiry": "2030-06-30",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Owen Presthus",
+   "club": "Columbus Crew",
+   "mvEur": 50000,
+   "mvUsd": 55000,
+   "contractExpiry": "2027-06-30",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Darius Randell",
+   "club": "Minnesota United FC",
+   "mvEur": 150000,
+   "mvUsd": 165000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Sal Olivas",
+   "club": "Philadelphia Union",
+   "mvEur": 100000,
+   "mvUsd": 110000,
+   "contractExpiry": "2028-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Elías Báez",
+   "club": "Atlanta United Football Club",
+   "mvEur": 3000000,
+   "mvUsd": 3300000,
+   "contractExpiry": "2028-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Dylan Borso",
+   "club": "Chicago Fire Soccer Club",
+   "mvEur": 200000,
+   "mvUsd": 220000,
+   "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Chase Adams",
+   "club": "Columbus Crew",
+   "mvEur": 200000,
+   "mvUsd": 220000,
+   "contractExpiry": "2029-06-30",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Álvaro Augusto",
+   "club": "FC Dallas",
+   "mvEur": 200000,
+   "mvUsd": 220000,
+   "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Tristan Brown",
+   "club": "Columbus Crew",
+   "mvEur": 150000,
+   "mvUsd": 165000,
+   "contractExpiry": "2028-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Ademar Chávez",
+   "club": "Football Club Cincinnati",
+   "mvEur": 50000,
+   "mvUsd": 55000,
+   "contractExpiry": "2029-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Dominik Chong Qui",
+   "club": "Atlanta United Football Club",
+   "mvEur": 150000,
+   "mvUsd": 165000,
+   "contractExpiry": "2028-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Adri Mehmeti",
+   "club": "Red Bull New York",
+   "mvEur": 6000000,
+   "mvUsd": 6600000,
+   "contractExpiry": "2028-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Emilio Aristizábal",
+   "club": "Toronto FC",
+   "mvEur": 1200000,
+   "mvUsd": 1320000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Nehuén Benedetti",
+   "club": "Red Bull New York",
+   "mvEur": 100000,
+   "mvUsd": 110000,
+   "contractExpiry": "2029-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Allan Oyirwoth",
+   "club": "New England Revolution",
+   "mvEur": 300000,
+   "mvUsd": 330000,
+   "contractExpiry": "2028-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Nicolás Dubersarsky",
+   "club": "Austin FC",
+   "mvEur": 1500000,
+   "mvUsd": 1650000,
+   "contractExpiry": "2029-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Mateo Silvetti",
+   "club": "Club Internacional de Fútbol Miami",
+   "mvEur": 6000000,
+   "mvUsd": 6600000,
+   "contractExpiry": "2029-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Logan Farrington",
+   "club": "FC Dallas",
+   "mvEur": 2000000,
+   "mvUsd": 2200000,
+   "contractExpiry": "2028-06-30",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Jacob Murrell",
+   "club": "D.C. United",
+   "mvEur": 350000,
+   "mvUsd": 385000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Jason Shokalook",
+   "club": "Chicago Fire Soccer Club",
+   "mvEur": 250000,
+   "mvUsd": 275000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Tyrese Spicer",
+   "club": "Orlando City Soccer Club",
+   "mvEur": 500000,
+   "mvUsd": 550000,
+   "contractExpiry": "2028-06-30",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Malachi Jones",
+   "club": "New York City Football Club",
+   "mvEur": 400000,
+   "mvUsd": 440000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Wyatt Meyer",
+   "club": "Sporting Kansas City",
+   "mvEur": 600000,
+   "mvUsd": 660000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Jamar Ricketts",
+   "club": "San Jose Earthquakes",
+   "mvEur": 800000,
+   "mvUsd": 880000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Tyger Smalls",
+   "club": "Charlotte Football Club",
+   "mvEur": 200000,
+   "mvUsd": 220000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Hosei Kijima",
+   "club": "D.C. United",
+   "mvEur": 400000,
+   "mvUsd": 440000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Lucas Sanabria",
+   "club": "Los Angeles Galaxy",
+   "mvEur": 3500000,
+   "mvUsd": 3850000,
+   "contractExpiry": "2029-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Jayden Hibbert",
+   "club": "Atlanta United Football Club",
+   "mvEur": 400000,
+   "mvUsd": 440000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "JD Gunn",
+   "club": "New England Revolution",
+   "mvEur": 75000,
+   "mvUsd": 82500,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Mamadou Dieng",
+   "club": "Minnesota United FC",
+   "mvEur": 250000,
+   "mvUsd": 275000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Kieran Sargeant",
+   "club": "San Diego Football Club",
+   "mvEur": 1000000,
+   "mvUsd": 1100000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Brendan McSorley",
+   "club": "St. Louis City Soccer Club",
+   "mvEur": 400000,
+   "mvUsd": 440000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Ryan Schewe",
+   "club": "Sporting Kansas City",
+   "mvEur": 50000,
+   "mvUsd": 55000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Bruno Caicedo",
+   "club": "Vancouver Whitecaps FC",
+   "mvEur": 1500000,
+   "mvUsd": 1650000,
+   "contractExpiry": "2029-06-30",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Aiden Hezarkhani",
+   "club": "Real Salt Lake",
+   "mvEur": 3000000,
+   "mvUsd": 3300000,
+   "contractExpiry": "2028-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Yutaro Tsukada",
+   "club": "Orlando City Soccer Club",
+   "mvEur": 175000,
+   "mvUsd": 192500,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Ian James",
+   "club": "Sporting Kansas City",
+   "mvEur": 800000,
+   "mvUsd": 880000,
+   "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Colin Guske",
+   "club": "Orlando City Soccer Club",
+   "mvEur": 200000,
+   "mvUsd": 220000,
+   "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Beau Leroux",
+   "club": "San Jose Earthquakes",
+   "mvEur": 3000000,
+   "mvUsd": 3300000,
+   "contractExpiry": "2028-06-30",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Christopher Applewhite",
+   "club": "Nashville SC",
+   "mvEur": 150000,
+   "mvUsd": 165000,
+   "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Taylor Calheira",
+   "club": "Sporting Kansas City",
+   "mvEur": 300000,
+   "mvUsd": 330000,
+   "contractExpiry": "2028-06-30",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Kayne Rizvanovich",
+   "club": "Minnesota United FC",
+   "mvEur": 100000,
+   "mvUsd": 110000,
+   "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Ștefan Chirilă",
+   "club": "Football Club Cincinnati",
+   "mvEur": 150000,
+   "mvUsd": 165000,
+   "contractExpiry": "2028-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Morrison Agyemang",
+   "club": "Charlotte Football Club",
+   "mvEur": 1200000,
+   "mvUsd": 1320000,
+   "contractExpiry": "2029-06-30",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Luis Otávio",
+   "club": "Orlando City Soccer Club",
+   "mvEur": 3000000,
+   "mvUsd": 3300000,
+   "contractExpiry": "2028-06-30",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Kenji Mboma Dem",
+   "club": "Football Club Cincinnati",
+   "mvEur": 500000,
+   "mvUsd": 550000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Matthew Dos Santos",
+   "club": "Red Bull New York",
+   "mvEur": 2500000,
+   "mvUsd": 2750000,
+   "contractExpiry": "2029-06-30",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Rayan Elloumi",
+   "club": "Vancouver Whitecaps FC",
+   "mvEur": 800000,
+   "mvUsd": 880000,
+   "contractExpiry": "2028-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Finn Sundstrom",
+   "club": "Philadelphia Union",
+   "mvEur": 200000,
+   "mvUsd": 220000,
+   "contractExpiry": "2028-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Lucas Herrington",
+   "club": "Colorado Rapids",
+   "mvEur": 4500000,
+   "mvUsd": 4950000,
+   "contractExpiry": "2029-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Geiner Martínez",
+   "club": "Philadelphia Union",
+   "mvEur": 700000,
+   "mvUsd": 770000,
+   "contractExpiry": "2028-06-30",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Wilson Eisner",
+   "club": "San Diego Football Club",
+   "mvEur": 100000,
+   "mvUsd": 110000,
+   "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Seymour Reid",
+   "club": "New York City Football Club",
+   "mvEur": 400000,
+   "mvUsd": 440000,
+   "contractExpiry": "2029-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Ezekiel Alladoh",
+   "club": "Philadelphia Union",
+   "mvEur": 3500000,
+   "mvUsd": 3850000,
+   "contractExpiry": "2028-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Malik Jakupović",
+   "club": "Philadelphia Union",
+   "mvEur": 300000,
+   "mvUsd": 330000,
+   "contractExpiry": "2030-06-30",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Alexander Shaw",
+   "club": "Club Internacional de Fútbol Miami",
+   "mvEur": 100000,
+   "mvUsd": 110000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Owen Graham-Roache",
+   "club": "Club de Foot Montréal",
+   "mvEur": 150000,
+   "mvUsd": 165000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Gage Guerra",
+   "club": "Portland Timbers",
+   "mvEur": 400000,
+   "mvUsd": 440000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Jesús Barea",
+   "club": "Real Salt Lake",
+   "mvEur": 150000,
+   "mvUsd": 165000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Manu Duah",
+   "club": "San Diego Football Club",
+   "mvEur": 3500000,
+   "mvUsd": 3850000,
+   "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Max Floriani",
+   "club": "San Jose Earthquakes",
+   "mvEur": 400000,
+   "mvUsd": 440000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Dean Boltz",
+   "club": "Chicago Fire Soccer Club",
+   "mvEur": 75000,
+   "mvUsd": 82500,
+   "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Alex Harris",
+   "club": "Colorado Rapids",
+   "mvEur": 150000,
+   "mvUsd": 165000,
+   "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Caleb Swann",
+   "club": "FC Dallas",
+   "mvEur": 50000,
+   "mvUsd": 55000,
+   "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Lineker Rodrigues",
+   "club": "Real Salt Lake",
+   "mvEur": 100000,
+   "mvUsd": 110000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Reid Roberts",
+   "club": "San Jose Earthquakes",
+   "mvEur": 1000000,
+   "mvUsd": 1100000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Ian Pilcher",
+   "club": "San Diego Football Club",
+   "mvEur": 500000,
+   "mvUsd": 550000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Ian Smith",
+   "club": "Portland Timbers",
+   "mvEur": 500000,
+   "mvUsd": 550000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Blake Gillingham",
+   "club": "Houston Dynamo",
+   "mvEur": 150000,
+   "mvUsd": 165000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Nico Cavallo",
+   "club": "New York City Football Club",
+   "mvEur": 600000,
+   "mvUsd": 660000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Kieran Chandler",
+   "club": "Minnesota United FC",
+   "mvEur": 50000,
+   "mvUsd": 55000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Mbekezeli Mbokazi",
+   "club": "Chicago Fire Soccer Club",
+   "mvEur": 3500000,
+   "mvUsd": 3850000,
+   "contractExpiry": "2029-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Nonso Adimabua",
+   "club": "San Jose Earthquakes",
+   "mvEur": 150000,
+   "mvUsd": 165000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Nikola Djordjevic",
+   "club": "Vancouver Whitecaps FC",
+   "mvEur": 150000,
+   "mvUsd": 165000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Mamadou Billo Diop",
+   "club": "Colorado Rapids",
+   "mvEur": 100000,
+   "mvUsd": 110000,
+   "contractExpiry": "2028-06-30",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Malik Henry",
+   "club": "Toronto FC",
+   "mvEur": 500000,
+   "mvUsd": 550000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Cesar Ruvalcaba",
+   "club": "Columbus Crew",
+   "mvEur": 175000,
+   "mvUsd": 192500,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Stas Korzeniowski",
+   "club": "Philadelphia Union",
+   "mvEur": 300000,
+   "mvUsd": 330000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Preston Plambeck",
+   "club": "Club Internacional de Fútbol Miami",
+   "mvEur": 150000,
+   "mvUsd": 165000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Joshua Torquato",
+   "club": "FC Dallas",
+   "mvEur": 200000,
+   "mvUsd": 220000,
+   "contractExpiry": "2027-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Nikola Marković",
+   "club": "D.C. United",
+   "mvEur": 300000,
+   "mvUsd": 330000,
+   "contractExpiry": "2029-06-30",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Ricky Louis",
+   "club": "FC Dallas",
+   "mvEur": 75000,
+   "mvUsd": 82500,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Kwaku Agyabeng",
+   "club": "Sporting Kansas City",
+   "mvEur": 250000,
+   "mvUsd": 275000,
+   "contractExpiry": "2028-06-30",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Kevin Pierre Jr.",
+   "club": "New York City Football Club",
+   "mvEur": 75000,
+   "mvUsd": 82500,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Agustin Resch",
+   "club": "Houston Dynamo",
+   "mvEur": 500000,
+   "mvUsd": 550000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Harvey Sarajian",
+   "club": "Orlando City Soccer Club",
+   "mvEur": 200000,
+   "mvUsd": 220000,
+   "contractExpiry": "2028-06-30",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Charles-Emile Brunet",
+   "club": "Nashville SC",
+   "mvEur": 100000,
+   "mvUsd": 110000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Will Cleary",
+   "club": "Charlotte Football Club",
+   "mvEur": 75000,
+   "mvUsd": 82500,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Bryan Zamblé",
+   "club": "San Diego Football Club",
+   "mvEur": 800000,
+   "mvUsd": 880000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Ayoub Lajhar",
+   "club": "Football Club Cincinnati",
+   "mvEur": 150000,
+   "mvUsd": 165000,
+   "contractExpiry": "2026-12-31",
+   "lastSeason": "2025"
+  },
+  {
+   "name": "Troy Elgersma",
+   "club": "Los Angeles Galaxy",
+   "mvEur": 100000,
+   "mvUsd": 110000,
+   "contractExpiry": "2026-12-31",
    "lastSeason": "2025"
   }
  ]

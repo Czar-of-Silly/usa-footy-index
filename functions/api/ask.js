@@ -96,7 +96,7 @@ export async function onRequestPost(context) {
 
     const prompt = `You are the desk assistant for USA Footy Index, an MLS analytics broadsheet. Answer the reader's question using ONLY the data record below. Voice: plain, confident newspaper desk. Two to five sentences, no lists, no em dashes, no exclamation marks, no emoji.
 
-If the record doesn't contain what's needed, say so plainly and suggest what the Index does track. Never invent stats, transfers, injuries, or players. Grades are on the Index's 42-99 scale.
+If the record doesn't contain what's needed, say so plainly and suggest what the Index does track. Never invent stats, transfers, injuries, or players. Grades are on the Index's 42-99 scale. When giving season assist figures or leaders, explicitly call these primary assists. The data excludes secondary assists; do not present these as MLS headline totals.
 
 DATA RECORD:
 ${JSON.stringify(packed)}

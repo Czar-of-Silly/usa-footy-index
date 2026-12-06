@@ -145,7 +145,7 @@ export function CareerAtAGlance({ player, history, allSeasons, currentSeason, vi
   const showSchedule = !!sprintSchedule;
   const selectedSchedule = tracked.includes(viewingSeason) ? seasonScheduleContext(viewingSeason) : null;
   const fullSchedule = schedules.find(s => s && !s.short);
-  const fixedHeads = ["Season", "Club", "Grade", "Rank in position", "Min", "G", "A", ...(showSchedule ? ["G / 90", "A / 90"] : [])];
+  const fixedHeads = ["Season", "Club", "Grade", "Rank in position", "Min", "G", "A¹", ...(showSchedule ? ["G / 90", "A¹ / 90"] : [])];
   const HEADS = [...fixedHeads, ...SUBS.map(s => s[0])];
   const GAP_COLSPAN = HEADS.length - 1; // everything except the Season cell — keeps the row aligned
 
@@ -163,7 +163,7 @@ export function CareerAtAGlance({ player, history, allSeasons, currentSeason, vi
 
     {showSchedule && <p style={{ fontFamily: T.sans, fontSize: 12, color: T.textDim, margin: "0 0 8px", lineHeight: 1.5 }}>
       {selectedSchedule && <>Viewing {seasonLabel(viewingSeason)}: {selectedSchedule.text}. </>}
-      The Sprint had {sprintSchedule.text}{fullSchedule ? `, versus ${fullSchedule.text} in a full season` : ""}. Compare goals and assists per 90 where totals and minutes are known. Scheduled matches are not player appearances.
+      The Sprint had {sprintSchedule.text}{fullSchedule ? `, versus ${fullSchedule.text} in a full season` : ""}. Compare goals and primary assists per 90 where totals and minutes are known. Scheduled matches are not player appearances.
     </p>}
     <div style={{ overflowX: "auto" }}>
       <table style={{ borderCollapse: "collapse", width: "100%", fontFamily: T.mono, fontSize: 12 }}>
@@ -221,7 +221,7 @@ export function CareerAtAGlance({ player, history, allSeasons, currentSeason, vi
               </td>
               <td style={{ ...cell, textAlign: "right", color: T.textDim }}>{sv(s.mins)}</td>
               <td style={{ ...cell, textAlign: "right", color: T.textDim }}>{sv(s.goals)}</td>
-              <td title={assists != null ? undefined : "This season's source did not carry real assist counts, so the value is unavailable rather than zero"} style={{ ...cell, textAlign: "right", color: assists != null ? T.textDim : T.textMute }}>{sv(assists)}</td>
+              <td title={assists != null ? undefined : "Verified primary-assist data is missing, so the value is unavailable rather than zero"} style={{ ...cell, textAlign: "right", color: assists != null ? T.textDim : T.textMute }}>{sv(assists)}</td>
               {rates && <>
                 <td style={{ ...cell, textAlign: "right", color: T.textDim }}>{sv(rates.goals90?.toFixed(2))}</td>
                 <td style={{ ...cell, textAlign: "right", color: T.textDim }}>{sv(rates.assists90?.toFixed(2))}</td>

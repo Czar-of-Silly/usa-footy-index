@@ -121,7 +121,9 @@ async function main() {
       const { fouls_sum, cards_yellow, cards_yellow_red, cards_red, matches_played } = p;
       (scoringStints[id] ||= []).push({ player_id, team_id, competition_id, season_id, season, goals, assists,
         fouls_sum, cards_yellow, cards_yellow_red, cards_red, matches_played,
-        adv_difficult_passes: p.advanced_stats?.difficult_passes, nutmegs: p.nutmegs });
+        adv_difficult_passes: p.advanced_stats?.difficult_passes, nutmegs: p.nutmegs,
+        passes_sum:p.passes_sum, passes_successful_sum:p.passes_successful_sum,
+        goalkeeper_saves:p.goalkeeper_saves, clean_sheets:p.clean_sheets, goals_conceded:p.goals_conceded });
       if (players[id]) continue;
       players[id] = flatten(p);
       newCount++;

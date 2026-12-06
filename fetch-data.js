@@ -9,6 +9,7 @@ const path = require("path");
 const { currentScoring, retainMissingPlayers, uniqueRosterPlayers } = require("./src/data/current-scoring.js");
 const { currentDiscipline, verifiedSeasonStints } = require("./src/data/current-discipline.js");
 const { matchEspnPlayers, matchLogCoverage, espnMissingPinnedProfiles, correctEspnAppearance } = require("./src/data/espn-match-identity.js");
+const { optaSeasonDisplay, rosterLeagueAge } = require("./src/data/display-coverage.js");
 const { currentAdvancedCounts } = require("./src/data/advanced-counts.js");
 const { regularSeasonTeamForm } = require("./src/data/team-form.js");
 const { espnPoundsToKg, indexRosterWeights, publishedRosterWeight } = require("./src/data/roster-weight.js");
@@ -17,8 +18,6 @@ const ESPN = "https://site.api.espn.com/apis/site/v2/sports/soccer/usa.1";
 const ESPN_V2 = "https://site.api.espn.com/apis/v2/sports/soccer/usa.1";
 const ESPN_WEB = "https://site.web.api.espn.com/apis/site/v2/sports/soccer/usa.1";
 const ASA = "https://app.americansocceranalysis.com/api/v1/mls";
-const SOFA = "https://api.sofascore.com/api/v1";
-const MLS_TOURNAMENT = 242;
 
 const { requireFeedSeason, dateInSeason, seasonLocalDay, validateOptaCache, espnEventInSeason, espnScoreDates, espnRegularScoreboard, espnStandingsGroups, espnStandingScope } = require("./src/data/feed-season.js");
 const SEASON = requireFeedSeason();
@@ -33,57 +32,6 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const { completedEspnRegularSeasonGames, espnBoxscoreHealth, hasEspnAppearance, hasEspnPlayerStats, measureEspnBoxscores } = require("./src/data/source-health.js");
 const { createGet, collectPaged } = require("./src/data/http.js");
 const get = createGet({ labelOf: (u) => u.indexOf("americansocceranalysis") >= 0 ? "ASA " + (u.split("/api/v1/mls/")[1] || "").split("?")[0] : (u.indexOf("espn") >= 0 ? "ESPN" : "other") });
-// Sofascore uses native https module with browser-like TLS ciphers to bypass Cloudflare
-// The standard fetch() API can't set custom ciphers, but https.request() can
-const _https = require("https");
-function sofaGet(ep, retries = 2) {
-  return (async () => {
-    for (let attempt = 0; attempt <= retries; attempt++) {
-      try {
-        const result = await new Promise((resolve, reject) => {
-          const u = new URL(`${SOFA}${ep}`);
-          const req = _https.request({
-            hostname: u.hostname, port: 443, path: u.pathname + u.search, method: "GET",
-            headers: {
-              "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
-              "Accept": "application/json, text/plain, */*",
-              "Accept-Language": "en-US,en;q=0.9",
-              "Accept-Encoding": "gzip, deflate, br",
-              "Connection": "keep-alive",
-              "Cache-Control": "max-age=0",
-              "Referer": "https://www.sofascore.com/",
-              "Origin": "https://www.sofascore.com",
-              "Sec-Fetch-Dest": "empty",
-              "Sec-Fetch-Mode": "cors",
-              "Sec-Fetch-Site": "same-site",
-            },
-            ciphers: "TLS_AES_128_GCM_SHA256:TLS_AES_256_GCM_SHA384:TLS_CHACHA20_POLY1305_SHA256",
-          }, res => {
-            const encoding = res.headers["content-encoding"];
-            const chunks = [];
-            const stream = encoding === "gzip" ? res.pipe(require("zlib").createGunzip())
-                         : encoding === "br" ? res.pipe(require("zlib").createBrotliDecompress())
-                         : encoding === "deflate" ? res.pipe(require("zlib").createInflate())
-                         : res;
-            stream.on("data", c => chunks.push(c));
-            stream.on("end", () => resolve({ status: res.statusCode, body: Buffer.concat(chunks).toString() }));
-            stream.on("error", reject);
-          });
-          req.on("error", reject);
-          req.end();
-        });
-        if (result.status === 200) return JSON.parse(result.body);
-        if (result.status === 403 || result.status === 429) {
-          if (attempt < retries) { await new Promise(r => setTimeout(r, 3000 * (attempt + 1))); continue; }
-        }
-        throw new Error(`${result.status} ${ep}`);
-      } catch(e) {
-        if (attempt === retries) throw e;
-      }
-    }
-  })();
-}
-
 const TEAM_MAP = {"ATL":"ATL","ATX":"ATX","CLT":"CLT","CHI":"CHI","CIN":"CIN","CLB":"CLB","COL":"COL","DAL":"DAL","DC":"DC","HOU":"HOU","MIA":"MIA","LA":"LA","LAFC":"LAFC","MIN":"MIN","MTL":"MTL","NSH":"NSH","NE":"NE","RBNY":"RBNY","NYC":"NYC","NYCFC":"NYC","ORL":"ORL","PHI":"PHI","POR":"POR","RSL":"RSL","SJ":"SJ","SEA":"SEA","SKC":"SKC","STL":"STL","TOR":"TOR","VAN":"VAN","SD":"SD","SJE":"SJ","NYRB":"RBNY","ATLUTD":"ATL","LAG":"LA","NER":"NE","NSC":"NSH","FCC":"CIN","STLC":"STL","SDFC":"SD"};
 const POS_MAP = {"G":"GK","GK":"GK","Goalkeeper":"GK","D":"Defender","DF":"Defender","Defender":"Defender","M":"Midfielder","MF":"Midfielder","Midfielder":"Midfielder","F":"Forward","FW":"Forward","Forward":"Forward"};
 function norm(a){return TEAM_MAP[a?.toUpperCase()]||TEAM_MAP[a]||(a||"").toUpperCase().slice(0,4);}
@@ -254,7 +202,7 @@ async function main() {
   const asaPass=Object.create(null);
   try{
     const page=await collectPaged(get,(off)=>`${ASA}/players/xpass?season_name=${encodeURIComponent(asaSeason.seasonName)}&${asaStage}${off?`&offset=${off}`:""}`,(r)=>r.player_id,{delayMs:300});
-    for(const p of page.rows){const n=p.player_id;asaPass[n]={pp:p.pass_completion_percentage?Math.round(p.pass_completion_percentage*1000)/10:0,xpp:p.xpass_completion_percentage?Math.round(p.xpass_completion_percentage*1000)/10:0,poe:p.passes_completed_over_expected?Math.round(p.passes_completed_over_expected*100)/100:0,att:p.attempted_passes||0};}
+    for(const p of page.rows){const n=p.player_id;asaPass[n]={pp:p.pass_completion_percentage?Math.round(p.pass_completion_percentage*1000)/10:0,xpp:p.xpass_completion_percentage?Math.round(p.xpass_completion_percentage*1000)/10:0,poe:p.passes_completed_over_expected?Math.round(p.passes_completed_over_expected*100)/100:0,obs:Number.isFinite(p.pass_completion_percentage)&&p.attempted_passes>0,exp:Number.isFinite(p.xpass_completion_percentage)&&p.attempted_passes>0,att:p.attempted_passes||0};}
     console.log(`          ✅ ${Object.keys(asaPass).length} players (${page.requests} request${page.requests===1?"":"s"}, stopped: ${page.stop}${page.duplicates?`, ${page.duplicates} duplicate rows ignored`:""}${page.totalMismatch?`, ⚠ ${page.totalMismatch}`:""})`);
   }catch(e){console.error("          ❌",e.message);}
 
@@ -450,7 +398,6 @@ async function main() {
     const ex = existingPlayers[_exKey] || {};
     const sofaOK = !!sofa.tackles || !!sofa.interceptions || !!sofa.dribbles || !!sofa.aerialsWon;
     const sal = asaSalary[asaId] || {};
-    const mvVal = find(rp, rpIndex, sofaValues) || 0;
     const sofaImg = typeof sofaImages !== 'undefined' ? (find(rp, rpIndex, sofaImages) || null) : null;
     const sofaId = typeof sofaPlayerIds !== 'undefined' ? (find(rp, rpIndex, sofaPlayerIds) || null) : null;
 
@@ -481,7 +428,7 @@ async function main() {
 
     const _m = rp._mls || {};
     output.players.push({
-      n: rp.name, t: rp.team, p: rp.pos, a: rp.age, ht: rp.ht, ...publishedRosterWeight(rp.wt, espnId, espnWeights),
+      n: rp.name, t: rp.team, p: rp.pos, a: rp.age, ht: rp.ht, rosterLeagueAge: rosterLeagueAge(_m.dateOfBirth,optaSeason.year), ...publishedRosterWeight(rp.wt, espnId, espnWeights),
       m: Math.round(mins),
       // [A.2 LAYER 1] MLS enrichment fields (authoritative source)
       available,                                     // bool: has stats AND mins ≥ 1
@@ -514,6 +461,9 @@ async function main() {
       kp: xg.kp || sofa.keyPasses || 0,
       pp: pass.pp || 0,
       xpp: pass.xpp || 0,
+      asaPassPct: pass.obs ? pass.pp : null,
+      asaXPassPct: pass.exp ? pass.xpp : null,
+      ...optaSeasonDisplay(mlsStatsCache,optaSeason.year,sid),
       passAboveExp: pass.poe || 0,
       // ASA Goals Added
       gs: Math.round((ga.shooting || 0) * 100) / 100,
@@ -568,7 +518,7 @@ async function main() {
       mlsAerialsWon: ms.tackling_games_air_won || 0,
       mlsAerialsTotal: ms.tackling_games_air_sum || 0,
       // Market value — no MLS equivalent; preserve last-known (salary is the live anchor)
-      mv: ex.mv || 0,
+      mv: 0,
       // Meta
       salary: sal.guaranteed || sal.base || 0,
       headshot: rp.headshot || sofaImg || null,
@@ -658,93 +608,6 @@ async function main() {
   }
   console.log(`          ✅ Headshots: ${hsDown} new · ${hsSkip} cached · ${hsFail} failed`);
 
-  // ═══ [Sofa MV v2] Market values from Sofascore team squads ════════════
-  // Team-scoped, normalization-hardened matcher. Backfills missing values
-  // only; never overwrites. Add stubborn cases to MV_OVERRIDES as
-  // "Cache Name": "Sofascore Name".
-  console.log("  [Sofa MV] Market values...");
-  const MV_OVERRIDES = {
-    // "Saba Lobjanidze": "Saba Lobzhanidze",
-  };
-  const mvNorm = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase().replace(/['’]/g, "").replace(/[.\-]/g, " ").replace(/\s+/g, " ").trim()
-    .split(" ").filter(t => !["jr", "sr", "ii", "iii", "iv"].includes(t)).join(" ");
-  const sofaByTeam = {}; const sofaGlobal = {};
-  // persistent resolved values — survives CI runs where Sofascore 403s
-  const MV_CACHE_PATH = require("path").join(__dirname, "public", "data", "mv-cache.json");
-  let mvCacheVals = {};
-  try { mvCacheVals = JSON.parse(fs.readFileSync(MV_CACHE_PATH, "utf8")) || {}; } catch (e) {}
-  if (Object.keys(mvCacheVals).length) console.log("          📦 mv-cache: " + Object.keys(mvCacheVals).length + " persisted values loaded");
-  try {
-    const seasons = await sofaGet(`/unique-tournament/${MLS_TOURNAMENT}/seasons`);
-    const seasonId = seasons?.seasons?.[0]?.id;
-    if (!seasonId) throw new Error("no Sofascore season id");
-    const st = await sofaGet(`/unique-tournament/${MLS_TOURNAMENT}/season/${seasonId}/standings/total`);
-    // map Sofascore team names to our abbrs through standings names
-    const abbrByNorm = {};
-    for (const s of output.standings) abbrByNorm[mvNorm(s.name)] = s.team;
-    const teams = [];
-    for (const grp of st?.standings || []) for (const row of grp?.rows || []) {
-      if (!row?.team?.id) continue;
-      const sofaName = mvNorm(row.team.name || "");
-      let abbr = abbrByNorm[sofaName] || null;
-      if (!abbr) { // token-subset fallback for name-style differences
-        const sTok = sofaName.split(" ");
-        const hits = Object.entries(abbrByNorm).filter(([k]) => { const kt = k.split(" "); return sTok.every(t => kt.includes(t)) || kt.every(t => sTok.includes(t)); });
-        if (hits.length === 1) abbr = hits[0][1];
-      }
-      teams.push({ id: row.team.id, abbr });
-    }
-    let got = 0;
-    for (const t of teams) {
-      try {
-        const squad = await sofaGet(`/team/${t.id}/players`);
-        for (const it of squad?.players || []) {
-          const pl = it?.player; if (!pl?.name) continue;
-          const v = pl.proposedMarketValue || pl.marketValue || it.marketValue || 0;
-          if (v <= 0) continue;
-          const key = mvNorm(pl.name);
-          if (t.abbr) { (sofaByTeam[t.abbr] = sofaByTeam[t.abbr] || {})[key] = v; }
-          if (!sofaGlobal[key]) { sofaGlobal[key] = v; got++; }
-        }
-      } catch (e) { console.error("          team " + t.id + ": " + e.message); }
-      await sleep(350);
-    }
-    console.log(`          ✅ ${got} values across ${teams.length} squads (${teams.filter(t => t.abbr).length} mapped to abbrs)`);
-  } catch (e) { console.error("          ❌ " + e.message); }
-  {
-    const tokenHit = (a, b) => { const at = a.split(" "), bt = b.split(" "); return at.every(x => bt.includes(x)) || bt.every(x => at.includes(x)); };
-    const matchIn = (norm, map) => {
-      if (!map) return 0;
-      if (map[norm]) return map[norm];
-      const hits = Object.entries(map).filter(([k]) => tokenHit(norm, k));
-      return hits.length === 1 ? hits[0][1] : 0;
-    };
-    let filled = 0, already = 0, unmatched = [];
-    for (const p of output.players) {
-      if ((p.mv || 0) > 0) { already++; continue; }
-      const norm = mvNorm(MV_OVERRIDES[p.n] || p.n);
-      const v = matchIn(norm, sofaByTeam[p.t]) || matchIn(norm, sofaGlobal) || mvCacheVals[norm] || 0;
-      if (v) { p.mv = v; filled++; }
-      else if ((p.m || 0) >= 450 && !p.departed) unmatched.push(p.n + " (" + p.t + ")");
-    }
-    console.log(`          ✅ market values: ${filled} backfilled, ${already} already present`);
-    if (unmatched.length) console.log("          ⚠️  regulars still unmatched (" + unmatched.length + "): " + unmatched.slice(0, 12).join(", ") + (unmatched.length > 12 ? " …" : ""));
-    // persist every resolved value so blocked-IP runs (CI) can reuse them
-    try {
-      const merged = { ...mvCacheVals };
-      for (const p of output.players) if ((p.mv || 0) > 0) merged[mvNorm(p.n)] = p.mv;
-      const sorted = {}; for (const k of Object.keys(merged).sort()) sorted[k] = merged[k];
-      const out = JSON.stringify(sorted);
-      if (out !== JSON.stringify(mvCacheVals)) {
-        fs.writeFileSync(MV_CACHE_PATH, out);
-        console.log("          💾 mv-cache.json updated (" + Object.keys(sorted).length + " names)");
-      } else {
-        console.log("          mv-cache.json unchanged (" + Object.keys(sorted).length + " names)");
-      }
-    } catch (e) { console.log("          mv-cache save skipped: " + e.message); }
-  }
-
   // ═══ WRITE ═════════════════════════════════════════════════════════════
   // ═══ [RETAIN] Departed-player retention ═══════════════════════
   // A player who vanishes from the roster feed stays in the cache so the
@@ -759,7 +622,7 @@ async function main() {
     const ids = { ...player.ids };
     if(id) ids.espn=id;
     else delete ids.espn;
-    output.players.push({ ...player, ...currentAdvancedCounts(mlsStatsCache, optaSeason.year, player.sportecId), ids, g: current.g ?? player.g, as: current.as ?? player.as,
+    output.players.push({ ...player, ...optaSeasonDisplay(mlsStatsCache,optaSeason.year,player.sportecId), ...currentAdvancedCounts(mlsStatsCache, optaSeason.year, player.sportecId), ids, g: current.g ?? player.g, as: current.as ?? player.as,
       fl, yc, rc, matchLog, matchLogCoverage: matchLogCoverage(matchLog.length, appearances),
       games: appearances ?? matchLog.length });
   }
@@ -767,6 +630,12 @@ async function main() {
   const eligibleLogs = output.players.filter(p=>!p.departed && p.m>900);
   const noLogs = eligibleLogs.filter(p=>p.matchLogCoverage.observed===0).length;
   console.log(`  [ESPN] ${eligibleLogs.length-noLogs}/${eligibleLogs.length} players over 900 minutes have a match log`);
+
+  // Reapply only verified club/name estimates, even for players retained from older snapshots.
+  const { applyMarketValues } = require("./src/data/market-values.js");
+  let marketStore = null;
+  try { marketStore = JSON.parse(fs.readFileSync(path.join(__dirname,"public","data","market-values-cache.json"),"utf8")); } catch {}
+  applyMarketValues(output, marketStore);
 
   const json = JSON.stringify(output);
   const mb = (Buffer.byteLength(json) / 1048576).toFixed(2);

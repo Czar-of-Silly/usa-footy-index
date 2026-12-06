@@ -48,9 +48,9 @@ function verifiedEdition(cache, playoffs, previous = [], now = Date.now()) {
     if(known.length) {
       const max=Math.max(...known.map(p=>p.as));
       const leaders=known.filter(p=>p.as===max).sort((a,b)=>a.n.localeCompare(b.n,"en"));
-      const dek=`${list(leaders.map(p=>p.n))} ${leaders.length===1?"leads":"share the lead"} with ${max} regular-season assists.`;
-      const body=leaders.map(p=>`${p.n}${clubs.has(p.t)?` (${clubs.get(p.t)})`:""}: ${max}`).join("; ")+". These are season totals, not a match-by-match comparison.";
-      editions.push(mark("assists","Stat race · Assists",leaders.length>1?`${leaders.length}-way tie at ${max} assists`:`${leaders[0].n} leads with ${max} assists`,dek,body,publishedAt));
+      const dek=`${list(leaders.map(p=>p.n))} ${leaders.length===1?"leads":"share the lead"} with ${max} regular-season primary assists.`;
+      const body=leaders.map(p=>`${p.n}${clubs.has(p.t)?` (${clubs.get(p.t)})`:""}: ${max}`).join("; ")+". Only primary assists are counted. MLS headline totals can also include secondary assists.";
+      editions.push(mark("assists","Stat race · Primary assists",leaders.length>1?`${leaders.length}-way tie at ${max} primary assists`:`${leaders[0].n} leads with ${max} primary assists`,dek,body,publishedAt));
     }
   }
   const goal=goldenBootBrief(cache,previous.find(a=>a.key==="golden-boot"),publishedAt);

@@ -39,4 +39,4 @@ function currentAdvancedCounts(cache, season, id) {
   };
 }
 
-module.exports = { currentAdvancedCounts };
+module.exports = { currentAdvancedCounts, officialCount };
