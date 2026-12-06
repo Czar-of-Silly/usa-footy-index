@@ -213,7 +213,7 @@ test("archive Compare shows an unavailable metric as unavailable, with no bar", 
   const vals = two.map(p => (p.assists == null || p.assists === "" || isNaN(parseFloat(p.assists))) ? null : parseFloat(p.assists));
   assert.deepEqual(vals, [null, null]);
   const s = fs.readFileSync(path.join(ROOT, "src/app.jsx"), "utf8");
-  assert.match(s, /width:vals\[i\]==null\?0:/, "an unknown value draws no bar");
+  assert.match(s, /width:vals\[i\]==null\|\|vals\[i\]===0\?0:/, "neither unavailable values nor measured zero draw a bar");
   assert.match(s, /vals\[i\]==null\?"\\u2014"/, "and prints an em dash, not 0");
 });
 test("a current-season Compare still shows real assist numbers", () => {
