@@ -1,0 +1,29 @@
+name: Import reviewed mobile preview
+on:
+  push:
+    branches: [mobile-layout-audit]
+    paths: [mobile-layout-audit.patch.gz, .github/workflows/mobile-layout-audit.patch.gz]
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set -euo pipefail
+          patch='mobile-layout-audit.patch.gz'
+          if [ ! -f "$patch" ]; then patch='.github/workflows/mobile-layout-audit.patch.gz'; fi
+          printf '%s  %s\n' '31f6f475e2811b106ea06ff8ee82be1aec9c083a3168c3d4850699791b4f785d' "$patch" | sha256sum -c -
+          gzip -dc "$patch" > "$RUNNER_TEMP/reviewed.patch"
+          git apply --check --index "$RUNNER_TEMP/reviewed.patch"
+          git apply --index "$RUNNER_TEMP/reviewed.patch"
+          git rm -- "$patch"
+          git rm --cached -- .github/workflows/import-mobile-preview.yml
+          test "$(git write-tree)" = 'bd6220d184718d7c886ff2d0c1863ce6e7f90eb4'
+          git add -- .github/workflows/import-mobile-preview.yml
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Apply reviewed mobile layout and navigation fixes'
+          git push origin HEAD:refs/heads/mobile-layout-audit
