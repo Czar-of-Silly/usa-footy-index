@@ -10,7 +10,6 @@ const { currentScoring, retainMissingPlayers, uniqueRosterPlayers } = require(".
 const { currentDiscipline, verifiedSeasonStints } = require("./src/data/current-discipline.js");
 const { matchEspnPlayers, matchLogCoverage, espnMissingPinnedProfiles, correctEspnAppearance } = require("./src/data/espn-match-identity.js");
 const { currentAdvancedCounts } = require("./src/data/advanced-counts.js");
-const { verifiedPlayoffs } = require("./src/data/playoffs.js");
 const { regularSeasonTeamForm } = require("./src/data/team-form.js");
 
 const ESPN = "https://site.api.espn.com/apis/site/v2/sports/soccer/usa.1";
@@ -128,7 +127,7 @@ async function main() {
 
   console.log("  [ESPN] Boxscores...");
   const espn=Object.create(null), espnDirectory=new Map(); let gameIds=[];
-  let scoreboardFailures=0, scopeFailure=null, clubForm=null, playoffs=null;
+  let scoreboardFailures=0, scopeFailure=null, clubForm=null;
   // ESPN rejects YYYYMMDD-YYYYMMDD ranges for this league. Its year query
   // yields the season once; keep the same regular-season scope as ASA and MLS.
   const seasonLimit=1000;
@@ -136,13 +135,6 @@ async function main() {
     const leagueClubIds=new Set(Object.values(teamInfo).filter(t=>t.id).map(t=>String(t.id)));
     if(leagueClubIds.size!==30)throw new Error("Incomplete ESPN MLS club list; cannot verify regular-season games");
     const payloads = await Promise.all(espnScoreDates(espnSeason).map(dates => get(`${ESPN}/scoreboard?dates=${encodeURIComponent(dates)}&limit=${seasonLimit}`)));
-    if (SEASON.id === 2026) {
-      try {
-        const previousPath = path.join(__dirname, "public", "data", "playoffs-2026.json");
-        const previous = fs.existsSync(previousPath) ? JSON.parse(fs.readFileSync(previousPath, "utf8")) : null;
-        playoffs = verifiedPlayoffs(payloads, SEASON, seasonLimit, teamInfo, previous);
-      } catch (e) { console.warn(`          ⚠️ Playoff results kept unchanged: ${e.message}`); }
-    }
     let board;
     try { board = espnRegularScoreboard(payloads, SEASON, seasonLimit); }
     catch (e) { scopeFailure = e; throw scopeFailure; }
@@ -832,10 +824,6 @@ async function main() {
   const outDir = path.join(__dirname, "public", "data"); // [PATHFIX] app reads public/data
   if (!fs.existsSync(outDir)) fs.mkdirSync(outDir, { recursive: true });
   fs.writeFileSync(path.join(outDir, "mls-cache.json"), json);
-  if (playoffs?.games.length) {
-    fs.writeFileSync(path.join(outDir, "playoffs-" + SEASON.id + ".json"), JSON.stringify(playoffs) + "\n");
-    console.log(`  ✅ Verified ${playoffs.games.length} postseason fixtures`);
-  }
   if (Object.keys(clubForm?.clubs || {}).length) {
     fs.writeFileSync(path.join(outDir, "team-form-" + SEASON.id + ".json"), JSON.stringify(clubForm) + "\n");
     console.log(`  ✅ Verified league form for ${Object.keys(clubForm.clubs).length} clubs`);

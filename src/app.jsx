@@ -716,7 +716,7 @@ function MLSAnalytics(){
     if(sel)return `${sel.name} \u2014 ${sel.position}, ${sel.teamName||sel.team}${sel.overall!=null?" \u00b7 Grade "+Math.round(sel.overall):""} | USA Footy Index`;
     if(tab==="teams"&&expandTeam){const t=MLS_TEAMS.find(x=>x.abbr===expandTeam);return `${t?t.name:expandTeam} \u2014 Team Grade & Roster | USA Footy Index`;}
     if(tab==="matchup"&&matchup){const n=(ab)=>{const t=MLS_TEAMS.find(x=>x.abbr===ab);return t?t.name:ab;};return `${n(matchup.home)} v ${n(matchup.away)} \u2014 Match Preview | USA Footy Index`;}
-    if(tab==="playoffs")return "MLS Cup Playoffs | USA Footy Index";
+    if(tab==="playoffs")return `${season===CURRENT_SEASON?"":viewingSeasonLabel+" "}MLS Cup Playoffs | USA Footy Index`;
     if(tab==="matchups")return "MLS Matchups \u2014 Every Fixture, Previewed | USA Footy Index";
     if(tab==="methodology")return "Methodology & Data Status \u2014 How the Index Works | USA Footy Index";
     if(tab==="front")return SITE_TITLE;
@@ -3028,8 +3028,8 @@ function MLSAnalytics(){
 
         {/* ═══ COMPARE TAB ═══════════════════════════════════════════════════ */}
         {/* ═══ MATCHUPS INDEX (Phase 5B) ═══ */}
-        {tab==="playoffs"&&<PlayoffsView logos={teamLogos}/>}
-        {!loading&&tab==="matchups"&&<div style={{maxWidth:980,margin:"0 auto 12px"}}><a href="/playoffs" onClick={e=>{e.preventDefault();goTab("playoffs");}} style={{color:T.accent,fontFamily:T.sans,fontWeight:700}}>MLS Cup Playoffs: fixtures and results →</a></div>}
+        {tab==="playoffs"&&<PlayoffsView logos={teamLogos} viewingSeason={season}/>}
+        {!loading&&tab==="matchups"&&<div style={{maxWidth:980,margin:"0 auto 12px"}}><a href={withSeason("/playoffs",season)} onClick={e=>{e.preventDefault();goTab("playoffs");}} style={{color:T.accent,fontFamily:T.sans,fontWeight:700}}>MLS Cup Playoffs: fixtures and results →</a></div>}
         {!loading&&tab==="matchups"&&<MatchupsView matches={matchesData} teams={enrichedTeams} logos={teamLogos} isMobile={isMobile} onMatchup={(h,a)=>openMatchup(h,a)}
           onCard={fx=>{const st={};standingsData.forEach(s=>{st[s.team]=s;});const teams=enrichedTeams.map(t=>{const s=st[t.abbr]||{};return{...t,pts:s.pts,w:s.w,dr:s.d,l:s.l};});cardMatchPreview({m:fx,teams,logos:teamLogos,matches:matchesData});}}/>}
 

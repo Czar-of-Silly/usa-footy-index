@@ -20,10 +20,10 @@ export function MatchupsView({matches,teams,logos,isMobile,onMatchup,onCard}){
   const sect=(t,extra)=><div style={{display:"flex",justifyContent:"space-between",alignItems:"baseline",borderBottom:`2px solid ${T.ink}`,paddingBottom:6,marginBottom:6,marginTop:22}}><span style={{fontFamily:T.mono,fontSize:11,fontWeight:700,letterSpacing:"0.2em",textTransform:"uppercase",color:T.ink}}>{t}</span>{extra&&<span style={{fontFamily:T.serif,fontStyle:"italic",fontSize:12,color:T.textDim}}>{extra}</span>}</div>;
   return <div style={{maxWidth:980,margin:"0 auto"}}>
     <div style={{fontFamily:T.mono,fontSize:11,fontWeight:700,letterSpacing:"0.2em",textTransform:"uppercase",color:T.accent}}>Matchups</div>
-    <h2 style={{fontFamily:T.display,fontWeight:700,fontSize:isMobile?28:36,color:T.ink,margin:"6px 0 6px",lineHeight:1.05}}>The fixture list, previewed</h2>
-    <p style={{fontFamily:T.serif,fontStyle:"italic",fontSize:15,color:T.textDim,margin:"0 0 6px"}}>Every upcoming match with team grade, points, form and key battles. Kickoffs in Eastern Time.</p>
-    {groups.length?groups.map(g=><div key={g.k}>{sect(g.k,g.items.length+(g.items.length===1?" match":" matches"))}{g.items.map(m=>row(m,true))}</div>):<div style={{fontFamily:T.serif,fontStyle:"italic",color:T.textDim,padding:"20px 0"}}>No upcoming fixtures on the schedule.</div>}
-    {recent.length>0&&<div>{sect("Recent results","click for the head-to-head")}{recent.map(m=>row(m,false))}</div>}
+    <h2 style={{fontFamily:T.display,fontWeight:700,fontSize:isMobile?28:36,color:T.ink,margin:"6px 0 6px",lineHeight:1.05}}>Regular-season matchups</h2>
+    <p style={{fontFamily:T.serif,fontStyle:"italic",fontSize:15,color:T.textDim,margin:"0 0 6px"}}>Preview upcoming regular-season matches with team grades, points, form and key battles. Kickoffs are shown in Eastern Time.</p>
+    {groups.length?<div>{sect("Upcoming regular-season fixtures")}{groups.map(g=><div key={g.k}>{sect(g.k,g.items.length+(g.items.length===1?" match":" matches"))}{g.items.map(m=>row(m,true))}</div>)}</div>:<div style={{fontFamily:T.serif,fontStyle:"italic",color:T.textDim,padding:"20px 0"}}>No upcoming regular-season fixtures are listed. For postseason fixtures and results, use the MLS Cup Playoffs link above.</div>}
+    {recent.length>0&&<div>{sect("Recent regular-season results","click for the head-to-head")}{recent.map(m=>row(m,false))}</div>}
   </div>;
 }
 

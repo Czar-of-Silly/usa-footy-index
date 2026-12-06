@@ -1,5 +1,8 @@
 // Search labels only. Identity matching is deliberately kept in analytics/identity.mjs.
-const foldSearch = value => String(value ?? "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
+// Several Latin letters do not decompose into a base letter plus a mark.
+const plainLatin = { ł:"l", ø:"o", đ:"d", ð:"d", þ:"th", æ:"ae", œ:"oe", ß:"ss", ı:"i" };
+const foldSearch = value => String(value ?? "").normalize("NFKD").replace(/\p{M}/gu, "")
+  .toLowerCase().replace(/[łøđðþæœßı]/gu, letter => plainLatin[letter]).trim();
 
 export function searchPlayers(players, query, limit) {
   const term = foldSearch(query);

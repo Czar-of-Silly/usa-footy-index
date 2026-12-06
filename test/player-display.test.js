@@ -95,3 +95,13 @@ test("legacy archive discipline zeros are not source-reported counts", async () 
   const sourced = playerDisplayMetrics({ ...legacy, matchLogCoverage: { expected: null } }, false);
   assert.deepEqual([sourced.fouls, sourced.yellowCards, sourced.redCards], [0, 0, 0]);
 });
+
+test("plain spellings find non-decomposing Latin letters without renaming profiles", async () => {
+  const { searchPlayers } = await helpers;
+  const players = [{name:"Przemysław Płacheta"}, {name:"Møller"}, {name:"Straße"}, {name:"Ægir"}];
+  const cases = [
+    ["Placheta",0], ["PŁACHETA",0], ["Przemyslaw Placheta",0], ["moller",1], ["strasse",2], ["aegir",3],
+  ];
+  for (const [term,index] of cases) assert.deepEqual(searchPlayers(players,term,8),[players[index]]);
+  assert.equal(players[0].name,"Przemysław Płacheta");
+});

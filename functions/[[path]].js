@@ -123,6 +123,11 @@ export function metaFor(path, routes, search = "", archive = null, opts) {
       status = 404;
       meta = { title: "Not found | " + SITE_NAME, desc: "That matchup is not in the Index.", url: SITE + path, image: DEFAULT_IMG, card: "summary_large_image", noindex: true };
     }
+  } else if (canonPath === "/playoffs" && season !== CURRENT_SEASON) {
+    const label = seasonLabel(season);
+    meta = { title: label + " MLS Cup Playoffs | " + SITE_NAME,
+      desc: "The Index doesn’t have verified playoff results for " + label + ".",
+      url: SITE + withSeason(canonPath, season, opts), image: DEFAULT_IMG, card: "summary_large_image", noindex: true };
   } else if (compoundArchive && (Array.isArray(sec) || path === "/")) {
     meta = {
       title: (sec?.[0] || SITE_NAME) + " — " + seasonLabel(season) + " archive",
