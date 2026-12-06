@@ -1,7 +1,23 @@
 // routing/routes.mjs — extracted verbatim from the former inline app (Phase 5.3). Do not edit behaviour here without tests.
 // ─── ROUTES (Phase 3) ─────────────────────────────────────────────────
-// slugify must stay identical to build-routes.js (server-side) so /players/<slug> resolves the same player.
 export function slugify(s){return String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"");}
+
+// For a given season each duplicate name gets a team suffix; the first row wins any
+// remaining collision. Shared by both client entry paths and the generated edge route indexes.
+export function playerSlugIndex(players, name = p => p.name, team = p => p.team, id = p => p.id) {
+  const counts = Object.create(null), toSlug = Object.create(null), fromSlug = Object.create(null);
+  const bases = players.map(p => {
+    const base = slugify(name(p));
+    counts[base] = (counts[base] || 0) + 1;
+    return base;
+  });
+  players.forEach((p, i) => {
+    const base = bases[i], slug = counts[base] > 1 ? base + "-" + slugify(team(p)) : base;
+    toSlug[id(p, i)] = slug;
+    if (!(slug in fromSlug)) fromSlug[slug] = p;
+  });
+  return { toSlug, fromSlug };
+}
 
 export const ROUTE_PATHS={front:"/",ask:"/ask",players:"/players",season:"/season-ratings",defense:"/defense",passing:"/passing",teams:"/teams",rankings:"/power-rankings",leaders:"/leaders",valuations:"/values",positions:"/positions",compare:"/compare",trade:"/trade-machine",matchup:"/matchup",matchups:"/matchups",methodology:"/methodology"};
 
