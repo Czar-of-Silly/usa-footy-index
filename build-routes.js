@@ -1,6 +1,5 @@
-// build-routes.js — emits public/data/routes.json and public/sitemap.xml from the cache.
+// build-routes.js — emits current routes, archive player indexes and sitemap from the caches.
 // Grades are computed with the live engine (same extraction as build-ask-context.js).
-// slugify is identical to the one in public/index.html — keep them in sync.
 // Phase 5.3: the engine lives in src/grading/engine.mjs (canonical). Loaded synchronously via createRequire
 // (Node ≥ 22.12 supports require(esm)); falls back to extracting from a source file for older Node.
 function loadEngine() {
@@ -27,28 +26,43 @@ function loadPrep() {
 }
 
 const fs = require("fs");
-const IDX = "public/index.html", CACHE = "public/data/mls-cache.json";
-if (!fs.existsSync(CACHE)) { console.log("❌ Run from repo root after a fetch."); process.exit(1); }
+const CACHE = "public/data/mls-cache.json";
 const SITE = "https://usfootyindex.com";
-const slugify = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
 
+async function main() {
+  const { slugify, playerSlugIndex } = await import("./src/routing/routes.mjs");
+  const { AVAILABLE_SEASONS, CURRENT_SEASON } = await import("./src/analytics/archive.mjs");
+  const prep = loadPrep();
+  const validatedRows = players => players.filter(r => r && r.n && r.t && typeof r.n === "string").map(prep.validatePlayer);
+  const archivesOnly = process.argv.includes("--archives-only");
+  if (!archivesOnly && !fs.existsSync(CACHE)) throw new Error("Run from repo root after a fetch.");
+
+  for (const season of AVAILABLE_SEASONS) {
+    if (season === CURRENT_SEASON) continue;
+    const archive = JSON.parse(fs.readFileSync("public/data/mls-cache-" + season + ".json", "utf8"));
+    if (Number(archive.season) !== season || !archive.players?.length) throw new Error("Missing or mislabeled " + season + " archive rows.");
+    const { fromSlug } = playerSlugIndex(validatedRows(archive.players), p => p.n, p => p.t, (_, i) => i);
+    // The edge needs only names, never current or archived grades/stats/headshots.
+    const players = Object.fromEntries(Object.entries(fromSlug).map(([slug, p]) => [slug, p.n]));
+    fs.writeFileSync("public/data/archive-routes-" + season + ".json", JSON.stringify({ season, players }) + "\n");
+    console.log("✅ " + season + " archive routes: " + Object.keys(players).length + " players");
+  }
+  if (!archivesOnly) buildCurrentRoutes({ slugify, playerSlugIndex, validatedRows, prep });
+}
+
+function buildCurrentRoutes({ slugify, playerSlugIndex, validatedRows, prep }) {
 const engine = loadEngine();
 const MLS_TEAMS = (() => { try { return require("module").createRequire(__filename)("./src/data/teams.mjs").MLS_TEAMS; } catch (e) { const t = require("fs").readFileSync("src/data/teams.mjs", "utf8"); const m = t.match(/const MLS_TEAMS = \[([\s\S]*?)\];/); return m ? eval("[" + m[1] + "]") : []; } })();
 const cache = JSON.parse(fs.readFileSync(CACHE, "utf8"));
 
-const prep = loadPrep();
-const validated = cache.players.filter(r => r && r.n && r.t && typeof r.n === "string").map(prep.validatePlayer);
-const ps = validated.map(prep.preparePlayerForGrading);
+const ps = validatedRows(cache.players).map(prep.preparePlayerForGrading);
 const rated = ps.filter(p => (p.raw.m || 0) > 0);
 const grades = engine.computeGrades(rated);
 const teamName = {}; for (const t of MLS_TEAMS) teamName[t.abbr] = t.name; for (const s of cache.standings || []) if (!teamName[s.team]) teamName[s.team] = s.name;
 
-// slugs: names shared by >1 player all get a -team suffix (order-independent, matches the client)
-const byName = {}; ps.forEach(p => { const k = slugify(p.raw.n); byName[k] = (byName[k] || 0) + 1; });
-const players = {};
-for (const p of ps) {
-  const base = slugify(p.raw.n); const slug = byName[base] > 1 ? base + "-" + slugify(p.raw.t) : base;
-  if (players[slug]) continue;
+const { fromSlug } = playerSlugIndex(ps, p => p.raw.n, p => p.raw.t);
+const players = Object.create(null);
+for (const [slug, p] of Object.entries(fromSlug)) {
   const g = grades[p.id]; const r = p.raw;
   players[slug] = { n: r.n, t: r.t, tn: teamName[r.t] || r.t, pos: p.pos, g: g && Number.isFinite(g.overall) ? Math.round(g.overall) : null, gl: r.g || 0, as: r.as || 0, m: r.m, h: r.localHeadshot || null, prov: (r.m || 0) < 450 };
 }
@@ -75,3 +89,6 @@ for (const [slug, p] of Object.entries(players)) if (p.m > 0) urls.push(["/playe
 const xml = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + urls.map(([u, f, pr]) => "  <url><loc>" + SITE + u + "</loc><lastmod>" + lastmod + "</lastmod><changefreq>" + f + "</changefreq><priority>" + pr + "</priority></url>").join("\n") + "\n</urlset>\n";
 fs.writeFileSync("public/sitemap.xml", xml);
 console.log("✅ routes.json: " + Object.keys(players).length + " players, " + Object.keys(teams).length + " teams, " + fixtures.length + " fixtures \u00b7 sitemap.xml: " + urls.length + " URLs");
+}
+
+main().catch(error => { console.error(error); process.exitCode = 1; });

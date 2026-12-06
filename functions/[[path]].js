@@ -31,7 +31,7 @@ const SECTIONS = {
 };
 const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
-// The archive caches aren't loaded here. Use only a name, never current-season facts.
+// Archive pages use only names, never current-season facts.
 function archiveMeta(kind, slug, season, name) {
   const subject = name || (kind === "players" ? "MLS player" : "MLS team");
   return {
@@ -42,8 +42,13 @@ function archiveMeta(kind, slug, season, name) {
   };
 }
 
-// Pure: given a path and routes.json (may be null), return { meta, status }. Unit-tested.
-export function metaFor(path, routes, search = "") {
+function seasonForSearch(search) {
+  // Match the client parser, including invalid and duplicate season parameters.
+  try { return classifySeasonParam(search).season; } catch { return CURRENT_SEASON; }
+}
+
+// Pure: given the current route data and optional archive player index, return metadata + status.
+export function metaFor(path, routes, search = "", archive = null) {
   path = (path || "/").replace(/\/+$/, "") || "/";
   let meta = null, status = 200;
   let sec = SECTIONS[path], canonPath = path;
@@ -51,16 +56,24 @@ export function metaFor(path, routes, search = "") {
   const seg = path.split("/").filter(Boolean);
 
   if ((seg[0] === "players" || seg[0] === "teams") && seg[1]) {
-    const slug = decodeURIComponent(seg[1]);
-    // Use the same season semantics as the client. Broken percent encoding must not break the edge.
-    let season = CURRENT_SEASON;
-    try { season = classifySeasonParam(search).season; } catch {}
-    const record = routes?.[seg[0]]?.[slug];
-    if (season !== CURRENT_SEASON && record && Object.hasOwn(routes[seg[0]], slug)) {
-      // Same canonical/OG URL as the hydrated archive view; don't index another variant.
-      meta = archiveMeta(seg[0], slug, season, record.n || record.name);
-    } else if (routes && seg[0] === "players" && routes.players && routes.players[slug]) {
-      const p = routes.players[slug];
+    let slug;
+    try { slug = decodeURIComponent(seg[1]); } catch {}
+    const season = seasonForSearch(search);
+    const records = routes?.[seg[0]];
+    const record = slug && records && Object.hasOwn(records, slug) ? records[slug] : null;
+    if (season !== CURRENT_SEASON) {
+      // The client resolves archive players from the chosen season but teams from the stable
+      // league directory. Do not fall through to current metadata for a missing archive player.
+      const names = archive?.season === season ? archive.players : null;
+      const name = seg[0] === "players" ? (slug && names && Object.hasOwn(names, slug) ? names[slug] : null) : record?.name;
+      if (name) {
+        meta = archiveMeta(seg[0], slug, season, name);
+      } else {
+        status = 404;
+        meta = { title: "Not found | " + SITE_NAME, desc: "That page does not exist in the Index.", url: SITE + withSeason(path, season), image: DEFAULT_IMG, card: "summary_large_image", noindex: true };
+      }
+    } else if (record && seg[0] === "players") {
+      const p = record;
       const grade = p.g != null ? " \u00b7 Grade " + p.g : "";
       const stats = [p.gl != null ? p.gl + " G" : null, p.as != null ? p.as + " A" : null, p.m != null ? p.m + " min" : null].filter(Boolean).join(", ");
       meta = {
@@ -71,8 +84,8 @@ export function metaFor(path, routes, search = "") {
         card: p.h ? "summary" : "summary_large_image",
         jsonld: { "@context": "https://schema.org", "@type": "Person", name: p.n, url: SITE + "/players/" + slug, jobTitle: "Soccer player (" + p.pos + ")", affiliation: { "@type": "SportsTeam", name: p.tn || p.t, sport: "Soccer" }, ...(p.h ? { image: SITE + "/" + p.h.replace(/^\.?\//, "") } : {}) },
       };
-    } else if (routes && seg[0] === "teams" && routes.teams && routes.teams[slug]) {
-      const t = routes.teams[slug];
+    } else if (record && seg[0] === "teams") {
+      const t = record;
       meta = {
         title: t.name + " \u2014 Team Grade" + (t.g != null ? " " + t.g : "") + " & Roster | " + SITE_NAME,
         desc: t.name + " (" + t.conf + " Conference): USA Footy Index team grade " + (t.g != null ? t.g : "\u2014") + (t.pts != null ? ", " + t.pts + " points" : "") + (t.rank != null ? ", #" + t.rank + " in the composite rankings" : "") + ". Graded roster, best players and squad value.",
@@ -123,11 +136,20 @@ export async function onRequest({ request, env }) {
   if (!shell.ok) return shell;
 
   const seg = path.split("/").filter(Boolean);
-  let routes = null;
+  let routes = null, archive = null;
   if ((seg[0] === "players" || seg[0] === "teams" || seg[0] === "matchup") && seg[1]) {
-    try { const r = await env.ASSETS.fetch(new URL("/data/routes.json", url.origin)); if (r.ok) routes = await r.json(); } catch (e) { routes = null; }
+    const season = seasonForSearch(url.search);
+    const archivePlayer = seg[0] === "players" && season !== CURRENT_SEASON;
+    const dataPath = archivePlayer ? "/data/archive-routes-" + season + ".json" : "/data/routes.json";
+    try {
+      const r = await env.ASSETS.fetch(new URL(dataPath, url.origin));
+      if (r.ok) {
+        if (archivePlayer) archive = await r.json();
+        else routes = await r.json();
+      }
+    } catch {}
   }
-  const { meta, status } = metaFor(path, routes, url.search);
+  const { meta, status } = metaFor(path, routes, url.search, archive);
 
   const headers = new Headers(shell.headers);
   headers.set("Content-Type", "text/html; charset=utf-8");

@@ -18,10 +18,11 @@
 const fs = require("fs");
 const path = require("path");
 const https = require("https");
+const { MLS_REGULAR_SEASON } = require("./src/data/current-scoring.js");
 
 // ─── Config ──────────────────────────────────────────────────────────────
 const HOST = "stats-api.mlssoccer.com";
-const COMPETITION = "MLS-COM-000001";          // MLS Regular Season
+const COMPETITION = MLS_REGULAR_SEASON;          // MLS Regular Season
 const SEASON_ID = "MLS-SEA-0001KA";            // 2026 — UPDATE EACH FEBRUARY
 const PER_PAGE = 500;
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36";
@@ -87,8 +88,9 @@ async function main() {
 
   const base = `/statistics/players/competitions/${COMPETITION}/seasons/${SEASON_ID}`;
   const players = {};
+  const scoringStints = {};
   let token = null, page = 0, totalRaw = 0;
-  const seen = new Set();
+  const seenCursors = new Set();
 
   while (true) {
     page++;
@@ -101,22 +103,29 @@ async function main() {
       console.log(`  ✗ page ${page} failed: ${e.message}`);
       throw e;
     }
-    const arr = data.player_statistics || [];
+    const meta = data.stats_info;
+    if (meta?.competition_id !== COMPETITION || meta?.season_id !== SEASON_ID || !Array.isArray(data.player_statistics)) {
+      throw new Error("Unexpected competition, season or player stats payload");
+    }
+    const arr = data.player_statistics;
     let newCount = 0;
     for (const p of arr) {
       totalRaw++;
       const id = p.player_id;
-      if (!id || seen.has(id)) continue;  // de-dupe across pages
-      seen.add(id);
+      if (!id) continue;
+      // The API emits one row per player/club. Keep each scoring stint; the
+      // original first row still serves the other, non-additive fields.
+      const { player_id, team_id, competition_id, season_id, season, goals, assists } = p;
+      (scoringStints[id] ||= []).push({ player_id, team_id, competition_id, season_id, season, goals, assists });
+      if (players[id]) continue;
       players[id] = flatten(p);
       newCount++;
     }
-    const meta = data.stats_info || {};
     console.log(`  page ${page}: +${newCount} new (page had ${arr.length}) · total ${Object.keys(players).length}`);
     token = data.next_page_token || null;
-    // Stop when no token, or a page adds nothing new (cursor exhausted/looping)
-    if (!token || newCount === 0) break;
-    if (page > 30) { console.log("  ⚠️  stopping at 30 pages (safety cap)"); break; }
+    if (!token) break;
+    if (seenCursors.has(token) || page >= 30) throw new Error("Incomplete official stats pagination");
+    seenCursors.add(token);
   }
 
   const ids = Object.keys(players);
@@ -131,6 +140,7 @@ async function main() {
       goalkeepers: gks,
     },
     players,
+    scoringStints,
   };
 
   fs.mkdirSync(path.dirname(OUT), { recursive: true });

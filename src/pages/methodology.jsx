@@ -1,5 +1,6 @@
 // pages/methodology.jsx — extracted verbatim from the former inline app (Phase 5.3). Do not edit behaviour here without tests.
 import { archiveAuxiliary } from "../analytics/archive.mjs";
+import { espnBoxscoreHealth } from "../data/source-health.js";
 import { T } from "../theme.mjs";
 import { fmtET, fmtETTime, nextRefreshUTC } from "../util/format.mjs";
 
@@ -33,6 +34,7 @@ export function MethodologyView({season,currentSeason,cacheMeta,pipeStatus,rankH
   const snaps=Array.isArray(rankHistory)?rankHistory:[];
   const nxt=nextRefreshUTC();
   const steps=pipeStatus&&pipeStatus.steps?pipeStatus.steps:null;
+  const espnCoverage=espnBoxscoreHealth(cacheMeta?.espnBoxscores);
   const stale=ageH!=null&&ageH>96;
   const H=(t,id)=><h3 id={id} style={{fontFamily:T.display,fontWeight:700,fontSize:isMobile?22:26,color:T.ink,margin:"34px 0 10px",lineHeight:1.15,scrollMarginTop:80}}>{t}</h3>;
   const P=(c)=><p style={{fontFamily:T.serif,fontSize:15,lineHeight:1.65,color:T.text,margin:"0 0 12px"}}>{c}</p>;
@@ -55,7 +57,8 @@ export function MethodologyView({season,currentSeason,cacheMeta,pipeStatus,rankH
       {Row("Players with a market value",String(withMV))}
       {Row("Flagged departed",String(departed))}
       {Row("Clubs graded",String(teams.filter(t=>t.overall!=null).length)+" / 30")}
-      {Row("Sources on last run",cacheMeta&&cacheMeta.sources&&cacheMeta.sources.length?cacheMeta.sources.join(" · "):"—",cacheMeta?cacheMeta.sources.length>=3:null)}
+      {Row("Sources on last run",cacheMeta&&cacheMeta.sources&&cacheMeta.sources.length?cacheMeta.sources.join(" · "):"—",null)}
+      {!isArchive&&cacheMeta&&Row("ESPN player boxscores",espnCoverage.label,espnCoverage.status==="ok")}
       {steps&&Object.entries(steps).map(([k,v])=>Row("Pipeline · "+k,v+(k==="articles"&&pipeStatus.articleReasonLabel?" — "+pipeStatus.articleReasonLabel:""),v==="ok"))}
       {Row("Ranking snapshots on file",snaps.length?`${snaps.length} (since ${fmtET(snaps[0].date)})`:"none yet")}
       {Row("Next scheduled refresh",nxt?fmtETTime(nxt):"—")}
@@ -98,7 +101,7 @@ export function MethodologyView({season,currentSeason,cacheMeta,pipeStatus,rankH
     {P(<>Front-page briefs are generated from a fact packet built out of the record — results, races, standings, verified roster moves — by a language model that is instructed to use only those facts and to search the web before naming any transfer destination. Every brief then passes a validator that checks each player name against the record and rejects speculation. Only approved briefs are shown; anything the validator holds back stays out of sight. A brief also expires: nothing older than seven days, or more than seven days behind the data it sits next to, is displayed. If generation fails, the pipeline status above says why.</>)}
 
     {H("Sources","sources")}
-    {P(<><b>ESPN</b> — rosters, standings, schedule, box scores (goals, assists, shots, fouls, cards, saves), headshots and club logos. <b>American Soccer Analysis</b> — expected goals and assists, Goals Added, expected passing, salaries. <b>MLS Official (Opta)</b> — chances created, key passes, aerials, clearances, pressures, goalkeeper save quality and distribution. <b>MLS Players Association</b> — the salary guide. <b>Transfermarkt</b> — market values, refreshed weekly and carried forward from a cached file when the live source is unreachable.</>)}
+    {P(<><b>ESPN</b> — rosters, standings, schedule, regular-season player match logs, headshots and club logos. <b>American Soccer Analysis</b> — expected goals and assists, Goals Added, expected passing, and the fallback for regular-season goals and primary assists. <b>MLS Official (Opta)</b> — regular-season goals and primary assists, chances created, key passes, aerials, clearances, pressures, goalkeeper save quality and distribution. <b>MLS Players Association</b> — the salary guide. <b>Transfermarkt</b> — market values, refreshed weekly and carried forward from a cached file when the live source is unreachable.</>)}
     {P(<>The Index is independent and not affiliated with Major League Soccer, its clubs, or any data provider.</>)}
 
     {H("Update schedule","schedule")}
