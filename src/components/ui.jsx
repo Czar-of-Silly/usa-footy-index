@@ -139,15 +139,15 @@ export function ColHead({label,sortKey:sk,currentSort,currentDir,onSort,center})
   </div>;
 }
 
-export function Logo({size=36,dark:isDark}){
+export function Logo({compact=false}){
   return (
     <div style={{textAlign:"center",cursor:"pointer"}}>
-      <img src="/masthead.webp" alt="USA Footy Index crest" style={{width:"min(460px,88%)",height:"auto",display:"block",margin:"0 auto"}}/>
-      <div style={{fontFamily:T.fell,fontSize:"clamp(34px,6vw,56px)",lineHeight:1,color:T.ink,marginTop:4}}>USA Footy <span style={{color:T.accent}}>Index</span></div>
-      <div style={{display:"flex",alignItems:"center",justifyContent:"center",gap:14,marginTop:7}}>
-        <span style={{height:1,width:64,background:T.textDim,opacity:.5}}></span>
-        <span style={{fontStyle:"italic",fontFamily:T.serif,fontSize:14,color:T.textDim}}>Stories lead. Stats inform.</span>
-        <span style={{height:1,width:64,background:T.textDim,opacity:.5}}></span>
+      <img src="/masthead.webp" alt="USA Footy Index crest" style={{width:compact?"min(190px,64vw)":"min(460px,88%)",height:"auto",display:"block",margin:"0 auto"}}/>
+      <div style={{fontFamily:T.fell,fontSize:compact?"clamp(28px,8.7vw,34px)":"clamp(34px,6vw,56px)",lineHeight:1,color:T.ink,marginTop:compact?0:4}}>USA Footy <span style={{color:T.accent}}>Index</span></div>
+      <div style={{display:"flex",alignItems:"center",justifyContent:"center",gap:compact?9:14,marginTop:compact?4:7}}>
+        <span style={{height:1,width:compact?28:64,background:T.textDim,opacity:.5}}></span>
+        <span style={{fontStyle:"italic",fontFamily:T.serif,fontSize:compact?12:14,color:T.textDim}}>Stories lead. Stats inform.</span>
+        <span style={{height:1,width:compact?28:64,background:T.textDim,opacity:.5}}></span>
       </div>
     </div>
   );

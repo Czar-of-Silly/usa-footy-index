@@ -18,8 +18,11 @@ export function validatePlayer(r, options){
   // The old current cache used difficult passes/nutmegs for these names instead. Do not
   // read those aliases for the current season, even before its cache is regenerated.
   const archive = options?.archive === true;
+  // MLS and the archive caches store weight in kg. Reject missing and impossible
+  // values instead of inventing a minimum weight or bumping a real lighter player up.
+  const weightKg = Number.isFinite(r.wt) && r.wt >= 35 && r.wt <= 180 ? r.wt : null;
   return ({
-        n:String(r.n).slice(0,40),t:String(r.t).slice(0,5),p:normPos(r.p),a:safe(r.a,15,45,25),ht:safe(r.ht,155,205,null),wt:safe(r.wt,55,110,null),
+        n:String(r.n).slice(0,40),t:String(r.t).slice(0,5),p:normPos(r.p),a:safe(r.a,15,45,25),ht:safe(r.ht,155,205,null),wt:weightKg,
         // Match the cache validator’s season ceiling, including provider-counted stoppage time.
         m:Number.isFinite(r.m)?safe(r.m,0,40*90*1.2,null):null,g:total(r.g,true) ?? 0,as:total(r.as,true) ?? 0,xg:total(r.xg),xa:total(r.xa),
         pp:bounded(r.pp,100) ?? 75,xpp:bounded(r.xpp,100) ?? 75,gs:signed(r.gs) ?? 0,gp:signed(r.gp) ?? 0,gdr:signed(r.gdr) ?? 0,gdf:signed(r.gdf) ?? 0,gi:signed(r.gi) ?? 0,

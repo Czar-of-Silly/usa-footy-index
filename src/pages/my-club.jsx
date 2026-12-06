@@ -3,7 +3,7 @@ import { computeForm } from "../analytics/form.mjs";
 import { posGroupOf } from "../analytics/matchup.mjs";
 import { powerRankFor } from "../analytics/power-rank.mjs";
 import { CardButton, TeamBadge } from "../components/ui.jsx";
-import { homePlayoffSlate } from "../data/home-fixtures.mjs";
+import { homePlayoffSlate, playoffScoreLine } from "../data/home-fixtures.mjs";
 import { HomePlayoffSlate } from "./home-playoff-slate.jsx";
 import { MLS_TEAMS } from "../data/teams.mjs";
 import { T, gc } from "../theme.mjs";
@@ -105,3 +105,37 @@ export function MyClubDesk({abbr,teams,standings,matches,players,logos,isMobile,
   </section>;
 }
 
+
+// A short mobile entry point; the full desk remains available on demand.
+export function MobileMyClub({ abbr, matches, playoffGames, onPick, children }) {
+  const [open,setOpen] = useState(false);
+  const club = MLS_TEAMS.find(t => t.abbr === abbr);
+  if (!club) return <section aria-label="My Club" style={{margin:"8px 0 10px",padding:"9px 11px",border:`1px solid ${T.border}`,borderTop:`2px solid ${T.ink}`,background:T.surface}}>
+    <div style={{display:"flex",flexWrap:"wrap",alignItems:"center",justifyContent:"space-between",gap:5}}>
+      <div style={{minWidth:0}}><div style={{fontFamily:T.display,fontWeight:700,fontSize:18,color:T.ink}}>My Club</div><p style={{fontFamily:T.sans,fontSize:12,color:T.textDim,marginTop:2}}>Your club’s scores and next match.</p></div>
+      {open?<MyClubPicker value={null} onChange={v=>{if(v)onPick(v);}}/>:<button type="button" onClick={()=>setOpen(true)} style={{minHeight:44,padding:"0 9px",background:T.ink,color:T.bg,border:0,fontFamily:T.sans,fontSize:12,fontWeight:700,cursor:"pointer"}}>Follow your club</button>}
+    </div>
+  </section>;
+  const now = Date.now();
+  const regular = matches.filter(m=>[m.home,m.away].includes(abbr)&&Number.isFinite(Date.parse(m.date)));
+  const playoff = homePlayoffSlate(playoffGames,{club:abbr,now,limit:1});
+  const byDate = (a,b)=>Date.parse(a.date)-Date.parse(b.date);
+  const next = [...playoff.upcoming,...regular.filter(m=>!m.completed&&Date.parse(m.date)>=now&&/^(scheduled|pre[- ]?game|status_scheduled)$/i.test(m.status||""))].sort(byDate)[0];
+  const validScore = v => Number.isInteger(v)&&v>=0 || typeof v==="string"&&/^\d+$/.test(v);
+  const last = [...playoff.latest,...regular.filter(m=>m.completed&&[m.homeScore,m.awayScore].every(validScore))].sort((a,b)=>byDate(b,a))[0];
+  const inProgress = next?.inProgress;
+  const line = next ? (inProgress?"Live · ":"Next · ")+next.home+" vs "+next.away+(inProgress?"":" · "+fmtETTime(next.date))
+    : last ? "Last result · "+playoffScoreLine(last) : "No confirmed match on the schedule";
+  return <section aria-label={"My club: "+club.name} style={{margin:"8px 0 10px",border:`1px solid ${T.border}`,borderTop:`2px solid ${T.ink}`,background:T.surface}}>
+    <div style={{display:"grid",gridTemplateColumns:"minmax(0,1fr) auto",alignItems:"center",gap:6,padding:"6px 9px"}}>
+      <div style={{minWidth:0,overflowWrap:"anywhere"}}>
+        <h2 style={{fontFamily:T.display,fontSize:18,color:T.ink}}>My Club · {club.name}</h2>
+        <p style={{fontFamily:T.sans,fontSize:12,color:T.textDim,marginTop:3}}>{line}</p>
+      </div>
+      <button type="button" aria-expanded={open} aria-controls="home-my-club-details" onClick={()=>setOpen(v=>!v)} style={{minHeight:44,minWidth:44,padding:"0 7px",background:"none",color:T.ink,border:0,cursor:"pointer",fontFamily:T.sans,fontSize:12,fontWeight:700}}>{open?"Hide":"Details"}</button>
+    </div>
+    <div id="home-my-club-details" className="home-club-details" hidden={!open}>
+      {open&&<div style={{overflow:"clip"}}>{children}</div>}
+    </div>
+  </section>;
+}
