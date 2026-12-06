@@ -39,11 +39,14 @@ test("Ask endpoint supplies keeper leaders and verified playoff winner to the co
     assert.equal(packed.topRatedByPosition.GK.length,10);
     assert.ok(packed.recentPlayoffResults.some(x=>x.winner==="DAL"&&x.awayShootout===5&&x.homeShootout===3));
     assert.ok(packed.teamsMentionedInQuestion.DAL.length>0);
+    assert.ok(packed.clubScoring.COL.playerStints.some(r=>r[0]==="Rafael Navarro"&&r[1]===10));
+    assert.ok(packed.clubScoring.STL.playerStints.some(r=>r[0]==="Rafael Navarro"&&r[1]===9));
+    assert.ok(!packed.teamsMentionedInQuestion.COL.some(r=>r[0]==="Rafael Navarro"));
     return Response.json({content:[{text:"Dallas won the shootout."}]});
   });
   const env={ANTHROPIC_API_KEY:"mock-test-only",ASSETS:{fetch:async url=>
     Response.json(url.pathname.endsWith("playoffs-2026.json")?playoffs:packedContext)}};
-  const request=new Request("https://test.invalid/api/ask",{method:"POST",body:JSON.stringify({question:"How did Dallas do?"})});
+  const request=new Request("https://test.invalid/api/ask",{method:"POST",body:JSON.stringify({question:"How did Dallas do? How many goals did Rafael Navarro score for Colorado?"})});
   const result=await endpoint.onRequestPost({request,env});
   assert.equal(result.status,200);
   assert.deepEqual(await result.json(),{answer:"Dallas won the shootout."});

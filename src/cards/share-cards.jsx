@@ -87,17 +87,17 @@ export async function cardPlayer(p){
 }
 
 // 2) PLAYER OF THE WEEK — spotlight + the XI
-export async function cardTOTW({spot,xi,weekLabel,weekNo}){
-  const[head,logo]=await Promise.all([cardLoadImg(spot.player.localHeadshot||spot.player.headshot),cardLoadImg(spot.player.teamLogo)]);
+export async function cardTOTW({spot,xi,weekLabel,weekNo,logos={}}){
+  const[head,logo]=await Promise.all([cardLoadImg(spot.player.localHeadshot||spot.player.headshot),cardLoadImg(logos[spot.club])]);
   await makeCard(cardFile("team-of-the-week-"+(weekLabel||"")),(x)=>{
-    const b=cardFrame(x,{kicker:"Team of the Week \u00b7 Matchweek "+weekNo+(weekLabel?" \u00b7 "+weekLabel:""),title:"Player of the Week: "+spot.player.name,sub:(spot.player.position||"")+" \u00b7 "+(spot.player.teamName||spot.player.team)+" \u00b7 "+(spot.ha==="A"?"at ":"vs ")+(spot.opp||"")+" \u00b7 "+(spot.mins||0)+"'"+(spot.g?" \u00b7 "+spot.g+" G":"")+(spot.a?" \u00b7 "+spot.a+" A":"")});
+    const b=cardFrame(x,{kicker:"Team of the Week \u00b7 Matchweek "+weekNo+(weekLabel?" \u00b7 "+weekLabel:""),title:"Player of the Week: "+spot.player.name,sub:(spot.player.position||"")+" \u00b7 "+(spot.club||"Club unavailable")+" \u00b7 "+(spot.ha==="A"?"at ":"vs ")+(spot.opp||"")+(spot.mins==null?"":" \u00b7 "+spot.mins+"'")+(spot.g?" \u00b7 "+spot.g+" G":"")+(spot.a?" \u00b7 "+spot.a+" A":"")});
     const hx=48,hy=b.y,hs=170;x.fillStyle=T.card;x.fillRect(hx,hy,hs,hs);x.strokeStyle=T.border;x.strokeRect(hx,hy,hs,hs);
     if(head){try{x.save();x.beginPath();x.rect(hx+1,hy+1,hs-2,hs-2);x.clip();const s=Math.max((hs-2)/head.width,(hs-2)/head.height);x.drawImage(head,hx+1+((hs-2)-head.width*s)/2,hy+1+((hs-2)-head.height*s)/2,head.width*s,head.height*s);x.restore();}catch(e){}}
-    cardBadge(x,logo,spot.player.team,hx+hs-4,hy+hs-4,48);
+    cardBadge(x,logo,spot.club,hx+hs-4,hy+hs-4,48);
     cardStamp(x,hx+hs+100,hy+hs/2,spot.rating,"MATCH RATING",136);
     // XI list, two columns
     const lx=hx+hs+200,top=b.y-4,rowH=30;x.fillStyle=T.textMute;x.font="700 10px "+F_MONO;cardSpaced(x,"THE XI \u00b7 BEST MATCH RATINGS",lx,top,1.6);
-    xi.slice(0,11).forEach((s,i)=>{const col=i<6?0:1;const row=i<6?i:i-6;const px=lx+col*330,py=top+16+row*rowH;x.fillStyle=T.textMute;x.font="700 10px "+F_MONO;x.fillText(s.slot,px,py+14);x.fillStyle=T.ink;x.font="600 15px "+F_SERIF;x.fillText(cardTrunc(x,s.l.player.name,190),px+40,py+15);x.fillStyle=T.textDim;x.font="400 10px "+F_MONO;x.fillText(s.l.player.team,px+236,py+14);x.fillStyle=gc(s.l.rating);x.font="700 15px "+F_DISPLAY;x.textAlign="right";x.fillText(String(s.l.rating),px+310,py+15);x.textAlign="left";});
+    xi.slice(0,11).forEach((s,i)=>{const col=i<6?0:1;const row=i<6?i:i-6;const px=lx+col*330,py=top+16+row*rowH;x.fillStyle=T.textMute;x.font="700 10px "+F_MONO;x.fillText(s.slot,px,py+14);x.fillStyle=T.ink;x.font="600 15px "+F_SERIF;x.fillText(cardTrunc(x,s.l.player.name,190),px+40,py+15);x.fillStyle=T.textDim;x.font="400 10px "+F_MONO;x.fillText(s.l.club||"—",px+236,py+14);x.fillStyle=gc(s.l.rating);x.font="700 15px "+F_DISPLAY;x.textAlign="right";x.fillText(String(s.l.rating),px+310,py+15);x.textAlign="left";});
     x.fillStyle=T.textDim;x.font="italic 12px "+F_SERIF;x.fillText("Match ratings are a box-score production proxy for one game, not the season Index grade.",48,CARD_H-60);
   });
 }

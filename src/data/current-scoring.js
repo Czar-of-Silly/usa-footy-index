@@ -48,7 +48,7 @@ function retainMissingPlayers(current, previous) {
   current.forEach(observe);
   const retained = [];
   for (const p of previous) {
-    if (!p?.n || (p.m || 0) < 1) continue;
+    if (!p?.n || ((p.m || 0) < 1 && !p.departed && !p.missingRuns)) continue;
     if (p.sportecId ? ids.has(p.sportecId) || idlessNames.has(p.n) : allNames.has(p.n)) continue;
     observe(p);
     const missingRuns = (p.missingRuns || 0) + 1;

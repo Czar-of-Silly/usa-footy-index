@@ -25,7 +25,7 @@ export function MatchupView({home,away,teams,standings,matches,players,logos,onP
   const form=(ab)=>{const r=lastN(ab,5).map(m=>resOf(m,ab));return{res:r,pts:r.reduce((s,x)=>s+(x==="W"?3:x==="D"?1:0),0),n:r.length};};
   const fH=form(hAb),fA=form(aAb);
   const h2h=matches.filter(m=>m.completed&&pair(m)&&m.date).sort((a,b)=>b.date.localeCompare(a.date));
-  const roster=(ab)=>players.filter(p=>p.team===ab&&!p.departed&&p.rated!==false&&p.overall!=null).sort((a,b)=>b.overall-a.overall);
+  const roster=(ab)=>players.filter(p=>p.team===ab&&!p.departed&&p.rosterConfirmed!==false&&p.rated!==false&&p.overall!=null).sort((a,b)=>b.overall-a.overall);
   const rH=roster(hAb),rA=roster(aAb);
   const best=(r,g)=>r.find(p=>posGroupOf(p)===g)||null;
   const battles=[
@@ -51,7 +51,7 @@ export function MatchupView({home,away,teams,standings,matches,players,logos,onP
   </div>;};
   const playerRow=(p,side)=><div onClick={()=>onPlayer&&onPlayer(p)} className="rh" style={{display:"flex",alignItems:"center",gap:10,cursor:"pointer",flexDirection:side==="b"&&!isMobile?"row-reverse":"row",textAlign:side==="b"&&!isMobile?"right":"left",minWidth:0}}>
     <span style={{fontFamily:T.display,fontWeight:900,fontSize:22,color:gc(p.overall),width:34,textAlign:"center",flexShrink:0}}>{Math.round(p.overall)}</span>
-    <div style={{minWidth:0}}><div style={{fontFamily:T.serif,fontWeight:700,fontSize:14,color:T.ink,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{p.name}</div><div style={{fontFamily:T.mono,fontSize:11.5,color:T.textDim}}>{p.position} {p.matchLog&&p.matchLog.length>=2?(()=>{const f=computeForm(p.matchLog,p.position);return f&&f.last5Avg!=null?`\u00b7 form ${Math.round(f.last5Avg)}`:"";})():""}</div></div>
+    <div style={{minWidth:0}}><div style={{fontFamily:T.serif,fontWeight:700,fontSize:14,color:T.ink,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{p.name}</div><div style={{fontFamily:T.mono,fontSize:11.5,color:T.textDim}}>{p.position} {p.matchGoalCoverage?.status!=="conflict"&&p.matchLog&&p.matchLog.length>=2?(()=>{const f=computeForm(p.matchLog,p.position);return f&&f.last5Avg!=null?`\u00b7 form ${Math.round(f.last5Avg)}`:"";})():""}</div></div>
   </div>;
   const when=fixture?fmtETTime(fixture.date):null;
   const share=async()=>{const url=window.location.href;try{if(navigator.share){await navigator.share({title:document.title,url});return;}}catch(e){if(e&&e.name==="AbortError")return;}try{await navigator.clipboard.writeText(url);alert("Link copied");}catch(e){prompt("Copy this link",url);}};

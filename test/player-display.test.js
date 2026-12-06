@@ -58,11 +58,13 @@ test("site exposes measured Opta counts rather than legacy aliases or invented z
 
 test("player match-log coverage preserves incomplete observations and official appearances", async () => {
   const { playerDisplayMetrics } = await helpers;
-  const raw = { m: 89, games: 2, matchLog: [{ mins: 89, yc: null }], matchLogCoverage: { status: "partial", observed: 1, expected: 2 } };
+  const raw = { m: 89, games: 2, matchLog: [{ mins: 89, source: "MLS", yc: null }], matchLogCoverage: { status: "partial", observed: 1, expected: 2 } };
   const player = playerDisplayMetrics(raw, true);
   assert.equal(player.games, 2);
   assert.deepEqual(player.matchLog, raw.matchLog);
   assert.deepEqual(player.matchLogCoverage, raw.matchLogCoverage);
+  const unsourced = playerDisplayMetrics({ ...raw, matchLog:[{mins:90,source:"ESPN"}] }, true);
+  assert.equal(unsourced.matchLog[0].mins,null,"an old or fallback box score cannot reintroduce guessed minutes");
 });
 
 test("match completeness uses visible rows and a verified appearance denominator", async () => {

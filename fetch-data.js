@@ -7,6 +7,9 @@
 const fs = require("fs");
 const path = require("path");
 const { currentScoring, retainMissingPlayers, uniqueRosterPlayers } = require("./src/data/current-scoring.js");
+const { espnFixtureIndex, collectMlsMatchLogs, mergedMatchLog } = require("./src/data/mls-match-log.js");
+const { clubSeasonStats } = require("./src/data/club-season.js");
+const { verifiedSeasonMinutes, reconcileMatchGoals } = require("./src/data/match-evidence.js");
 const { currentDiscipline, verifiedSeasonStints } = require("./src/data/current-discipline.js");
 const { matchEspnPlayers, matchLogCoverage, espnMissingPinnedProfiles, correctEspnAppearance } = require("./src/data/espn-match-identity.js");
 const { seasonDefense } = require("./src/data/espn-season-defense.js");
@@ -79,7 +82,7 @@ async function main() {
 
   console.log("  [ESPN] Boxscores...");
   const espn=Object.create(null), espnDirectory=new Map(); let gameIds=[];
-  let scoreboardFailures=0, scopeFailure=null, clubForm=null;
+  let scoreboardFailures=0, scopeFailure=null, clubForm=null, fixtures=new Map();
   // ESPN rejects YYYYMMDD-YYYYMMDD ranges for this league. Its year query
   // yields the season once; keep the same regular-season scope as ASA and MLS.
   const seasonLimit=1000;
@@ -91,6 +94,7 @@ async function main() {
     try { board = espnRegularScoreboard(payloads, SEASON, seasonLimit); }
     catch (e) { scopeFailure = e; throw scopeFailure; }
     gameIds=completedEspnRegularSeasonGames(board, espnSeason.year, seasonLimit * payloads.length, leagueClubIds, espnSeason.slug);
+    fixtures=espnFixtureIndex(board.events,new Set(gameIds.map(String)),norm);
     if (gameIds.length > SEASON.regularSeasonMatches * leagueClubIds.size / 2) {
       scopeFailure = new Error("ESPN schedule exceeds configured regular-season match count");
       throw scopeFailure;
@@ -125,7 +129,7 @@ async function main() {
       espnDirectory.set(JSON.stringify([id, team, name]), {
         espnId:id, team, name, fullName:athlete.fullName, dateOfBirth:athlete.dateOfBirth,
       });
-      if(!espn[id])espn[id]={mins:0,shots:0,sot:0,games:0,matchLog:[],seen:new Set()};
+      if(!espn[id])espn[id]={shots:0,sot:0,games:0,matchLog:[],seen:new Set()};
       const stats=espn[id];
       if(stats.seen.has(eventId))continue;
       const values=Object.fromEntries(e.stats.map(s=>[s.name,Number.isInteger(s.value)&&s.value>=0?s.value:null]));
@@ -134,14 +138,12 @@ async function main() {
         const raw=c.competitors?.find(q=>q.homeAway===side)?.score;
         return (typeof raw==="number"&&Number.isInteger(raw)&&raw>=0)||(typeof raw==="string"&&/^\d+$/.test(raw))?Number(raw):null;
       };
-      const mins=e.correctedFixtureAppearance?null:e.starter?90:e.subbedIn?30:90;
       stats.seen.add(eventId);
       stats.games++;
-      stats.mins+=mins??0;
       stats.shots+=eventValue("totalShots")??0;
       stats.sot+=eventValue("shotsOnTarget")??0;
-      const opp=d.rosters.find(x=>x!==tr)?.team?.abbreviation||"";
-      stats.matchLog.push({date:eventDate,opp,ha:tr.homeAway==="home"?"H":"A",mins,
+      const opp=norm(d.rosters.find(x=>x!==tr)?.team?.abbreviation);
+      stats.matchLog.push({eventId,date:eventDate,club:team,opp,ha:tr.homeAway==="home"?"H":"A",mins:null,
         g:eventValue("totalGoals"),a:eventValue("goalAssists"),sh:eventValue("totalShots"),sot:eventValue("shotsOnTarget"),
         fl:eventValue("foulsCommitted"),yc:eventValue("yellowCards"),rc:eventValue("redCards"),hs:score("home"),as:score("away")});
     }
@@ -277,15 +279,15 @@ async function main() {
   // [A.2 LAYER 1] Load MLS rosters as the authoritative roster source.
   // ESPN/ASA/Sofa become Layer 2 enrichment keyed off MLS-rostered players.
   // ───────────────────────────────────────────────────────────────────────
-  let mlsRoster = [];
+  let mlsRoster = [], optaClubs = new Map();
   try {
     const rostersPath = path.join(__dirname, "public", "data", "rosters-cache.json");
     if (!fs.existsSync(rostersPath)) {
       throw new Error("rosters-cache.json missing — run `node fetch-mls-rosters.js` first.");
     }
     const rc = JSON.parse(fs.readFileSync(rostersPath, "utf8"));
-    const currentClubs = new Map((rc.players || []).filter(p=>p.clubSportecId&&p.clubAbbr)
-      .map(p=>[p.clubSportecId,p.clubAbbr]));
+    output.clubSeasonStats = clubSeasonStats(mlsStatsCache, rc, SEASON.id, optaSeason.year);
+    optaClubs = new Map(Object.entries(rc.teams).map(([id, club])=>[id,club.abbr]));
     mlsRoster = uniqueRosterPlayers(rc.players || []).map(p => ({
       // Shape compatible with the old ESPN-sourced roster items:
       name:    p.displayName || ((p.firstName || "") + " " + (p.lastName || "")).trim() || "Unknown",
@@ -296,7 +298,7 @@ async function main() {
       wt:      p.weight || null,
       headshot: p.headshot || null,
       verifiedSeasonTeams: verifiedSeasonStints(mlsStatsCache, optaSeason.year, p.sportecId)
-        .map(stint=>currentClubs.get(stint.team_id)).filter(Boolean),
+        .map(stint=>optaClubs.get(stint.team_id)).filter(Boolean),
       // Full MLS record attached for enrichment fields:
       _mls:    p
     }));
@@ -312,18 +314,34 @@ async function main() {
 
   // Include last-known departed identities when checking that an ESPN athlete
   // never maps to two MLS players. Apply retention only for the current year.
-  let retained = [];
+  let retained = [], priorRows = [];
   try {
     const prevPath = path.join(__dirname, "public", "data", "mls-cache.json");
     if (fs.existsSync(prevPath)) {
       const prev = JSON.parse(fs.readFileSync(prevPath, "utf8"));
       if (Array.isArray(prev?.players) && prev.season === output.season) {
+        priorRows=prev.players;
         const currentKeys = mlsRoster.map(p => ({ n:p.name, sportecId:p._mls.sportecId }));
         retained = retainMissingPlayers(currentKeys, prev.players);
       }
     }
   } catch (e) { console.warn("  [RETAIN] skipped: " + e.message); }
   const retainedRoster=retained.map(p=>({name:p.n,team:p.t,_mls:{sportecId:p.sportecId}}));
+  const seasonIds = [...new Set([...mlsRoster.map(r=>r._mls.sportecId),...retained.map(r=>r.sportecId)].filter(Boolean))]
+    .filter(id=>verifiedSeasonStints(mlsStatsCache,optaSeason.year,id).some(row=>row.matches_played>0||row.normalized_player_minutes>0));
+  const previousLogs=new Map();
+  for(const p of priorRows){
+    const rows=Array.isArray(p.matchLog)?p.matchLog.filter(r=>r.source==="MLS"&&r.matchId&&fixtures.get(`${Date.parse(r.date)}|${r.club}`)?.eventId===r.eventId):[];
+    if(rows.length)previousLogs.set(p.sportecId,rows);
+  }
+  const toFetch=seasonIds.filter(id=>{
+    const {appearances}=currentDiscipline(mlsStatsCache,optaSeason.year,id);
+    const scoring=currentScoring(mlsStatsCache,optaSeason.year,id);
+    const log=previousLogs.get(id)||[];
+    return log.length!==appearances || (scoring.g!==null && log.reduce((s,r)=>s+(r.g??0),0)!==scoring.g);
+  });
+  const officialWork=collectMlsMatchLogs(createGet({attemptTimeoutMs:8000,maxAttempts:2,log:()=>{}}),
+    toFetch, SEASON, optaClubs, fixtures,{deadline:Date.now()+120000,progress:(done,total)=>console.log(`  [MLS logs] ${done}/${total}`)});
   const espnAppearances = [...espnDirectory.values()];
   const espnProfiles = await Promise.all(espnMissingPinnedProfiles(mlsRoster, roster, espnAppearances).map(async pin => {
     try {
@@ -335,8 +353,6 @@ async function main() {
   const espnMatches=matchEspnPlayers([...mlsRoster,...retainedRoster],[...roster,...espnAppearances,...espnProfiles.filter(Boolean)]);
   const espnWeights = indexRosterWeights(roster);
   const espnHeights = indexRosterHeights(roster);
-  const verifiedLog = stats => Array.isArray(stats?.matchLog)
-    ? stats.matchLog.slice().sort((x,y)=>String(x.date).localeCompare(String(y.date))) : [];
   console.log(`  [ESPN] Matched ${espnMatches.size}/${mlsRoster.length+retainedRoster.length} player rows to unique athlete IDs`);
   let espnDef = Object.create(null);
   try {
@@ -350,6 +366,15 @@ async function main() {
   if(defenseEligible.length>=50&&verifiedDefense/defenseEligible.length<.85)
     throw new Error(`Defensive source coverage dropped to ${verifiedDefense}/${defenseEligible.length}; preserve the last verified snapshot.`);
   output.sourceCoverage={...output.sourceCoverage,espnDefense:{verified:verifiedDefense,eligible:defenseEligible.length}};
+  const official=await officialWork;
+  const verifiedLog = (id,stats,appearances) => {
+    const records=mergedMatchLog(previousLogs.get(id),[]);
+    const newer=official.get(id)||[];
+    const byEvent=new Map([...records,...newer].map(row=>[row.eventId,row]));
+    const leagueRows=[...byEvent.values()];
+    return mergedMatchLog(leagueRows,leagueRows.length>0&&leagueRows.length===appearances?[]:stats?.matchLog);
+  };
+  console.log(`  [MLS logs] ${official.size}/${toFetch.length} responses; reused ${seasonIds.length-toFetch.length} verified complete logs.`);
   const asaMatches = matchAsaPlayers(mlsRoster, asaDirectory);
   console.log(`  [ASA] Matched ${asaMatches.size}/${mlsRoster.length} roster rows to unique ASA identities`);
   let merged=0, partial=0, skipped=0, unavailable=0;
@@ -373,19 +398,19 @@ async function main() {
     const ed = espnDef[espnId] || {};   // scope and athlete ID are verified
     const hasMLS = !!(ms.normalized_player_minutes);
     const { fl, yc, rc, appearances } = currentDiscipline(mlsStatsCache, optaSeason.year, sid);
-    const matchLog = verifiedLog(e);
+    const matchLog = verifiedLog(sid,e,appearances);
 
     const hasESPN = (e.games || 0) > 0;
     const hasASA = !!xg.mins;
-    const hasSofa = hasMLS;   // MLS now supplies the defensive/creative stats
-    const mins = xg.mins || ms.normalized_player_minutes || e.mins || 0;
+    const minutes = verifiedSeasonMinutes(xg.mins, ms.normalized_player_minutes);
+    const scoring = currentScoring(mlsStatsCache, optaSeason.year, sid, xg);
 
     // [A.2 LAYER 1] Every MLS-rostered player is included. Players with stats
     // are 'available' (graded, leaderboards-eligible). Players without stats
     // (SEI, recently signed, recovering, loaned out) get available:false and
     // empty stat fields, but remain in the cache as rosterable trade-machine
     // assets.
-    const available = (hasESPN || hasASA || hasSofa) && mins >= 1;
+    const available = minutes.m > 0;
 
     const sources = [hasESPN && "ESPN", hasASA && "ASA", hasMLS && "MLS"].filter(Boolean);
     if (!available) unavailable++;
@@ -395,7 +420,7 @@ async function main() {
     const _m = rp._mls || {};
     output.players.push({
       n: rp.name, t: rp.team, p: rp.pos, a: rp.age, ...publishedRosterHeight(rp.ht, espnId, espnHeights), rosterLeagueAge: rosterLeagueAge(_m.dateOfBirth,optaSeason.year), ...publishedRosterWeight(rp.wt, espnId, espnWeights),
-      m: Math.round(mins), gradeCoverageVersion:1,optaClubCount:new Set((mlsStatsCache.scoringStints[sid]||[]).map(r=>r.team_id)).size,
+      ...minutes, gradeCoverageVersion:1,optaClubCount:new Set((mlsStatsCache.scoringStints[sid]||[]).map(r=>r.team_id)).size,
       // [A.2 LAYER 1] MLS enrichment fields (authoritative source)
       available,                                     // bool: has stats AND mins ≥ 1
       isDP:           !!_m.isDP,
@@ -417,7 +442,8 @@ async function main() {
       // ESPN
       matchLog,
       matchLogCoverage: matchLogCoverage(matchLog.length, appearances),
-      ...currentScoring(mlsStatsCache, optaSeason.year, sid, xg),
+      matchGoalCoverage: reconcileMatchGoals(matchLog, scoring.g, appearances),
+      ...scoring,
       sh: e.shots ?? xg.shots ?? null,
       so: e.sot ?? xg.sot ?? null,
       fl, yc, rc,
@@ -541,21 +567,23 @@ async function main() {
   // A player who vanishes from the roster feed stays in the cache so the
   // season record (leaders, races, history) keeps their stats. Two straight
   // missing runs are required before departed:true (feed blips happen).
-  // The app excludes flagged players from team-strength math only.
+  // A missing roster never erases verified club contributions or a player profile.
   for (const [index, player] of retained.entries()) {
     const current = currentScoring(mlsStatsCache, optaSeason.year, player.sportecId);
     const { fl, yc, rc, appearances } = currentDiscipline(mlsStatsCache, optaSeason.year, player.sportecId);
     const id = espnMatches.get(retainedRoster[index]);
-    const matchLog = verifiedLog(espn[id]);
+    const matchLog = verifiedLog(player.sportecId,espn[id],appearances);
     const ids = { ...player.ids };
     if(id) ids.espn=id;
     else delete ids.espn;
     const ed=espnDef[id]||{};
     const opta=seasonOptaRow(mlsStatsCache,optaSeason.year,player.sportecId);
-    output.players.push({ ...player, gradeCoverageVersion:1,optaClubCount:new Set((mlsStatsCache.scoringStints[player.sportecId]||[]).map(r=>r.team_id)).size,
+    const minutes = verifiedSeasonMinutes(asaXG[player.ids?.asa]?.mins, opta?.normalized_player_minutes);
+    output.players.push({ ...player, ...minutes, available:minutes.m>0, gradeCoverageVersion:1,optaClubCount:new Set((mlsStatsCache.scoringStints[player.sportecId]||[]).map(r=>r.team_id)).size,
       tk:ed.tackles??null,tkw:ed.tacklesWon??null,blk:ed.blockedShots??null,intc:ed.interceptions??null,
       ...optaGradeFields(opta), ...optaSeasonDisplay(mlsStatsCache,optaSeason.year,player.sportecId), ...currentAdvancedCounts(mlsStatsCache, optaSeason.year, player.sportecId), ids, g: current.g ?? player.g, as: current.as ?? player.as,
       fl, yc, rc, matchLog, matchLogCoverage: matchLogCoverage(matchLog.length, appearances),
+      matchGoalCoverage: reconcileMatchGoals(matchLog, current.g ?? player.g, appearances),
       games: appearances ?? matchLog.length });
   }
   console.log(`  [RETAIN] carried ${retained.length} missing player(s), ${retained.filter(p=>p.departed).length} flagged departed`);

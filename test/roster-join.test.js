@@ -110,8 +110,9 @@ test("Opta and Sportec joins are untouched by a refused ASA name match", () => {
   assert.match(s, /if\(_m\.optaId\)o\.opta=String\(_m\.optaId\)/);
   assert.match(s, /if\(_m\.sportecId\)o\.sportec=String\(_m\.sportecId\)/);
   // availability still counts an MLS-only player as available
-  assert.match(s, /const available = \(hasESPN \|\| hasASA \|\| hasSofa\) && mins >= 1;/);
-  assert.match(s, /const hasSofa = hasMLS;/, "so a row with only Opta data survives an ASA refusal");
+  assert.match(s, /const minutes = verifiedSeasonMinutes\(xg.mins, ms.normalized_player_minutes\);/);
+  assert.match(s, /const available = minutes.m > 0;/);
+  assert.deepEqual(require("../src/data/match-evidence").verifiedSeasonMinutes(null,500),{m:500,minutesSource:"MLS"}, "Opta minutes survive an ASA refusal");
 });
 
 // ── 8 ───────────────────────────────────────────────────────────────────────

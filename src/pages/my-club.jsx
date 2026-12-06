@@ -52,11 +52,11 @@ export function MyClubDesk({abbr,teams,standings,matches,players,logos,isMobile,
   const res=verifiedForm?.results??recent.map(m=>{const gf=m.home===abbr?+(m.homeScore||0):+(m.awayScore||0),ga=m.home===abbr?+(m.awayScore||0):+(m.homeScore||0);return gf>ga?"W":gf===ga?"D":"L";});
   const playoffs=homePlayoffSlate(playoffGames,{club:abbr,now,limit:1});
   const hasPlayoffs=!!(playoffs.upcoming.length||playoffs.latest.length);
-  const squad=players.filter(p=>p.team===abbr&&!p.departed);
+  const squad=players.filter(p=>p.team===abbr&&!p.departed&&p.rosterConfirmed!==false);
   const best=squad.filter(p=>p.rated!==false&&p.overall!=null).sort((a,b)=>b.overall-a.overall).slice(0,5);
-  const withForm=squad.filter(p=>p.matchLog&&p.matchLog.length>=5).map(p=>{const f=computeForm(p.matchLog,p.position);return{p,d:f&&f.delta!=null?Math.round(f.delta*10)/10:null,last:f?Math.round(f.last5Avg):null};}).filter(x=>x.d!=null);
+  const withForm=squad.filter(p=>p.matchGoalCoverage?.status!=="conflict").map(p=>({p,log:p.matchLog?.filter(m=>m.club===abbr)??[]})).filter(x=>x.log.length>=5).map(({p,log})=>{const f=computeForm(log,p.position);return{p,d:f&&f.delta!=null?Math.round(f.delta*10)/10:null,last:f?Math.round(f.last5Avg):null};}).filter(x=>x.d!=null);
   const risers=[...withForm].filter(x=>x.d>0).sort((a,b)=>b.d-a.d).slice(0,3),fallers=[...withForm].filter(x=>x.d<0).sort((a,b)=>a.d-b.d).slice(0,3);
-  const gone=players.filter(p=>p.team===abbr&&p.departed).sort((a,b)=>(b.mins||0)-(a.mins||0)).slice(0,6);
+  const gone=(t.former??[]).slice(0,6);
   const opp=next?(next.home===abbr?next.away:next.home):null;const oppT=opp?(teams.find(x=>x.abbr===opp)||MLS_TEAMS.find(x=>x.abbr===opp)):null;
   const head=(txt)=><div style={{fontFamily:T.mono,fontSize:11.5,fontWeight:700,letterSpacing:"0.2em",textTransform:"uppercase",color:T.bg,background:T.ink,padding:"6px 10px 5px",marginBottom:10}}>{txt}</div>;
   const row=(k,left,right,onClick)=><div key={k} onClick={onClick} className={onClick?"rh":undefined} style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,padding:"6px 2px",borderBottom:`1px dotted ${T.borderLt}`,fontFamily:T.mono,fontSize:11.5,cursor:onClick?"pointer":"default"}}>{left}{right}</div>;
@@ -99,7 +99,7 @@ export function MyClubDesk({abbr,teams,standings,matches,players,logos,isMobile,
         {risers.map(x=>row("r"+x.p.id,<span style={{fontFamily:T.serif,fontWeight:600,fontSize:13,color:T.ink,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{"\u25b2"} {x.p.name}</span>,<span style={{color:T.green,fontWeight:700,flexShrink:0}}>+{x.d}</span>,()=>onPlayer(x.p)))}
         {fallers.map(x=>row("f"+x.p.id,<span style={{fontFamily:T.serif,fontWeight:600,fontSize:13,color:T.ink,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{"\u25bc"} {x.p.name}</span>,<span style={{color:T.red,fontWeight:700,flexShrink:0}}>{x.d}</span>,()=>onPlayer(x.p)))}
         {!risers.length&&!fallers.length&&<div style={{fontFamily:T.serif,fontStyle:"italic",fontSize:12,color:T.textMute}}>Form movement appears after five games.</div>}
-        {gone.length>0&&<div style={{marginTop:12}}><div style={{fontFamily:T.mono,fontSize:11,letterSpacing:1.2,color:T.textMute,marginBottom:4}}>OFF THE BOOKS</div><div style={{fontFamily:T.serif,fontSize:12,color:T.textDim,lineHeight:1.5}}>{gone.map(p=>p.name).join(" \u00b7 ")}</div></div>}
+        {gone.length>0&&<div style={{marginTop:12}}><div style={{fontFamily:T.mono,fontSize:11,letterSpacing:1.2,color:T.textMute,marginBottom:4}}>FORMER PLAYERS THIS SEASON</div><div style={{fontFamily:T.serif,fontSize:12,color:T.textDim,lineHeight:1.5}}>{gone.map(p=>p.name).join(" \u00b7 ")}</div></div>}
       </div>
     </div>
   </section>;

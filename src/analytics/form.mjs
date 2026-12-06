@@ -15,9 +15,10 @@ export function matchRating(m,pos){
   r+=(m.g||0)*(isDef?14:12);r+=(m.a||0)*(isDef?10:8);
   r+=(m.sot||0)*2;r+=(m.sh||0)*.5;
   r-=(m.fl||0)*1;r-=(m.yc||0)*3;r-=(m.rc||0)*10;
-  const mins=m.mins||0;r+=mins>=80?3:1;
+  const mins=m.mins;
+  if(Number.isFinite(mins)&&mins>=0)r+=mins>=80?3:mins>0?1:0;
   const conceded=m.ha==="H"?m.as:m.ha==="A"?m.hs:null;
-  if(isDef&&mins>=60&&Number.isFinite(conceded)){r+=conceded===0?8:conceded===1?2:conceded===2?-1:-3;if(isGK&&conceded===0)r+=2;}
+  if(isDef&&Number.isFinite(mins)&&mins>=60&&Number.isFinite(conceded)){r+=conceded===0?8:conceded===1?2:conceded===2?-1:-3;if(isGK&&conceded===0)r+=2;}
   return Math.max(42,Math.min(99,Math.round(r)));
 }
 
@@ -32,7 +33,7 @@ export function computeForm(matchLog,pos){
   const delta=last5Avg==null?null:(basis==="prev"?last5Avg-avg(prev5):last5Avg-seasonAvg);
   const l5=log.slice(-5);
   const res=l5.map(m=>{if(!Number.isFinite(m.hs)||!Number.isFinite(m.as)||(m.ha!=="H"&&m.ha!=="A"))return null;const gf=m.ha==="H"?m.hs:m.as,ga=m.ha==="H"?m.as:m.hs;return gf>ga?"W":gf===ga?"D":"L";});
-  return{ratings,last5Avg,seasonAvg,delta,basis,g:l5.reduce((s,m)=>s+(m.g||0),0),a:l5.reduce((s,m)=>s+(m.a||0),0),mins:l5.reduce((s,m)=>s+(m.mins||0),0),w:res.filter(x=>x==="W").length,d:res.filter(x=>x==="D").length,l:res.filter(x=>x==="L").length,res,count:log.length};
+  return{ratings,last5Avg,seasonAvg,delta,basis,g:l5.reduce((s,m)=>s+(m.g||0),0),a:l5.reduce((s,m)=>s+(m.a||0),0),mins:l5.every(m=>Number.isFinite(m.mins)&&m.mins>=0)?l5.reduce((s,m)=>s+m.mins,0):null,w:res.filter(x=>x==="W").length,d:res.filter(x=>x==="D").length,l:res.filter(x=>x==="L").length,res,count:log.length};
 }
 
 

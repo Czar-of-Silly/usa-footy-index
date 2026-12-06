@@ -98,6 +98,17 @@ try {
     .map(a => [String(a.created || "").slice(0, 10), a.kicker || "", a.headline, a.dek || ""]);
 } catch (e) {}
 
+const namesById=new Map(cache.players.filter(p=>p.sportecId).map(p=>[p.sportecId,p]));
+const {clubSeasonRecord}=require("./src/ui/club-season.mjs");
+const recordPlayers=new Map([...namesById].map(([id,p])=>[id,{name:p.n,team:p.t,departed:p.departed,rosterConfirmed:!p.missingRuns}]));
+const clubScoring={};
+for(const standing of cache.standings||[]){
+  if(cache.clubSeasonStats?.season!==season.id||!Array.isArray(cache.clubSeasonStats.clubs?.[standing.team]))continue;
+  const club=clubSeasonRecord(standing.team,season.id,cache.standings,cache.clubSeasonStats,recordPlayers);
+  clubScoring[standing.team]={goals:club.totalGoals,primaryAssists:club.totalAssists,topScorers:club.leaders.map(p=>[p.name,p.g]),
+    stints:[...club.byId.values()].map(r=>[namesById.get(r.id)?.n??r.name,r.g,r.a,r.games]).filter(r=>r[0])};
+}
+
 const ctx = {
   generated: new Date().toISOString(),
   dataAsOf: cache.generated || null,
@@ -113,6 +124,8 @@ const ctx = {
   topScorers: topBy("g"),
   topAssists: rated.filter(p=>primaryAssists.get(p.id)>0).sort((a,b)=>primaryAssists.get(b.id)-primaryAssists.get(a.id)).slice(0,5).map(row),
   topTacklers: topBy("tk"),
+  rosterNamesByClub: Object.fromEntries((cache.standings||[]).map(s=>[s.team,cache.players.filter(p=>p.t===s.team&&!p.departed&&!p.missingRuns).map(p=>p.n)])),
+  clubScoring,
   players: rated.map(row)
 };
 fs.writeFileSync(OUT, JSON.stringify(ctx));
