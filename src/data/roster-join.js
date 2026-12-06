@@ -139,13 +139,14 @@ const ASA_ALIASES = new Map(Object.entries({
   "MLS-OBJ-00077T": "2lqR7A8JQr", // Bernardo Rhein / Bernardo Rhein Goncalves
   "MLS-OBJ-000CTI": "jYQJg6lWMG", // Agustín / Augustin Anello
 }));
-// These existing joins agree on the unique full name and MLS club; both services
-// disagree on how the DOB is recorded. Pin both observed dates and both IDs,
-// rather than accepting mismatched dates generally.
+// These verified joins have provider DOB discrepancies. Pin the observed names,
+// dates, and IDs rather than accepting different dates in the generic matcher.
 const ASA_DATE_DISCREPANCIES = new Map(Object.entries({
   "MLS-OBJ-000CL4": ["0x5gJBgZM7", "Donavan Phillip", "2005-01-04", "2005-04-01"],
   "MLS-OBJ-000B7U": ["0x5gLogrq7", "Gonzalo Tapia", "2002-02-18", "2002-02-16"],
   "MLS-OBJ-0007SY": ["wvq9eLBwqW", "Alhassan Yusuf", "2000-07-20", "2000-07-18"],
+  // ASA uses the full surname for the same Colombian SKC center back.
+  "MLS-OBJ-0007NJ": ["gOMnY6XOQw", "Moisés Mosquera", "2001-04-24", "2001-05-24", "Moises Castillo Mosquera"],
 }));
 const asaBirthDate = value => typeof value === "string" && /^\d{4}-\d{2}-\d{2}(?:$|T)/.test(value) ? value.slice(0, 10) : null;
 const asaName = value => String(value || "").normalize("NFKD").replace(/\p{M}/gu, "")
@@ -175,9 +176,9 @@ function matchAsaPlayers(roster, directory) {
     const discrepancy = ASA_DATE_DISCREPANCIES.get(m.sportecId);
     let id;
     if (discrepancy) {
-      const [asaId, name, mlsBirth, asaBirth] = discrepancy;
+      const [asaId, name, mlsBirth, asaBirth, asaDisplayName = name] = discrepancy;
       const p = byId.get(asaId);
-      if (names[name] !== 1 || byName.get(name)?.length !== 1 || p?.player_name !== name ||
+      if (names[name] !== 1 || byName.get(asaDisplayName)?.length !== 1 || p?.player_name !== asaDisplayName ||
           r.name !== name || birth !== mlsBirth || asaBirthDate(p.birth_date) !== asaBirth) return;
       id = asaId;
     } else if (alias) {
