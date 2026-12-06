@@ -104,7 +104,7 @@ test("Opta and Sportec joins are untouched by a refused ASA name match", () => {
   const s = fetchData();
   // the MLS Opta join is by sportecId and never passes through find()
   assert.match(s, /const sid = rp\._mls && rp\._mls\.sportecId \? rp\._mls\.sportecId : null;/);
-  assert.match(s, /const ms = \(sid && mlsStats\[sid\]\) \|\| \{\};/, "keyed by id, not name");
+  assert.match(s, /const ms = seasonOptaRow\(mlsStatsCache, optaSeason.year, sid\) \|\| \{\};/, "keyed by id, not name");
   assert.doesNotMatch(s, /mlsStats\[rp\.name\]/, "never keyed by display name");
   // and the ids block still carries them
   assert.match(s, /if\(_m\.optaId\)o\.opta=String\(_m\.optaId\)/);

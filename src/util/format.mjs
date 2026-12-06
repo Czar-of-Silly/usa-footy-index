@@ -15,6 +15,7 @@ export function pickWeekAgo(hist,generated){if(!Array.isArray(hist)||!hist.lengt
 export function fv(e){if(!e)return"—";if(e>=1e6)return`$${(e/1e6).toFixed(1)}M`;if(e>=1e3)return`$${(e/1e3).toFixed(0)}K`;return`$${e}`;}
 
 export const sv = v => v==null?"—":v;
+export const signedValue = v => v==null || !Number.isFinite(+v)?"—":(+v>=0?"+":"")+v;
 
 // Heatmap cell background: value normalized 0-1, returns rgba background
 export const hm=(val,max,inv)=>"transparent";

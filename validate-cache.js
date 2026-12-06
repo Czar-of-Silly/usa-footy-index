@@ -41,6 +41,24 @@ ps.forEach((p, i) => {
     problems.push("player " + p.n + " match log is outside the enabled season");
   if (p.m != null && (p.m < 0 || p.m > expectedSeason.regularSeasonMatches * 90 * 1.2)) problems.push("player " + p.n + " impossible minutes " + p.m);
 });
+if(c.ratingMethod==="verified-coverage-v1") {
+  const seenProviderIds=new Map();
+  for(const p of ps) {
+    if(!p || typeof p!=="object")continue;
+    if(p.gradeCoverageVersion!==1)problems.push("Unversioned rating data: "+p.n);
+    for(const provider of ["espn","asa","sportec","opta"]){
+      const id=p.ids?.[provider];
+      if(id==null||id==="")continue;
+      const key=provider+":"+id;
+      if(seenProviderIds.has(key))problems.push("Duplicate verified provider identity: "+p.n+" / "+seenProviderIds.get(key)+" ("+key+")");
+      else seenProviderIds.set(key,p.n);
+    }
+    if(p.salary>0||p.guaranteedComp>0||p.baseSalary>0) {
+      if(p.salarySource!=="MLSPA"||!isDate(p.salaryAsOf)||p.salaryAsOf!==c.salaryGuide?.asOf)
+        problems.push("Compensation without a matching dated guide record: "+p.n);
+    }
+  }
+}
 if (missingReq) problems.push(missingReq + " players missing n/t/p");
 if (literalNull > 5) problems.push("(" + (literalNull - 5) + " more literal null/undefined strings)");
 

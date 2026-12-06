@@ -2,7 +2,7 @@
 import { computeForm } from "../analytics/form.mjs";
 import { slugify } from "../routing/routes.mjs";
 import { T, gc } from "../theme.mjs";
-import { dv, fmtETTime } from "../util/format.mjs";
+import { dv, fmtETTime, signedValue } from "../util/format.mjs";
 
 // ─── SHARE CARDS (Phase 4b) ───────────────────────────────────────────
 // 1200×630 landscape cards for link previews and social. Same tokens as the page.
@@ -79,7 +79,7 @@ export async function cardPlayer(p){
     subs.forEach((s,i)=>{const yy=sy+i*34;x.fillStyle=T.textDim;x.font="700 10px "+F_MONO;cardSpaced(x,s[0],sx,yy+16,1.2);x.fillStyle=T.borderLt;x.fillRect(sx+112,yy+7,220,10);x.fillStyle=gc(s[1]);x.fillRect(sx+112,yy+7,220*Math.max(0,Math.min(1,(s[1]-42)/57)),10);x.fillStyle=T.ink;x.font="700 16px "+F_DISPLAY;x.fillText(String(Math.round(s[1])),sx+342,yy+18);});
     // season line
     const ly=hy+hs+38;x.fillStyle=T.ink;x.fillRect(48,ly-22,CARD_W-96,1);
-    const stats=[["G",p.goals],["Primary A",p.assists],["xG/90",p.xg90],["xA/90",p.xa90],["G+",(+p.totalGA>=0?"+":"")+p.totalGA]];
+    const stats=[["G",p.goals],["Primary A",p.assists],["xG/90",p.xg90],["xA/90",p.xa90],["G+",signedValue(p.totalGA)]];
     let cx=48;stats.forEach(([l,v])=>{x.fillStyle=T.ink;x.font="900 30px "+F_DISPLAY;x.fillText(String(dv(v)),cx,ly+18);const w=x.measureText(String(dv(v))).width;x.fillStyle=T.textMute;x.font="700 10px "+F_MONO;cardSpaced(x,l,cx+w+8,ly+18,1.2);cx+=w+8+x.measureText(l).width*1.3+44;});
     // form
     if(p.matchLog&&p.matchLog.length>=2){const f=computeForm(p.matchLog,p.position);const rs=f.ratings.slice(-8);const fx=760,fy=ly-8,bw=34,bh=56;x.fillStyle=T.textMute;x.font="700 10px "+F_MONO;cardSpaced(x,"MATCH FORM \u00b7 LAST "+rs.length,fx,fy-20,1.4);x.fillStyle=T.textDim;x.font="400 10px "+F_MONO;x.textAlign="right";x.fillText("last 5 avg "+Math.round(f.last5Avg)+" \u00b7 season "+Math.round(f.seasonAvg),CARD_W-48,fy-20);x.textAlign="left";rs.forEach((v,i)=>{const h=Math.max(6,((v-42)/57)*bh);const bx=fx+i*(bw+8);x.fillStyle=gc(v);x.fillRect(bx,fy+bh-h,bw,h);x.fillStyle=T.ink;x.font="700 11px "+F_MONO;x.textAlign="center";x.fillText(v,bx+bw/2,fy+bh-h-5);x.fillStyle=T.textMute;x.font="400 9px "+F_MONO;x.fillText((p.matchLog.slice(-8)[i].opp||""),bx+bw/2,fy+bh+13);});x.textAlign="left";}

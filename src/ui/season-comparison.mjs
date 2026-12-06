@@ -21,10 +21,11 @@ export function goalsPer90(goals, minutes) {
 export function recordedExpectedGoals(row) {
   const sources = new Set(typeof row?._src === "string" ? row._src.split("+") : []);
   const decimal = value => typeof value === "number" && Number.isFinite(value) && value >= 0 ? value : null;
+  const verified = row?.gradeCoverageVersion === 1;
   return {
-    recordedXGoals: sources.has("ASA") ? decimal(row.xg) : null,
-    recordedXAssists: sources.has("ASA") ? decimal(row.xa) : null,
-    recordedOfficialXg: sources.has("MLS") ? decimal(row.oxg) : null,
+    recordedXGoals: (verified || sources.has("ASA")) ? decimal(row.xg) : null,
+    recordedXAssists: (verified || sources.has("ASA")) ? decimal(row.xa) : null,
+    recordedOfficialXg: (verified || sources.has("MLS")) ? decimal(row.oxg) : null,
   };
 }
 
