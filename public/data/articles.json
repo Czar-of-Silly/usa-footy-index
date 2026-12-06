@@ -1,5 +1,37 @@
 [
  {
+  "kicker": "Match Reports · Dec. 3",
+  "headline": "San Jose, St. Louis, New England all win at home",
+  "dek": "Three home sides collected three points apiece on a clean sweep of Wednesday's MLS card.",
+  "body": "New England edged Philadelphia 2-1 at Gillette Stadium. St. Louis CITY SC held LAFC to a 1-0 result at CITYPARK, keeping the visitors off the scoresheet entirely. San Jose was the most emphatic, dismantling Houston Dynamo FC 3-1 at PayPal Park. The Earthquakes' margin was the widest of the night and the only result that crossed two goals of separation. All three road sides now have losses to account for from the midweek round.",
+  "created": "2026-12-06T00:59:16.402Z",
+  "status": "pending"
+ },
+ {
+  "kicker": "Roster Moves · Departures",
+  "headline": "Galaxy shed two, Servania exits D.C. as free agent",
+  "dek": "Three players leave the MLS roster record, with the Galaxy losing a goalkeeper and a midfielder in the same cycle.",
+  "body": "Brandon Servania departs D.C. United after logging 2,206 minutes in 2026. The midfielder is now a free agent, his contract having expired. LA Galaxy's options on goalkeeper Novak Micovic and midfielder Pablo Ruiz were both declined. Micovic managed 558 minutes behind starter JT Marcinkowski this season. Ruiz, acquired from Real Salt Lake in September, finished the year with 936 minutes in Galaxy colors. No confirmed destinations have been announced for any of the three players.",
+  "created": "2026-12-06T00:59:16.402Z",
+  "status": "approved"
+ },
+ {
+  "kicker": "Stat Race · Golden Boot",
+  "headline": "Messi leads Musa and Surridge by four goals",
+  "dek": "Inter Miami's No. 10 holds a commanding margin at the top of the scoring charts heading into the final stretch.",
+  "body": "Leo Messi sits on 26 goals for Inter Miami CF, four clear of FC Dallas striker Petar Musa at 22. Nashville SC's Sam Surridge is a further goal back at 21, keeping the race three-player tight behind Messi. In assists, Evander of FC Cincinnati, Cristian Espinoza of Nashville SC, and Albert Rusnák of Seattle Sounders FC are level at 13 apiece, setting up a three-way tie that could break any direction before the season closes.",
+  "created": "2026-12-06T00:59:16.402Z",
+  "status": "approved"
+ },
+ {
+  "kicker": "Standings · Conference Leaders",
+  "headline": "Nashville's defense defines the East; Vancouver leads West",
+  "dek": "The Eastern table-topper has conceded just 25 goals all season, a figure no club in either conference can match.",
+  "body": "Nashville SC lead the East on 77 points with a 23W-8D-3L record and 71 goals scored against only 25 allowed, the stingiest defense in MLS. Vancouver Whitecaps sit atop the West on 64 points, going 19W-7D-8L with 74 goals for and 34 against. Inter Miami CF own the league's best attack at 80 goals, while Nashville double as the best defensive side. The 13-point gap between the two conference leaders reflects how wide the balance of power remains across the divisions.",
+  "created": "2026-12-06T00:59:16.402Z",
+  "status": "approved"
+ },
+ {
   "kicker": "Match Day · Dec. 3",
   "headline": "Revolution, Earthquakes, St. Louis Win at Home",
   "dek": "New England, San Jose, and St. Louis CITY SC each secured three points on Wednesday, with the Earthquakes putting up the biggest number.",
@@ -61,38 +93,6 @@
   "dek": "Nashville SC's defensive record is the best argument for a Supporters' Shield run; Inter Miami CF leads all clubs in goals scored.",
   "body": "Nashville SC lead the Eastern Conference on 77 points, a 23W-8D-3L record built on 71 goals scored and just 25 conceded, the stingiest defense in MLS. Vancouver Whitecaps top the West on 64 points at 19W-7D-8L, with 74 goals for and 34 against. Inter Miami CF hold the league's best attack on 80 goals, 9 more than any other club in either conference.",
   "created": "2026-12-05T23:20:55.429Z",
-  "status": "approved"
- },
- {
-  "kicker": "Matchday · Recap",
-  "headline": "Miami rolls Atlanta; Toronto stuns Red Bulls on road",
-  "dek": "Inter Miami and Toronto FC were the weekend's sharpest road sides across 15 matches played Oct. 17-18.",
-  "body": "Inter Miami CF won 3-1 in Atlanta, continuing to press their Eastern standings position. Toronto FC collected three points at Red Bull New York, winning 2-0. Orlando City hammered D.C. United 4-1 at home, the weekend's widest margin. Minnesota United edged St. Louis CITY SC 3-2, and Real Salt Lake downed Sporting Kansas City 3-1 on the road. Vancouver Whitecaps won 2-1 at Austin FC. Columbus Crew took 2-0 from FC Cincinnati. Six of the 15 fixtures ended level, including Portland-Colorado finishing 0-0.",
-  "created": "2026-10-21T15:51:51.684Z",
-  "status": "pending"
- },
- {
-  "kicker": "Conference · Table",
-  "headline": "Nashville SC leads East by 12 pts; Whitecaps pace West",
-  "dek": "Nashville's defensive numbers sit apart from the rest of the league as the regular season enters its final stretch.",
-  "body": "Nashville SC hold the Eastern Conference with 67 points on a 20W-7D-3L record, 12 points clear of the next marker in the standings. Their 23 goals allowed is also the best defensive record in MLS. Inter Miami CF carry the league's highest attack output at 73 goals scored. In the West, Vancouver Whitecaps lead on 55 points at 16W-7D-7L, with 63 goals scored and 31 conceded.",
-  "created": "2026-10-21T15:51:51.684Z",
-  "status": "approved"
- },
- {
-  "kicker": "Golden Boot · Race",
-  "headline": "Musa holds Golden Boot lead at 20; Iloski closes",
-  "dek": "One goal separates the top two in the scoring race with the end of the regular season in sight.",
-  "body": "Petar Musa of FC Dallas leads the league with 20 goals. Philadelphia Union's Milan Iloski sits one back at 19. St. Louis CITY SC's Rafael Navarro is third on 18. In assists, San Diego FC's Anders Dreyer leads outright on 12. Cristian Espinoza of Nashville SC and Albert Rusnák of Seattle Sounders FC are tied at 11. In defensive work rate, Vancouver's Andrés Cubas sits in a category of his own at 109 tackles, 32 clear of second-place Yannick Bright of Inter Miami CF on 77.",
-  "created": "2026-10-21T15:51:51.684Z",
-  "status": "approved"
- },
- {
-  "kicker": "xG · Efficiency",
-  "headline": "Guilherme beats his xG by 8.9 goals; Zinckernagel misfires",
-  "dek": "Houston's striker is the league's most prolific finisher relative to chance quality; Chicago's forward is its biggest underachiever.",
-  "body": "Houston Dynamo FC's Guilherme has scored 16 goals against an xG of 7.1, a positive difference of 8.9, the largest over-performance in MLS this season. New York City FC's Nicolás Fernández is second with 15 goals against an xG of 9.7, a gap of plus-5.3. At the other end, Chicago Fire FC's Philip Zinckernagel has 6 goals from an xG of 11.0, a shortfall of minus-5.0. Red Bull New York's Julian Hall is also in deficit: 11 goals, xG of 15.9, minus-4.9.",
-  "created": "2026-10-21T15:51:51.684Z",
   "status": "approved"
  }
 ]
