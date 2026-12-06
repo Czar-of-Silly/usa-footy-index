@@ -1,6 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
-const { matchEspnPlayers, matchLogCoverage, espnMissingPinnedProfiles } = require("../src/data/espn-match-identity");
+const { matchEspnPlayers, matchLogCoverage, espnMissingPinnedProfiles, correctEspnAppearance } = require("../src/data/espn-match-identity");
 const mls = (name, sportecId, team, dateOfBirth) => ({ name, team, _mls: { sportecId, dateOfBirth } });
 const espn = (name, espnId, team, dateOfBirth) => ({ name, espnId, team, dateOfBirth });
 
@@ -86,4 +86,34 @@ test("Moisés Mosquera's conflicting ESPN DOB does not erase the verified SKC pl
   const source = { ...espn("Moisés Mosquera","307520","SKC","2001-05-24"), jersey:"3" };
   assert.equal(matchEspnPlayers([player], [source]).get(player), "307520");
   assert.equal(matchEspnPlayers([player], [{...source,jersey:"34"}]).size, 0);
+});
+
+
+test("Portland warmup swap restores Gillingham's appearance without borrowing either ESPN player's stats", () => {
+  const row = (id, appeared, saves) => ({
+    athlete: { id, displayName: id === "65434" ? "Jonathan Bond" : "Blake Gillingham" },
+    starter: Boolean(appeared), stats: [{ name:"appearances", value:appeared }, { name:"saves", value:saves }],
+  });
+  const bond = row("65434", 1, 4), gillingham = row("331136", 0, 0), teammate = row("1234", 1, 0);
+  const home = { team:{ abbreviation:"POR" }, homeAway:"home", roster:[] };
+  const away = { team:{ abbreviation:"HOU" }, homeAway:"away", roster:[bond,gillingham,teammate] };
+  const fixture = {
+    header:{id:"761933",competitions:[{id:"761933",date:"2026-11-02T02:45Z",competitors:[
+      {team:{id:"9723"},homeAway:"home",score:"3"},{team:{id:"6077"},homeAway:"away",score:"1"},
+    ]}]},
+    rosters:[home,away],
+  };
+  const fixed = correctEspnAppearance("761933",fixture);
+  assert.strictEqual(fixed.header,fixture.header);
+  assert.strictEqual(fixed.rosters[0],home);
+  assert.strictEqual(fixed.rosters[1].roster[1],teammate);
+  assert.deepEqual(fixed.rosters[1].roster[0],{
+    athlete:gillingham.athlete,starter:true,correctedFixtureAppearance:true,stats:[{name:"appearances",value:1}],
+  });
+  assert.deepEqual(fixture.rosters[1].roster,[bond,gillingham,teammate]);
+  assert.strictEqual(correctEspnAppearance("761934",fixture),fixture);
+  const otherClub = {...fixture,rosters:[home,{...away,team:{abbreviation:"DAL"}}]};
+  assert.strictEqual(correctEspnAppearance("761933",otherClub),otherClub);
+  const espnAlreadyFixed = {...fixture,rosters:[home,{...away,roster:[row("65434",0,0),row("331136",1,3)]}]};
+  assert.strictEqual(correctEspnAppearance("761933",espnAlreadyFixed),espnAlreadyFixed);
 });
