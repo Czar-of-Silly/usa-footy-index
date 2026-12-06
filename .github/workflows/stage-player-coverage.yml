@@ -1,0 +1,31 @@
+name: Stage checked player coverage
+on:
+  push:
+    branches: [player-data-coverage]
+    paths: [player-coverage-release.patch.gz]
+permissions:
+  contents: write
+jobs:
+  stage:
+    if: github.ref_name == 'player-data-coverage'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply and verify the exact reviewed source tree
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF_NAME" = player-data-coverage
+          printf '%s  %s\n' 1187127584055cd52ce5ec842be2e8668b4fbdbca0252eee80af8a7c7112fcca player-coverage-release.patch.gz | sha256sum -c -
+          gzip -dc player-coverage-release.patch.gz > "$RUNNER_TEMP/player-coverage.patch"
+          git apply --check --index "$RUNNER_TEMP/player-coverage.patch"
+          git apply --index "$RUNNER_TEMP/player-coverage.patch"
+          git rm player-coverage-release.patch.gz
+          git rm --cached .github/workflows/stage-player-coverage.yml
+          test "$(git write-tree)" = 4eaabf09f9ceb51282515485eafc4549e26f342f
+          git add .github/workflows/stage-player-coverage.yml
+          git diff --cached --check
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Expose player coverage and short-season context'
+          git push origin HEAD:refs/heads/player-data-coverage
