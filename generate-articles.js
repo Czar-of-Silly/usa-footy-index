@@ -11,7 +11,8 @@
  *   1. Match recaps      — completed matches from the last 6 days
  *   2. Roster moves      — players whose team changed since the last run
  *                          (snapshot diff via public/data/articles-state.json)
- *   3. Stat races        — Golden Boot, assists, tackles, xG over/under-performers
+ *   3. Stat races        — assists, tackles, xG over/under-performers
+ *   The Golden Boot brief is computed directly from the scoring table, not drafted by Claude.
  *   4. Table stories     — conference leaders, best attack/defense, form
  *
  * Guardrails:
@@ -24,11 +25,13 @@
  * Usage:
  *   ANTHROPIC_API_KEY=sk-...  node generate-articles.js
  *   TEST_MODE=1               node generate-articles.js   (no API call; canned output)
+ *   node generate-articles.js --golden-boot-only           (refresh only the scored brief)
  *
  * Exits 0 when the key is missing so the data workflow never fails on it.
  */
 
 const fs = require("fs");
+const { goldenBootBrief, isGoalRace } = require("./src/editorial/golden-boot.js");
 
 const CACHE = "public/data/mls-cache.json";
 const OUT = "public/data/articles.json";
@@ -58,9 +61,25 @@ const API_KEY = process.env.ANTHROPIC_API_KEY;
 const TEST_MODE = process.env.TEST_MODE === "1";
 
 if (!fs.existsSync(CACHE)) { console.log("❌ " + CACHE + " not found. Run from repo root after a fetch."); writeStatus("no-cache"); process.exit(1); }
-if (!API_KEY && !TEST_MODE) { console.log("ℹ️  ANTHROPIC_API_KEY not set — skipping article generation."); writeStatus("no-key"); process.exit(0); }
-
 const cache = JSON.parse(fs.readFileSync(CACHE, "utf8"));
+
+// Keep exactly one current, verified scoring brief even if editorial generation is skipped.
+function readArticles() {
+  try {
+    const articles = JSON.parse(fs.readFileSync(OUT, "utf8"));
+    return Array.isArray(articles) ? articles : [];
+  } catch { return []; }
+}
+const previousArticles = readArticles();
+const previousGoalRace = previousArticles.find(a => a?.key === "golden-boot");
+const goalRace = goldenBootBrief(cache, previousGoalRace, new Date().toISOString());
+const otherArticles = previousArticles.filter(a => !isGoalRace(a));
+const current = [...(goalRace ? [goalRace] : []), ...otherArticles].slice(0, MAX_ARTICLES_KEPT);
+if (JSON.stringify(current) !== JSON.stringify(previousArticles)) {
+  fs.writeFileSync(OUT, JSON.stringify(current, null, 1));
+}
+if (process.argv.includes("--golden-boot-only")) process.exit(0);
+if (!API_KEY && !TEST_MODE) { console.log("ℹ️  ANTHROPIC_API_KEY not set — skipping editorial drafts."); writeStatus("no-key"); process.exit(0); }
 const players = cache.players || [];
 const standings = cache.standings || [];
 const matches = cache.matches || [];
@@ -126,7 +145,6 @@ const top = (key, n = 3, min = 1) => withMins
   .filter(p => (p[key] || 0) >= min)
   .sort((a, b) => (b[key] || 0) - (a[key] || 0)).slice(0, n)
   .map(p => ({ player: p.n, team: tn(p.t), value: p[key] }));
-facts.races.goals = top("g", 3);
 facts.races.assists = top("as", 3);
 facts.races.tackles = top("tk", 3);
 const xgOver = withMins.filter(p => (p.g || 0) >= 4 && (p.xg || 0) > 0)
@@ -169,6 +187,7 @@ STRICT RULES:
 - Use ONLY the facts below. Do not invent scorers, injuries, quotes, transfers, streaks, or any detail not present.
 - Never use em dashes or the words "delve", "testament", "landscape", "showcase", "underscore".
 - No emoji. No exclamation marks.
+- Do not cover the Golden Boot, scoring race, scoring charts, or who leads in total goals. The site generates that brief separately.
 - If the facts include matches, lead with a recap. If they include roster moves, departures, or arrivals, one brief covers the movement news. Otherwise write stat-race and table briefs.
 - Departures mean a player is no longer in the MLS record. The packet does not know where he went: use web search to confirm the destination. If confirmed, name it. If not confirmed, report only the departure and season line and say nothing at all about the destination: the phrase "destination unknown" and every variant of it is banned.
 
@@ -182,7 +201,7 @@ Return ONLY a JSON array (no markdown fences, no preamble) of 2 to 4 briefs:
 let lastStopReason = null;
 async function callClaude() {
   if (TEST_MODE) {
-    return JSON.stringify([{ kicker: "Golden Boot · Race", headline: "Test Headline About " + (facts.races.goals[0]?.player || "Nobody"), dek: "A test standfirst.", body: `${facts.races.goals[0]?.player || "Nobody"} leads the league with ${facts.races.goals[0]?.value || 0} goals. ` + "Plain test prose follows here to satisfy the length bounds of the validator, with additional words describing the race in strictly factual terms drawn from the packet above, and nothing invented anywhere in this body." }]);
+    return JSON.stringify([{ kicker: "Edition · Test", headline: "Test Editorial Brief", dek: "A test standfirst.", body: "Plain test prose follows here to satisfy the length bounds of the validator, with additional words describing the edition in strictly factual terms drawn from the packet above, and nothing invented anywhere in this body." }]);
   }
   const res = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
@@ -246,18 +265,17 @@ function validate(a) {
   const now = new Date().toISOString();
   const fresh = [];
   for (const a of arr.slice(0, 4)) {
+    if (isGoalRace(a)) continue;
     const { article, problems } = validate(a || {});
     const status = problems.length ? "pending" : "approved";
     fresh.push({ ...article, created: now, status });
     console.log((status === "approved" ? "✅ " : "⏸  pending: ") + article.headline + (problems.length ? "   [" + problems.join("; ") + "]" : ""));
   }
 
-  // merge with existing: keep prior approved, dedupe by headline, cap total
-  let existing = [];
-  if (fs.existsSync(OUT)) { try { existing = JSON.parse(fs.readFileSync(OUT, "utf8")); } catch {} }
+  // Merge with prior drafts, reserving the first slot for the computed scoring brief.
   const seen = new Set(fresh.map(a => a.headline.toLowerCase()));
-  const kept = (Array.isArray(existing) ? existing : []).filter(a => a && a.headline && !seen.has(a.headline.toLowerCase()));
-  const all = [...fresh, ...kept].slice(0, MAX_ARTICLES_KEPT);
+  const kept = otherArticles.filter(a => a && a.headline && !seen.has(a.headline.toLowerCase()));
+  const all = [...(goalRace ? [goalRace] : []), ...fresh, ...kept].slice(0, MAX_ARTICLES_KEPT);
 
   fs.writeFileSync(OUT, JSON.stringify(all, null, 1));
   const ap = all.filter(a => a.status === "approved").length;
