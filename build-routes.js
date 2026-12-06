@@ -47,15 +47,15 @@ async function main() {
     fs.writeFileSync("public/data/archive-routes-" + season + ".json", JSON.stringify({ season, players }) + "\n");
     console.log("✅ " + season + " archive routes: " + Object.keys(players).length + " players");
   }
-  if (!archivesOnly) buildCurrentRoutes({ slugify, playerSlugIndex, validatedRows, preparePlayerForGrading: prep.preparePlayerForGrading });
+  if (!archivesOnly) buildCurrentRoutes({ slugify, playerSlugIndex, validatedRows, prep });
 }
 
-function buildCurrentRoutes({ slugify, playerSlugIndex, validatedRows, preparePlayerForGrading }) {
+function buildCurrentRoutes({ slugify, playerSlugIndex, validatedRows, prep }) {
 const engine = loadEngine();
 const MLS_TEAMS = (() => { try { return require("module").createRequire(__filename)("./src/data/teams.mjs").MLS_TEAMS; } catch (e) { const t = require("fs").readFileSync("src/data/teams.mjs", "utf8"); const m = t.match(/const MLS_TEAMS = \[([\s\S]*?)\];/); return m ? eval("[" + m[1] + "]") : []; } })();
 const cache = JSON.parse(fs.readFileSync(CACHE, "utf8"));
 
-const ps = validatedRows(cache.players).map(preparePlayerForGrading);
+const ps = validatedRows(cache.players).map(prep.preparePlayerForGrading);
 const rated = ps.filter(p => (p.raw.m || 0) > 0);
 const grades = engine.computeGrades(rated);
 const teamName = {}; for (const t of MLS_TEAMS) teamName[t.abbr] = t.name; for (const s of cache.standings || []) if (!teamName[s.team]) teamName[s.team] = s.name;
