@@ -1,0 +1,27 @@
+name: Import reviewed site fixes
+on:
+  push:
+    branches: [fix-second-site-audit]
+    paths: [second-site-audit.patch.gz]
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set -euo pipefail
+          echo '66fa5c36a45dc74d72efbc7c04820ff19811919b89be4b9613f120eaf14a5d48  second-site-audit.patch.gz' | sha256sum -c -
+          gzip -dc second-site-audit.patch.gz > "$RUNNER_TEMP/reviewed.patch"
+          git apply --check --index "$RUNNER_TEMP/reviewed.patch"
+          git apply --index "$RUNNER_TEMP/reviewed.patch"
+          git rm -- second-site-audit.patch.gz
+          git rm --cached -- .github/workflows/import-second-site-audit.yml
+          test "$(git write-tree)" = '9f082abff84bd3945ab3bc0485b2f6eade25973b'
+          git add -- .github/workflows/import-second-site-audit.yml
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Apply reviewed homepage, recap, assists and routing fixes'
+          git push origin HEAD:refs/heads/fix-second-site-audit
