@@ -32,6 +32,15 @@ const SECTIONS = {
   "/methodology": ["Methodology & Data Status \u2014 How the Index Works", "How USA Footy Index grades MLS players: per-90 rates, shrinkage, percentile ranks, position weights, the 42\u201399 scale, team grade vs table vs power rank, sources, update schedule and limitations."],
   "/data-status": "/methodology", "/about-the-index": "/methodology",
 };
+// Route rows are keyed by the canonical slug. Accept the same club shortcuts
+// as the app; never guess a player's identity from a partial or similar name.
+function clubSlug(teams, value) {
+  if (!teams || !value) return null;
+  const slug = value.toLowerCase();
+  if (Object.hasOwn(teams, slug)) return slug;
+  return Object.keys(teams).find(key => teams[key].abbr?.toLowerCase() === slug) ?? null;
+}
+
 const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 // Archive pages use only names, never current-season facts.
@@ -53,7 +62,7 @@ function seasonForSearch(search, opts) {
 // Pure: given the current route data and optional archive player index, return metadata + status.
 export function metaFor(path, routes, search = "", archive = null, opts) {
   path = (path || "/").replace(/\/+$/, "") || "/";
-  let meta = null, status = 200;
+  let meta = null, status = 200, redirect;
   let sec = SECTIONS[path], canonPath = path;
   if (typeof sec === "string") { canonPath = sec; sec = SECTIONS[sec]; }
   const seg = path.split("/").filter(Boolean);
@@ -67,6 +76,7 @@ export function metaFor(path, routes, search = "", archive = null, opts) {
     let slug;
     try { slug = decodeURIComponent(seg[1]); } catch {}
     const records = routes?.[seg[0]];
+    if (seg[0] === "teams") slug = clubSlug(records, slug);
     const record = slug && records && Object.hasOwn(records, slug) ? records[slug] : null;
     if (season !== CURRENT_SEASON) {
       // The client resolves archive players from the chosen season but teams from the stable
@@ -79,6 +89,9 @@ export function metaFor(path, routes, search = "", archive = null, opts) {
         status = 404;
         meta = { title: "Not found | " + SITE_NAME, desc: "That page does not exist in the Index.", url: SITE + withSeason(path, season, opts), image: DEFAULT_IMG, card: "summary_large_image", noindex: true };
       }
+    } else if (!record && seg[0] === "players" && slug === "lionel-messi" && records && Object.hasOwn(records, "leo-messi")) {
+      // The current feed says Leo Messi. The archive's own slug may already be Lionel Messi.
+      redirect = "/players/leo-messi";
     } else if (record && seg[0] === "players") {
       const p = record;
       const grade = p.g != null ? " \u00b7 Grade " + p.g : "";
@@ -108,8 +121,8 @@ export function metaFor(path, routes, search = "", archive = null, opts) {
   } else if (seg[0] === "matchup" && seg[1]) {
     let parts = [];
     try { parts = decodeURIComponent(seg[1]).toLowerCase().split("-v-"); } catch {}
-    const byCode = Object.create(null); if (routes && routes.teams) for (const t of Object.values(routes.teams)) byCode[String(t.abbr || "").toLowerCase()] = t;
-    const H = byCode[parts[0]], A = byCode[parts[1]];
+    const teams = routes?.teams;
+    const H = teams?.[clubSlug(teams, parts[0])], A = teams?.[clubSlug(teams, parts[1])];
     if (H && A && compoundArchive) {
       // A pairing is selectable from the league directory, but the current fixture
       // data says nothing about a matchup in a separate competition.
@@ -146,7 +159,7 @@ export function metaFor(path, routes, search = "", archive = null, opts) {
     meta = { title: "Not found | " + SITE_NAME, desc: "That page does not exist in the Index.", url: SITE + path, image: DEFAULT_IMG, card: "summary_large_image", noindex: true };
   }
 
-  return { meta, status };
+  return redirect ? { meta, status: 302, redirect } : { meta, status };
 }
 
 export async function onRequest({ request, env }) {
@@ -177,7 +190,8 @@ export async function onRequest({ request, env }) {
       }
     } catch {}
   }
-  const { meta, status } = metaFor(path, routes, url.search, archive);
+  const { meta, status, redirect } = metaFor(path, routes, url.search, archive);
+  if (redirect) return new Response(null, { status, headers: { Location: redirect + url.search, "Cache-Control": "no-store" } });
 
   const headers = new Headers(shell.headers);
   headers.set("Content-Type", "text/html; charset=utf-8");
