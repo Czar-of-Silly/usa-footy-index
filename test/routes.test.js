@@ -148,3 +148,64 @@ test("edge handler uses the deployed archive lookup and preserves crawler-facing
     assert.match(tags.get("head"), /application\/ld\+json/);
   } finally { globalThis.HTMLRewriter = old; }
 });
+
+test("a future published archive never borrows current player stats, fixture facts, or another archive", async () => {
+  const { metaFor } = await import(require("url").pathToFileURL(path.join(ROOT, "functions/[[path]].js")).href);
+  const routes = { season: 2026,
+    players: { "test-player": { n: "Current Player", g: 99 } },
+    teams: { columbus: { name: "Columbus", abbr: "CLB", g: 88, pts: 40 }, cincy: { name: "Cincinnati", abbr: "CIN", g: 77, pts: 55 } },
+    fixtures: [{ home: "CIN", away: "CLB", date: "2026-12-11T00:00:00Z" }] };
+  const opts = { available: ["2027-28", "2027-sprint", 2026, 2025, 2024] };
+  const season = "?season=2027-28";
+  const archive = { season: "2027-28", players: { "test-player": "Season Player" } };
+  const current = metaFor("/players/test-player", routes);
+  assert.deepEqual(metaFor("/players/test-player", routes, season, archive), current, "pending in production");
+  const { status, meta } = metaFor("/players/test-player", routes, season, archive, opts);
+  assert.equal(status, 200);
+  assert.match(meta.title, /Season Player.*2027–28/);
+  assert.doesNotMatch(meta.title, /Current Player|99/);
+  assert.equal(meta.url, "https://usfootyindex.com/players/test-player" + season);
+  assert.equal(meta.noindex, true);
+  assert.equal(meta.jsonld, undefined);
+  assert.equal(metaFor("/players/test-player", routes, "?season=2027-sprint", archive, opts).status, 404);
+  const matchup = metaFor("/matchup/clb-v-cin", routes, season, null, opts).meta;
+  assert.match(matchup.title, /Columbus v Cincinnati.*2027–28/);
+  assert.doesNotMatch(matchup.desc, /88|77|40 pts|55 pts/);
+  assert.equal(matchup.jsonld, undefined);
+  assert.equal(matchup.noindex, true);
+  assert.equal(matchup.url, "https://usfootyindex.com/matchup/clb-v-cin" + season);
+  assert.equal(metaFor("/table", routes, season, null, opts).meta.url, "https://usfootyindex.com/power-rankings" + season);
+});
+
+test("route generator emits only published indexes and rejects a mislabeled season file", t => {
+  const temp = fs.mkdtempSync(path.join(require("os").tmpdir(), "ufx-season-routes-"));
+  t.after(() => fs.rmSync(temp, { recursive: true, force: true }));
+  const data = path.join(temp, "public/data");
+  fs.mkdirSync(data, { recursive: true });
+  fs.cpSync(path.join(ROOT, "src"), path.join(temp, "src"), { recursive: true });
+  fs.copyFileSync(path.join(ROOT, "build-routes.js"), path.join(temp, "build-routes.js"));
+  for (const id of [2024, 2025, "2027-sprint"]) {
+    fs.writeFileSync(path.join(data, "mls-cache-" + id + ".json"),
+      JSON.stringify({ season: id, players: [{ n: "Sample " + id, t: "CLB" }] }));
+  }
+  const build = () => require("child_process").spawnSync(process.execPath, ["build-routes.js", "--archives-only"], { cwd: temp, encoding: "utf8" });
+  const run = build();
+  assert.equal(run.status, 0, run.stderr);
+  assert.ok(!fs.existsSync(path.join(data, "archive-routes-2027-sprint.json")), "an unpublished cache does not get a route index");
+
+  // Simulate a deliberate catalog promotion in this isolated test workspace; the
+  // repository's published catalog and data are never touched.
+  const catalog = path.join(temp, "src/season/catalog.js");
+  const source = fs.readFileSync(catalog, "utf8");
+  const published = /const PUBLISHED_SEASONS = Object\.freeze\(\[/;
+  assert.match(source, published);
+  fs.writeFileSync(catalog, source.replace(published, 'const PUBLISHED_SEASONS = Object.freeze(["2027-sprint", '));
+  const activated = build();
+  assert.equal(activated.status, 0, activated.stderr);
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(data, "archive-routes-2027-sprint.json"), "utf8")),
+    { season: "2027-sprint", players: { "sample-2027-sprint": "Sample 2027-sprint" } });
+  fs.writeFileSync(path.join(data, "mls-cache-2027-sprint.json"), JSON.stringify({ season: 2027, players: [{ n: "Wrong", t: "CLB" }] }));
+  const mismatched = build();
+  assert.notEqual(mismatched.status, 0);
+  assert.match(mismatched.stderr, /mislabeled 2027-sprint archive rows/);
+});

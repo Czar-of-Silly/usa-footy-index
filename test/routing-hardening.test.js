@@ -283,5 +283,5 @@ test("Team of the Week and Movers apply the same standard", () => {
   for (const marker of ["/*6C-MOVERS*/", "Team of the Week is built from per-match box scores"]) {
     assert.ok(s.indexOf(marker) > 0, marker + " present");
   }
-  assert.match(s, /Team of the Week is built from per-match box scores, and the \{season\} archive does not carry them/, "TOTW states the same limitation");
+  assert.match(s, /Team of the Week is built from per-match box scores, and the \{viewingSeasonLabel\} archive does not carry them/, "TOTW states the same limitation");
 });

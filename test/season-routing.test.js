@@ -114,17 +114,17 @@ test("the data season never comes from the calendar", () => {
   assert.doesNotMatch(s, /const CY\s*=/, "and CY itself is gone");
   // one canonical list, no parallel hard-coded ones
   assert.match(s, /const ALL_SEASONS=SEASONS_OLDEST_FIRST;/, "the career axis derives from the canonical list");
-  assert.match(s, /AVAILABLE_SEASONS\.map\(y=><option key=\{y\} value=\{y\}>\{y\}<\/option>\)/, "so does the selector");
+  assert.match(s, /AVAILABLE_SEASONS\.map\(y=><option key=\{y\} value=\{y\}>\{seasonLabel\(y\)\}<\/option>\)/, "so does the selector");
   assert.match(s, /const years=SEASONS_OLDEST_FIRST;/, "so does the history loader");
   assert.doesNotMatch(s, /\[2024,2025,2026\]/, "no hard-coded season list survives in the app");
 });
 test("the canonical list and the caches on disk agree", () => {
   for (const y of A.AVAILABLE_SEASONS) {
-    const f = y === A.CURRENT_SEASON ? "public/data/mls-cache.json" : `public/data/mls-cache-${y}.json`;
+    const f = "public/data/" + A.seasonCacheFile(y);
     assert.ok(fs.existsSync(path.join(ROOT, f)), `${y} has a committed cache (${f})`);
   }
   assert.equal(A.CURRENT_SEASON, A.AVAILABLE_SEASONS[0], "current season is the newest available");
-  assert.deepEqual(A.SEASONS_OLDEST_FIRST, [...A.AVAILABLE_SEASONS].sort((a, b) => a - b));
+  assert.deepEqual(A.SEASONS_OLDEST_FIRST, [...A.AVAILABLE_SEASONS].reverse());
 });
 
 // ── navigation consistency across the app ──────────────────────────────────
@@ -144,4 +144,44 @@ test("a cross-season URL defers player selection until that season's cache is lo
   assert.match(s, /const crossSeason=wantSeason!==season;/, "cross-season navigation is detected");
   assert.match(s, /if\(crossSeason\)\{drillPending\.current=\{year:wantSeason,slug\};setSel\(null\);\}/, "selection is deferred, not guessed");
   assert.match(s, /if\(raw&&!crossSeason\)/, "and compare slugs are not resolved against the wrong season either");
+});
+
+test("upcoming schedule keys have preview labels but no published cache, parser selection, or data route", () => {
+  const { UPCOMING_SEASONS } = require("../src/season/catalog.js");
+  assert.deepEqual(UPCOMING_SEASONS, ["2027-sprint", "2027-28", "2028-29"]);
+  for (const id of UPCOMING_SEASONS) {
+    assert.notEqual(A.seasonLabel(id), id, "preview has a human label");
+    assert.equal(A.isAvailableSeason(id), false);
+    assert.equal(A.parseSeasonParam("?season=" + id), A.CURRENT_SEASON);
+    assert.equal(A.withSeason("/players", id), "/players");
+    assert.equal(A.seasonCacheFile(id), null, "never fetch a preview cache");
+    assert.equal(A.seasonRouteFile(id), null, "never fetch a preview route index");
+    assert.deepEqual(A.planSeasonChange({ season: 2026, target: id }), { kind: "ignore" });
+  }
+  for (const input of ["2027", "2027-28x", "02024", "2e3", "2027–28", "2027-SPRINT", "../2024"]) {
+    assert.equal(A.parseSeasonParam("?season=" + encodeURIComponent(input)), 2026, input);
+  }
+});
+
+test("after explicit publication compound keys round-trip and stay isolated from a bare year", () => {
+  const available = ["2028-29", "2027-28", "2027-sprint", 2026, 2025, 2024];
+  const opts = { available, current: 2026, fallback: 2026 };
+  for (const id of available.slice(0, 3)) {
+    const href = A.withSeason("/compare?players=x,y&season=2025#totals", id, opts);
+    assert.equal(href, "/compare?players=x,y&season=" + id + "#totals");
+    const q = new URL(href, "https://usfootyindex.com").search;
+    assert.equal(A.parseSeasonParam(q, opts), id);
+    assert.equal(A.parseSeasonParam(new URLSearchParams(q), opts), id);
+    assert.equal(A.seasonCacheFile(id, opts), "mls-cache-" + id + ".json");
+    assert.equal(A.seasonRouteFile(id, opts), "archive-routes-" + id + ".json");
+    assert.equal(A.planSeasonChange({ season: 2026, target: id, available, compareCount: 2 }).year, id);
+  }
+  assert.equal(A.parseSeasonParam("?season=2027", opts), 2026);
+  assert.equal(A.parseSeasonParam("?season=2024&season=2027-28", opts), "2027-28");
+  assert.equal(A.parseSeasonParam(new URLSearchParams("season=2024&season=2027-28"), opts), "2027-28");
+  assert.equal(A.parseSeasonParam("?bad=%ZZ&season=2027-28", opts), "2027-28");
+  assert.equal(A.seasonCacheFile("2027-sprint", { ...opts, current: "2027-sprint" }), "mls-cache.json");
+  assert.equal(A.withSeason("/players", "2027-sprint", { ...opts, current: "2027-sprint" }), "/players");
+  const chronological = [2026, "2027-sprint", "2027-28", "2028-29"];
+  assert.deepEqual(A.historySeries(available, []).years.slice(-chronological.length), chronological);
 });

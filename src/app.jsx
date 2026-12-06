@@ -1,5 +1,5 @@
 // src/app.jsx — application root (Phase 5.3 source split). Built to public/app.js by `npm run build`.
-import { assistsCoverageComplete, AVAILABLE_SEASONS, bestXI, classifySeasonParam, compareClearedNotice, planSeasonChange, buildNameIndex, buildPercentiles, canDrillThrough, compareUnknownLast, CURRENT_SEASON, goalContribution, goldenBootOrder, GROUP_LABEL, GROUP_SINGULAR, impactPerGame, mvpScore, normalizeGroup, parseSeasonParam, posGroupKey, positionalRanks, POS_GROUPS, powerScore, profileSimilarity, resolveExactName, seasonLeaderboard, seasonOverview, SEASONS_OLDEST_FIRST, strongestSubgrade, sumStrict, teamGradeRanking, withSeason } from "./analytics/archive.mjs";
+import { assistsCoverageComplete, AVAILABLE_SEASONS, bestXI, classifySeasonParam, compareClearedNotice, planSeasonChange, buildNameIndex, buildPercentiles, canDrillThrough, compareUnknownLast, CURRENT_SEASON, goalContribution, goldenBootOrder, GROUP_LABEL, GROUP_SINGULAR, impactPerGame, mvpScore, normalizeGroup, parseSeasonParam, posGroupKey, positionalRanks, POS_GROUPS, powerScore, profileSimilarity, resolveExactName, seasonCacheFile, seasonLabel, seasonLeaderboard, seasonOverview, SEASONS_OLDEST_FIRST, strongestSubgrade, sumStrict, teamGradeRanking, withSeason } from "./analytics/archive.mjs";
 import { buildIdentityIndex, canCompareAcrossSeasons, coverageWarning, gradeDifference, identityKey, JOIN, resolve as resolveIdentity, samePlayerAcrossSeasons } from "./analytics/identity.mjs";/*6D*/
 import { matchRating } from "./analytics/form.mjs";
 import { cardMatchPreview, cardMovers, cardPowerRankings, cardTOTW, setDataGenerated } from "./cards/share-cards.jsx";
@@ -13,15 +13,18 @@ import { AskDesk } from "./pages/ask.jsx";
 import { MatchupView } from "./pages/matchup.jsx";
 import { MatchupsView } from "./pages/matchups.jsx";
 import { MethodologyView } from "./pages/methodology.jsx";
+import { hasSeasonPreview, SeasonPreview } from "./pages/season-preview.jsx";
 import { FollowClubCTA, MyClubDesk, MyClubPicker, readMyClub, writeMyClub } from "./pages/my-club.jsx";
 import { PATH_TABS, ROUTE_PATHS, SITE_TITLE, playerSlugIndex, slugify } from "./routing/routes.mjs";
+import { feedWindowContains, auxiliarySeasonMatches, divisionFor, seasonConfig } from "./season/catalog.js";
 import { DARK, LIGHT, T, gb, gc, gl, vc } from "./theme.mjs";
 import { TM_GAM, tmEvaluate, tmSuggestReturns } from "./trade/trade-rules.mjs";
 import { hasPlayed, meanKnownAge, playerDisplayMetrics, searchPlayers, sourceAge } from "./ui/player-display.mjs";
 import { useEffect, useMemo, useRef, useState } from "./ui/runtime.jsx";
+import { standingsView, tableRows } from "./ui/standings.mjs";
 import { ET, fmtET, fmtETTime, fv, hm, pickWeekAgo, sv } from "./util/format.mjs";
 
-const DATA_URL_BASE = "./data/mls-cache";
+const seasonDataUrl=season=>{const file=seasonCacheFile(season);return file?`./data/${file}`:null;};
 
 // ─── SEASON DATA COVERAGE (Phase 6A) ──────────────────────────────────────
 // Historical seasons do NOT have the same metric coverage as the current one, and the site should
@@ -84,6 +87,16 @@ function MLSAnalytics(){
   const[sortKey,setSortKey]=useState("overall");
   const[sortDir,setSortDir]=useState("desc");
   const[confFilter,setConfFilter]=useState("All");
+  const[divisionFilter,setDivisionFilter]=useState("All");
+  const[seasonPreviewOpen,setSeasonPreviewOpen]=useState(false);
+  const seasonPreviewFocus=useRef(null);
+  const focusSeasonPreview=useRef(false);
+  useEffect(()=>{
+    if(tab==="rankings"&&!loading&&focusSeasonPreview.current){
+      seasonPreviewFocus.current?.focus();
+      focusSeasonPreview.current=false;
+    }
+  },[tab,loading,seasonPreviewOpen]);
   const[expandTeam,setExpandTeam]=useState(null);
   const[teamLevel,setTeamLevel]=useState(0);
   const[rosterSort,setRosterSort]=useState("overall");
@@ -175,6 +188,14 @@ function MLSAnalytics(){
   const shortName=(name)=>{if(!name||!isMobile)return name;const parts=name.trim().split(/\s+/);if(parts.length<2)return name;return parts[0][0]+". "+parts.slice(1).join(" ");};
   // 6C: one place asks "is the reader in the archive?" — used for labelling, coverage notes and
   // for withholding current-season-only modules.
+  const activeFormat=seasonConfig(season);
+  const viewingSeasonLabel=seasonLabel(season);
+  const tableView=standingsView(activeFormat);
+  const tableGroup=tableView.single
+    ? (tableView.options.includes(divisionFilter)?divisionFilter:"All")
+    : confFilter;
+  const setTableGroup=tableView.single?setDivisionFilter:setConfFilter;
+  const clubGroup=t=>tableView.single?divisionFor(season,t.abbr):t.conf;
   const isArchiveSeason=season!==CURRENT_SEASON;/*6C-ISARCHIVE*/
 
 
@@ -185,31 +206,38 @@ function MLSAnalytics(){
   const toggleRosterSort=(key)=>{if(rosterSort===key){setRosterDir(d=>d==="desc"?"asc":"desc");}else{setRosterSort(key);setRosterDir(key==="age"?"asc":"desc");}};
 
   // ── DATA LOAD ──────────────────────────────────────────────────────────────
-  useEffect(()=>{async function load(){setLoading(true);setErrMsg(null);setLoadProgress(0);
+  useEffect(()=>{let cancelled=false;async function load(){setLoading(true);setErrMsg(null);setLoadProgress(0);
+    setCacheMeta(null);setRankHistory(null);setPipeStatus(null);setArticles([]);
     let _logos={};
     setLoadMsg("Fetching player data...");setLoadProgress(10);
     let allRaw=[];
     try{
-      const res=await fetch(season===2026?`${DATA_URL_BASE}.json`:`${DATA_URL_BASE}-${season}.json`);
+      const url=seasonDataUrl(season);
+      if(!url)throw new Error("Season data has not been published.");
+      const res=await fetch(url);
       if(!res.ok)throw new Error(`Server returned ${res.status}`);
       setLoadProgress(50);
       const cache=await res.json();
+      if(cancelled)return;
+      if(String(cache?.season)!==String(season))throw new Error("Response does not contain the selected season.");
       setDataGenerated(cache.generated||null);
       setCacheMeta({generated:cache.generated||null,sources:cache.dataSources||[],espnBoxscores:cache.sourceCoverage?.espnBoxscores,players:(cache.players||[]).length,season:cache.season||season});
       // 6B preflight: rank-history, pipeline-status and articles describe the CURRENT season only.
       // Under an archive season they must not be fetched or retained — otherwise 2026 ranking movement
       // and pipeline health can surface as though they belong to 2024/2025.
       if(season===CURRENT_SEASON){/*6B-AUXGATE*/
-        fetch("./data/rank-history.json").then(r=>r.ok?r.json():null).then(h=>setRankHistory(Array.isArray(h)?h:null)).catch(()=>setRankHistory(null));
-        fetch("./data/pipeline-status.json").then(r=>r.ok?r.json():null).then(s=>setPipeStatus(s&&typeof s==="object"?s:null)).catch(()=>setPipeStatus(null));
+        fetch("./data/rank-history.json").then(r=>r.ok?r.json():null).then(h=>{if(!cancelled)setRankHistory(Array.isArray(h)?h.filter(x=>auxiliarySeasonMatches(x,season)):null);}).catch(()=>{if(!cancelled)setRankHistory(null);});
+        fetch("./data/pipeline-status.json").then(r=>r.ok?r.json():null).then(s=>{if(!cancelled)setPipeStatus(!Array.isArray(s)&&auxiliarySeasonMatches(s,season)?s:null);}).catch(()=>{if(!cancelled)setPipeStatus(null);});
       }else{setRankHistory(null);setPipeStatus(null);}
       (cache.standings||[]).forEach(s=>{if(s.logo)_logos[s.team]=s.logo;});
       setStandingsData(cache.standings||[]);
       setMatchesData(cache.matches||[]);
-      if(season===CURRENT_SEASON){/*6B-ARTGATE*/fetch("./data/articles.json").then(r=>r.ok?r.json():[]).then(a=>setArticles(Array.isArray(a)?a.filter(x=>x.status==="approved"):[])).catch(()=>setArticles([]));}else setArticles([]);
+      if(season===CURRENT_SEASON){/*6B-ARTGATE*/fetch("./data/articles.json").then(r=>r.ok?r.json():[]).then(a=>{if(!cancelled)setArticles(Array.isArray(a)?a.filter(x=>x?.status==="approved"&&auxiliarySeasonMatches(x,season)):[]);}).catch(()=>{if(!cancelled)setArticles([]);});}else setArticles([]);
       allRaw=cache.players||[];
       if(!allRaw.length)throw new Error("No players in cache. Run: npm run fetch");
     }catch(e){
+      if(cancelled)return;
+      setPlayers([]);setStandingsData([]);setMatchesData([]);
       setErrMsg(`Failed to load data: ${e.message}. Make sure the server is running and data has been fetched.`);
       setLoading(false);return;
     }
@@ -250,8 +278,8 @@ function MLSAnalytics(){
         setComparePlayers([]);
         setCompareNotice(compareClearedNotice(prevLoaded,season));
       }
-    }catch(e){setErrMsg("Processing error: "+e.message);}
-    setLoading(false);}load();},[season]);
+    }catch(e){setPlayers([]);setStandingsData([]);setMatchesData([]);setErrMsg("Processing error: "+e.message);}
+    setLoading(false);}load();return()=>{cancelled=true;};},[season]);
 
   // ── BACKGROUND: Load all seasons for historical sparklines ─────────────
   useEffect(()=>{
@@ -260,10 +288,12 @@ function MLSAnalytics(){
       const results={};
       for(const yr of years){
         try{
-          const url=yr===2026?`${DATA_URL_BASE}.json`:`${DATA_URL_BASE}-${yr}.json`;
+          const url=seasonDataUrl(yr);
+          if(!url)continue;
           const res=await fetch(url);
           if(!res.ok)continue;
           const cache=await res.json();
+          if(String(cache?.season)!==String(yr))continue;
           const raw=cache.players||[];
           if(!raw.length)continue;
           // Phase 6A: canonical path — identical to the selected-season loader above. The previous
@@ -786,7 +816,7 @@ function MLSAnalytics(){
             const health=espnBoxscoreHealth(cacheMeta?.espnBoxscores);
             const srcOk=sourceListOk&&health.status==="ok";
             const graded=ratedPlayers.length;
-            const txt=season!==CURRENT_SEASON?("Archive \u00b7 "+season+" season \u00b7 "+graded+" players graded"):Number.isFinite(gen)?("Updated "+fmtETTime(gen)+" \u00b7 "+graded+" players graded \u00b7 "+(srcOk?"Data sources healthy":health.status==="unknown"?"Source coverage unverified":"Limited source coverage")):"Loading the record\u2026";
+            const txt=season!==CURRENT_SEASON?("Archive \u00b7 "+viewingSeasonLabel+" season \u00b7 "+graded+" players graded"):Number.isFinite(gen)?("Updated "+fmtETTime(gen)+" \u00b7 "+graded+" players graded \u00b7 "+(srcOk?"Data sources healthy":health.status==="unknown"?"Source coverage unverified":"Limited source coverage")):"Loading the record\u2026";
             return <span role="link" tabIndex={0} onClick={()=>goTab("methodology")} onKeyDown={e=>{if(e.key==="Enter")goTab("methodology");}} title={cacheMeta&&cacheMeta.sources?"Sources: "+cacheMeta.sources.join(", ")+" \u2014 open data status":"Open data status"} style={{color:season===CURRENT_SEASON&&((ageDays!=null&&ageDays>4)||(cacheMeta&&!srcOk))?T.red:T.textDim,cursor:"pointer",textDecoration:"underline dotted",textUnderlineOffset:3}}>{txt}</span>;
           })()}
           <span>{new Date().toLocaleDateString("en-US",{timeZone:ET,weekday:"long",month:"long",day:"numeric"})}</span>
@@ -798,7 +828,7 @@ function MLSAnalytics(){
         const srcOk=cacheMeta&&Array.isArray(cacheMeta.sources)&&cacheMeta.sources.length>=3;
         if(season!==CURRENT_SEASON)return null; // Phase 6A: staleness and pipeline health describe the CURRENT cache; they say nothing about an archive season and would read as a warning about it.
         const warn=[];
-        if(ageDays!=null&&ageDays>4)warn.push("Data last refreshed "+Math.floor(ageDays)+" days ago; grades and the table may trail live results.");
+        if(feedWindowContains(season,Date.now())&&ageDays!=null&&ageDays>4)warn.push("Data last refreshed "+Math.floor(ageDays)+" days ago; grades and the table may trail live results.");
         if(cacheMeta&&!srcOk)warn.push("One or more data sources were unavailable on the last run; some stats may be incomplete.");
         const matchWarning=cacheMeta&&espnBoxscoreHealth(cacheMeta.espnBoxscores).warning;
         if(matchWarning)warn.push(matchWarning);
@@ -814,7 +844,13 @@ function MLSAnalytics(){
           <div onClick={()=>goTab("front")} role="link" tabIndex={0} onKeyDown={e=>{if(e.key==="Enter")goTab("front");}} aria-label="USA Footy Index home" style={{display:"inline-block",cursor:"pointer"}}><Logo size={68} dark={dark}/></div>
           <h1 className="sr-only">USA Footy Index {"\u2014"} MLS player grades and analytics</h1>
           <div style={{display:"flex",justifyContent:"center",alignItems:"center",gap:8,marginTop:6,flexWrap:"wrap"}}>
-            <select aria-label="Season" value={season} onChange={e=>{changeSeason(Number(e.target.value));}} style={{padding:"4px 14px",background:T.card,border:`1px solid ${T.border}`,borderRadius:0,fontSize:14,fontFamily:T.mono,fontWeight:700,color:T.ink,cursor:"pointer",appearance:"none",WebkitAppearance:"none",paddingRight:24,backgroundImage:`url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23A09A90'/%3E%3C/svg%3E")`,backgroundRepeat:"no-repeat",backgroundPosition:"right 8px center"}}>{AVAILABLE_SEASONS.map(y=><option key={y} value={y}>{y}</option>)}</select>
+            <select aria-label="Season" value={season} onChange={e=>{const id=AVAILABLE_SEASONS.find(y=>String(y)===e.target.value);if(id!=null)changeSeason(id);}} style={{padding:"4px 14px",background:T.card,border:`1px solid ${T.border}`,borderRadius:0,fontSize:14,fontFamily:T.mono,fontWeight:700,color:T.ink,cursor:"pointer",appearance:"none",WebkitAppearance:"none",paddingRight:24,backgroundImage:`url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23A09A90'/%3E%3C/svg%3E")`,backgroundRepeat:"no-repeat",backgroundPosition:"right 8px center"}}>{AVAILABLE_SEASONS.map(y=><option key={y} value={y}>{seasonLabel(y)}</option>)}</select>
+            {!loading&&hasSeasonPreview&&<button type="button" onClick={()=>{
+              focusSeasonPreview.current=true;
+              setSeasonPreviewOpen(true);
+              goTab("rankings");
+              if(tab==="rankings")seasonPreviewFocus.current?.focus();
+            }} style={{background:"none",border:`1px solid ${T.border}`,borderRadius:0,padding:"4px 10px",cursor:"pointer",fontFamily:T.sans,fontWeight:600,fontSize:12,color:T.textDim}}>Season format preview</button>}
             {!loading&&<PlayerSearch players={players} onSelect={p=>setSel(p)}/>}
             <button onClick={()=>setShowGrading(true)} style={{background:"none",border:`1px solid ${T.border}`,borderRadius:0,padding:"4px 14px",cursor:"pointer",fontFamily:T.sans,fontWeight:600,fontSize:12,color:T.accent,letterSpacing:.5,transition:"border-color .2s"}} onMouseEnter={e=>e.currentTarget.style.borderColor=T.accent} onMouseLeave={e=>e.currentTarget.style.borderColor=T.border}>How We Grade</button>
             <button onClick={()=>setShowAbout(true)} style={{background:"none",border:`1px solid ${T.border}`,borderRadius:0,padding:"4px 14px",cursor:"pointer",fontFamily:T.sans,fontWeight:600,fontSize:12,color:T.textDim,letterSpacing:.5}}>About</button>
@@ -1158,7 +1194,7 @@ function MLSAnalytics(){
                 fixture slate are all current-season data. When an archive season is selected we say so
                 and hide them, rather than letting 2026 content read as though it belongs to 2024/2025. */}
             {season!==CURRENT_SEASON&&<div role="note" style={{margin:"18px 0 4px",padding:isMobile?"12px 14px":"14px 18px",border:`1px solid ${T.border}`,borderLeft:`3px solid ${T.accent}`,background:T.surface}}>
-              <div style={{fontFamily:T.mono,fontSize:11,fontWeight:700,letterSpacing:"0.2em",textTransform:"uppercase",color:T.accent}}>Archive · {season} season</div>
+              <div style={{fontFamily:T.mono,fontSize:11,fontWeight:700,letterSpacing:"0.2em",textTransform:"uppercase",color:T.accent}}>Archive · {viewingSeasonLabel} season</div>
               <div style={{fontFamily:T.serif,fontSize:15,color:T.text,lineHeight:1.6,marginTop:6}}>
                 You are viewing the <b>{season}</b> archive. Grades are computed from that season's record. News, the wire, match previews, power-ranking movement and pipeline status are current-season features and are hidden here rather than shown with {season} data they don't belong to.
               </div>
@@ -1756,17 +1792,17 @@ function MLSAnalytics(){
         {/* ═══ TEAMS ═════════════════════════════════════════════════════════ */}
         {!loading&&tab==="teams"&&<div style={{animation:"fadeUp .4s ease"}}>
           <div style={{marginBottom:16}}>
-            <div style={{fontFamily:T.display,fontWeight:700,fontSize:26,color:T.ink,letterSpacing:-.5}}>{season} Team Analytics{isArchiveSeason&&<span style={{marginLeft:10,fontSize:10,fontFamily:T.sans,fontWeight:700,color:T.textMute,background:`${T.textMute}15`,padding:"3px 7px",letterSpacing:1,verticalAlign:"middle"}}>ARCHIVE</span>}</div>
+            <div style={{fontFamily:T.display,fontWeight:700,fontSize:26,color:T.ink,letterSpacing:-.5}}>{viewingSeasonLabel} Team Analytics{isArchiveSeason&&<span style={{marginLeft:10,fontSize:10,fontFamily:T.sans,fontWeight:700,color:T.textMute,background:`${T.textMute}15`,padding:"3px 7px",letterSpacing:1,verticalAlign:"middle"}}>ARCHIVE</span>}</div>
             <div style={{fontSize:12,color:T.textMute,fontFamily:T.sans,marginTop:4}}>Team grades are weighted by minutes played in {season}. Unrated players still appear in club rosters.</div>
           </div>
           {isArchiveSeason&&<div role="note" style={{marginBottom:16,padding:"10px 14px",border:`1px dashed ${T.border}`,borderLeft:`3px solid ${T.accent}`,background:T.surface,fontFamily:T.sans,fontSize:12,color:T.textDim,lineHeight:1.55}}>
-            <b style={{color:T.ink}}>Archive · {season}.</b> Club grades are built from the {season} record only. Metrics that season{"\u2019"}s sources never carried show as {"\u2014"} rather than zero, and current-season features {"\u2014"} freshness, ranking movement and pipeline status {"\u2014"} are not shown here because they describe a different season.
+            <b style={{color:T.ink}}>Archive · {season}.</b> Club grades are built from the {viewingSeasonLabel} record only. Metrics that season{"\u2019"}s sources never carried show as {"\u2014"} rather than zero, and current-season features {"\u2014"} freshness, ranking movement and pipeline status {"\u2014"} are not shown here because they describe a different season.
           </div>}
-          <div style={{marginBottom:16}}><Select label="Conference" value={confFilter} onChange={setConfFilter} width={150} options={["All","Eastern","Western"]}/>
+          <div style={{marginBottom:16}}>{tableView.options.length>1&&<Select label={tableView.label} value={tableGroup} onChange={setTableGroup} width={150} options={tableView.options}/>}
             </div>
           <TableWrap><div>
             <div style={{display:"grid",gridTemplateColumns:isMobile?"26px 1fr 46px 66px 22px":"36px 1fr 50px 52px 80px 36px",padding:isMobile?"8px 8px":"10px 14px",background:T.card,fontSize:12,color:T.textMute,fontWeight:600,letterSpacing:.8,borderBottom:`2px solid ${T.ink}`,fontFamily:T.sans,textTransform:"uppercase"}}><div>Rk</div><div>Team</div><ColHead label="Grade" sortKey="overall" currentSort={sortKey} currentDir={sortDir} onSort={toggleSort} center/>{!isMobile&&<ColHead label="Plrs" sortKey="rosterCount" currentSort={sortKey} currentDir={sortDir} onSort={toggleSort} center/>}<ColHead label={isMobile?"Value":"Squad Val"} sortKey="squadValue" currentSort={sortKey} currentDir={sortDir} onSort={toggleSort} center/><div></div></div>
-            {enrichedTeams.filter(t=>confFilter==="All"||t.conf===confFilter).sort((a,b)=>compareUnknownLast(sortKey==="overall"&&!a.count?null:a[sortKey],sortKey==="overall"&&!b.count?null:b[sortKey],sortDir==="asc"?1:-1)).map((t,i)=>{
+            {enrichedTeams.filter(t=>tableGroup==="All"||clubGroup(t)===tableGroup).sort((a,b)=>compareUnknownLast(sortKey==="overall"&&!a.count?null:a[sortKey],sortKey==="overall"&&!b.count?null:b[sortKey],sortDir==="asc"?1:-1)).map((t,i)=>{
               const isOpen=expandTeam===t.abbr;
               const level=isOpen?teamLevel:0;
               const rosterTbl="1fr 40px 44px 36px 36px 48px 48px 42px 42px 50px";
@@ -1778,7 +1814,7 @@ function MLSAnalytics(){
                 {/* Team row */}
                 <div onClick={()=>toggleTeam(t.abbr)} className="rh" style={{display:"grid",gridTemplateColumns:isMobile?"26px 1fr 46px 66px 22px":"36px 1fr 50px 52px 80px 36px",padding:isMobile?"12px 8px":"14px 16px",borderBottom:`1px solid ${isOpen?T.border:T.borderLt}`,alignItems:"center",cursor:"pointer",background:isOpen?T.card:"transparent"}}>
                   <div style={{fontFamily:T.serif,fontWeight:700,fontSize:16,color:i<3?T.accent:T.textMute}}>{teamRank.ranks[t.abbr]?.rank??"—"}</div>
-                  <div style={{display:"flex",alignItems:"center",gap:isMobile?8:10,minWidth:0}}><TeamBadge abbr={t.abbr} size={isMobile?26:34} logo={teamLogos[t.abbr]}/><div style={{minWidth:0}}><div style={{fontFamily:T.serif,fontWeight:700,fontSize:isMobile?14:18,color:T.ink,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{t.name}</div><div style={{fontSize:isMobile?11.5:12,color:T.textDim,fontFamily:T.sans}}>{t.conf}{isMobile?` \u00b7 ${t.rosterCount} players`:""}</div></div></div>
+                  <div style={{display:"flex",alignItems:"center",gap:isMobile?8:10,minWidth:0}}><TeamBadge abbr={t.abbr} size={isMobile?26:34} logo={teamLogos[t.abbr]}/><div style={{minWidth:0}}><div style={{fontFamily:T.serif,fontWeight:700,fontSize:isMobile?14:18,color:T.ink,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{t.name}</div><div style={{fontSize:isMobile?11.5:12,color:T.textDim,fontFamily:T.sans}}>{clubGroup(t)}{isMobile?` \u00b7 ${t.rosterCount} players`:""}</div></div></div>
                   <div style={{textAlign:"center"}}><Badge grade={t.overall} rated={t.count>0} size="md"/></div>
                   {!isMobile&&<div style={{fontSize:12,color:T.textDim,textAlign:"center"}}>{t.rosterCount}</div>}
                   <div style={{fontFamily:T.serif,fontWeight:600,fontSize:12,color:vc(t.squadValue),textAlign:"center"}}>{t.squadValue>0?fv(t.squadValue):"—"}</div>
@@ -1806,7 +1842,7 @@ function MLSAnalytics(){
                   {/* Key stats row */}
                   <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(92px,1fr))",gap:8}}>
                     {[
-                      {l:`Grade rank ${season}`,v:teamRank.ranks[t.abbr]?`#${teamRank.ranks[t.abbr].rank}`:"—",c:T.ink,t:teamRank.ranks[t.abbr]?`#${teamRank.ranks[t.abbr].rank} of ${teamRank.ranks[t.abbr].of} graded clubs by Team Grade in ${season}`:null},/*6C-TEAMRANKTILE*/
+                      {l:`Grade rank ${viewingSeasonLabel}`,v:teamRank.ranks[t.abbr]?`#${teamRank.ranks[t.abbr].rank}`:"—",c:T.ink,t:teamRank.ranks[t.abbr]?`#${teamRank.ranks[t.abbr].rank} of ${teamRank.ranks[t.abbr].of} graded clubs by Team Grade in ${season}`:null},/*6C-TEAMRANKTILE*/
                       {l:"Total Goals",v:t.totalGoals,c:T.ink},
                       {l:"Total Assists",v:sv(t.totalAssists),c:T.ink,t:t.totalAssists==null?"No assist data in this season's source \u2014 unavailable, not zero":null},/*6B.1-TEAMA*/
                       {l:"Avg Age",v:t.avgAge||"—",c:T.textDim},
@@ -1958,28 +1994,36 @@ function MLSAnalytics(){
 
         {/* ═══ POWER RANKINGS ═══════════════════════════════════════════════ */}
         {!loading&&tab==="rankings"&&(()=>{
-          const stMap={};standingsData.forEach(s=>{stMap[s.team]=s;});
-          const ranked=enrichedTeams.filter(t=>t.count>0&&(confFilter==="All"||t.conf===confFilter)).map(t=>{
-            const st=stMap[t.abbr]||{};
-            return{...t,pts:st.pts||0,w:st.w||0,dr:st.d||0,l:st.l||0,gf:st.gf||0,ga:st.ga||0,gd:(st.gf||0)-(st.ga||0)};
-          }).sort((a,b)=>{
-            const dir=sortDir==="asc"?1:-1;
-            if(["overall","attack","passing","defense","totalGoals","totalAssists"].includes(sortKey))return compareUnknownLast(a[sortKey],b[sortKey],dir);/*6B.1-SORT*/
-            if(b.pts!==a.pts)return b.pts-a.pts;if(b.gd!==a.gd)return b.gd-a.gd;return b.gf-a.gf;
-          }).map((t,i)=>({...t,rank:i+1}));
+          // Start from stored standings, never emit invented 0-point rows for absent clubs.
+          const grades=new Map(enrichedTeams.filter(t=>t.count>0).map(t=>[t.abbr,t]));
+          const ptsCompare=(a,b)=>b.pts-a.pts||b.gd-a.gd||b.gf-a.gf;
+          const rows=standingsData.filter(s=>s&&s.team&&Number.isFinite(s.pts)).map(st=>{
+            const t=grades.get(st.team)||MLS_TEAMS.find(club=>club.abbr===st.team)||{};
+            return{...t,abbr:st.team,name:st.name||t.name||st.team,conf:st.conf||t.conf,pts:st.pts,w:st.w,dr:st.d,l:st.l,gf:st.gf,ga:st.ga,gd:(st.gf||0)-(st.ga||0)};
+          });
+          const altSort=["overall","attack","passing","defense","totalGoals","totalAssists"].includes(sortKey)
+            ? (a,b)=>compareUnknownLast(a[sortKey],b[sortKey],sortDir==="asc"?1:-1)||ptsCompare(a,b)
+            : null;
+          const ranked=tableRows(rows,{config:activeFormat,group:tableGroup,groupOf:clubGroup,compare:ptsCompare,sort:altSort});
+          const powerRows=(tableView.single?rows:ranked).filter(t=>t.count>0);
           return <div style={{animation:"fadeUp .4s ease"}}>
           <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-end",marginBottom:16,flexWrap:"wrap",gap:10}}>
             <div>
-              <div style={{fontFamily:T.display,fontWeight:700,fontSize:26,color:T.ink,letterSpacing:-.5}}>{season} MLS Table{isArchiveSeason&&<span style={{marginLeft:10,fontSize:10,fontFamily:T.sans,fontWeight:700,color:T.textMute,background:`${T.textMute}15`,padding:"3px 7px",letterSpacing:1,verticalAlign:"middle"}}>ARCHIVE</span>}</div>
-              <div style={{fontSize:12,color:T.textMute,fontFamily:T.sans,marginTop:4}}>{isArchiveSeason?`The ${season} standings as stored in the archive, with that season's composite team grades. Points-based ranking with goal difference and grade overlays.`:"Official MLS standings with composite team grades. Points-based ranking with goal difference and grade overlays."}</div>
+              <div style={{fontFamily:T.display,fontWeight:700,fontSize:26,color:T.ink,letterSpacing:-.5}}>{viewingSeasonLabel} MLS Table{isArchiveSeason&&<span style={{marginLeft:10,fontSize:10,fontFamily:T.sans,fontWeight:700,color:T.textMute,background:`${T.textMute}15`,padding:"3px 7px",letterSpacing:1,verticalAlign:"middle"}}>ARCHIVE</span>}</div>
+              <div style={{fontSize:12,color:T.textMute,fontFamily:T.sans,marginTop:4}}>{isArchiveSeason?`The ${viewingSeasonLabel} standings as stored in the archive, with that season's composite team grades. Points-based ranking with goal difference and grade overlays.`:"Official MLS standings with composite team grades. Points-based ranking with goal difference and grade overlays."}</div>
             </div>
             {/* 6C: pre-existing mobile defect — two fixed-width selects in a non-wrapping row pushed
                 the page 45px wider than a 390px viewport. Wrapping them is the whole fix. */}
             <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
-              <Select label="Conference" value={confFilter} onChange={setConfFilter} width={130} options={["All","Eastern","Western"]}/>
+              {tableView.options.length>1&&<Select label={tableView.single?"League table by division":tableView.label} value={tableGroup} onChange={setTableGroup} width={130} options={tableView.options}/>}
               <Select label="Sort" value={sortKey} onChange={v=>{setSortKey(v);setSortDir("desc");}} width={140} options={[["pts","By Points"],["overall","By OVR"],["attack","By ATT"],["passing","By PAS"],["defense","By DEF"],["totalGoals","By Goals"],["totalAssists","By Assists"]]}/>
             </div>
           </div>
+
+          <SeasonPreview open={seasonPreviewOpen} onToggle={()=>setSeasonPreviewOpen(v=>!v)} focusRef={seasonPreviewFocus} preferredClub={myClub}/>
+          {tableView.single&&tableView.options.length>1&&<p style={{fontFamily:T.sans,fontSize:12,color:T.textDim}}>League-wide standings. Filtering by division keeps each club's league position. This is not the separate Division Series table.</p>}
+          {!rows.length&&<p role="status" style={{fontFamily:T.sans,fontSize:13,color:T.textDim}}>No standings data is available for this season.</p>}
+          {rows.length>0&&!ranked.length&&<p role="status" style={{fontFamily:T.sans,fontSize:13,color:T.textDim}}>No clubs in this view.</p>}
 
           {/* Recent Results */}
           {matchesData.length>0&&(()=>{
@@ -2009,11 +2053,10 @@ function MLSAnalytics(){
             </div>;
           })()}
           {/* Power Rankings — composite algorithm */}
-          {enrichedTeams.length>0&&(()=>{
-            const stMap={};standingsData.forEach(s=>{stMap[s.team]=s;});
+          {powerRows.length>0&&(()=>{
             // Power score: 50% normalized points + 30% team OVR + 20% recent form
-            const maxPts=Math.max(...ranked.map(t=>t.pts),1);
-            const powerRanked=ranked.map(t=>{
+            const maxPts=Math.max(...powerRows.map(t=>t.pts),1);
+            const powerRanked=powerRows.map(t=>{
               const normPts=(t.pts/maxPts)*100;
               const normGrade=t.overall||50;
               // Recent form from matchesData
@@ -2078,25 +2121,25 @@ function MLSAnalytics(){
             </div>;
           })()}
 
-          <div style={{borderRadius:0,border:`1px solid ${T.border}`,overflow:"hidden",background:T.surface}}>
+          {ranked.length>0&&<div style={{borderRadius:0,border:`1px solid ${T.border}`,overflow:"hidden",background:T.surface}}>
           {(()=>{const stTbl=isMobile?"30px 30px 1fr 52px 40px 36px":"40px 44px 220px 70px 100px 80px 44px 44px 44px 44px 1fr";return <>
           <div style={{display:"grid",gridTemplateColumns:stTbl,padding:isMobile?"6px 8px":"8px 16px",fontSize:11,color:T.textMute,fontWeight:600,letterSpacing:.8,fontFamily:T.sans,textTransform:"uppercase",borderBottom:`1px solid ${T.border}`}}>
             <div style={{textAlign:"center"}}>#</div><div></div><div>Team</div><div style={{textAlign:"center"}}>{isMobile?"Rec":"Record"}</div><div style={{textAlign:"center"}}>{isMobile?"Pts":"Pts / GD"}</div><div style={{textAlign:"center"}}>OVR</div>{!isMobile&&<div style={{textAlign:"center"}}>ATT</div>}{!isMobile&&<div style={{textAlign:"center"}}>PAS</div>}{!isMobile&&<div style={{textAlign:"center"}}>DEF</div>}{!isMobile&&<div style={{textAlign:"right"}}>Best Player</div>}
           </div>
-          {ranked.map((t,i)=>{const isTop3=i<3;return <div key={t.abbr} style={{display:"grid",gridTemplateColumns:stTbl,padding:isMobile?(isTop3?"10px 8px":"8px 8px"):(isTop3?"14px 16px":"11px 16px"),alignItems:"center",background:isTop3?T.surface:"transparent",borderBottom:`1px solid ${T.borderLt}`,borderLeft:isTop3?`3px solid ${T.gold}`:"3px solid transparent"}}>
+          {ranked.map((t,i)=>{const isTop3=t.rank<=3;return <div key={t.abbr} style={{display:"grid",gridTemplateColumns:stTbl,padding:isMobile?(isTop3?"10px 8px":"8px 8px"):(isTop3?"14px 16px":"11px 16px"),alignItems:"center",background:isTop3?T.surface:"transparent",borderBottom:`1px solid ${T.borderLt}`,borderLeft:isTop3?`3px solid ${T.gold}`:"3px solid transparent"}}>
             <div style={{fontFamily:T.display,fontWeight:900,fontSize:isMobile?(isTop3?18:14):(isTop3?24:18),color:isTop3?T.ink:T.textDim,textAlign:"center"}}>{t.rank}</div>
             <TeamBadge abbr={t.abbr} size={isMobile?(isTop3?28:24):(isTop3?40:34)} logo={teamLogos[t.abbr]}/>
-            <div style={{minWidth:0}}><div style={{fontFamily:T.serif,fontWeight:700,fontSize:isMobile?(isTop3?14:13):(isTop3?20:18),color:T.ink,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{isMobile?t.abbr:t.name}</div>{!isMobile&&<div style={{fontSize:11.5,color:T.textDim,fontFamily:T.sans}}>{t.conf}</div>}</div>
+            <div style={{minWidth:0}}><div style={{fontFamily:T.serif,fontWeight:700,fontSize:isMobile?(isTop3?14:13):(isTop3?20:18),color:T.ink,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{isMobile?t.abbr:t.name}</div>{!isMobile&&<div style={{fontSize:11.5,color:T.textDim,fontFamily:T.sans}}>{clubGroup(t)}</div>}</div>
             <div style={{textAlign:"center",fontFamily:T.mono,fontSize:isMobile?11.5:12,color:T.textDim,fontWeight:600}}>{t.w}-{t.dr}-{t.l}</div>
             <div style={{textAlign:"center"}}><span style={{fontFamily:T.serif,fontWeight:700,fontSize:isMobile?13:15,color:T.ink}}>{t.pts}</span>{!isMobile&&<span style={{fontSize:12,color:t.gd>0?T.green:t.gd<0?T.red:T.textMute,fontFamily:T.mono,fontWeight:600,marginLeft:8}}>{t.gd>0?"+":""}{t.gd}</span>}</div>
-            <div style={{textAlign:"center",fontFamily:T.serif,fontWeight:700,fontSize:isMobile?12:14,color:gc(t.overall)}}>{t.overall}</div>
-            {!isMobile&&<div style={{textAlign:"center",fontFamily:T.serif,fontWeight:700,fontSize:14,color:gc(t.attack)}}>{t.attack}</div>}
-            {!isMobile&&<div style={{textAlign:"center",fontFamily:T.serif,fontWeight:700,fontSize:14,color:gc(t.passing)}}>{t.passing}</div>}
-            {!isMobile&&<div style={{textAlign:"center",fontFamily:T.serif,fontWeight:700,fontSize:14,color:gc(t.defense)}}>{t.defense}</div>}
+            <div style={{textAlign:"center",fontFamily:T.serif,fontWeight:700,fontSize:isMobile?12:14,color:t.overall==null?T.textMute:gc(t.overall)}}>{sv(t.overall)}</div>
+            {!isMobile&&<div style={{textAlign:"center",fontFamily:T.serif,fontWeight:700,fontSize:14,color:t.attack==null?T.textMute:gc(t.attack)}}>{sv(t.attack)}</div>}
+            {!isMobile&&<div style={{textAlign:"center",fontFamily:T.serif,fontWeight:700,fontSize:14,color:t.passing==null?T.textMute:gc(t.passing)}}>{sv(t.passing)}</div>}
+            {!isMobile&&<div style={{textAlign:"center",fontFamily:T.serif,fontWeight:700,fontSize:14,color:t.defense==null?T.textMute:gc(t.defense)}}>{sv(t.defense)}</div>}
             {!isMobile&&<div style={{textAlign:"right"}}>{t.topRated&&<div style={{display:"inline-flex",alignItems:"center",gap:6,padding:"3px 10px",background:T.card,borderRadius:0,border:`1px solid ${T.borderLt}`,cursor:"pointer"}} onClick={()=>setSel(t.topRated)}><span style={{fontSize:12,fontFamily:T.serif,fontWeight:600,color:T.ink}}>{t.topRated.name}</span><Badge grade={t.topRated.overall} rated={t.topRated.rated} size="sm"/></div>}</div>}
           </div>;})}
-          </>})()} </div>
-          <div style={{marginTop:16,fontSize:11,color:T.textMute,fontFamily:T.sans,fontStyle:"italic",textAlign:"center"}}>Ranked by MLS standings points. Grades from real stats via ESPN, ASA, and MLS Official (Opta).</div>
+          </>})()} </div>}
+          {ranked.length>0&&<div style={{marginTop:16,fontSize:11,color:T.textMute,fontFamily:T.sans,fontStyle:"italic",textAlign:"center"}}>{altSort?(tableView.single?"Sorted by selected stat; rank is the league-wide points position.":"Sorted by selected stat."):"Ranked by MLS standings points."} Grades from real stats via ESPN, ASA, and MLS Official (Opta).</div>}
 
           {/* ── FIXTURE DIFFICULTY ── */}
           {(()=>{
@@ -2142,9 +2185,10 @@ function MLSAnalytics(){
             </div>;
           })()}
 
-          {/* ── PLAYOFF PROBABILITY ── */}
-          {(()=>{
-            const totalGames=34;
+          {/* The existing top-nine-per-conference simulation is validated for 2026 only. */}
+          {season===2026&&(()=>{
+            const totalGames=activeFormat?.regularSeasonMatches;
+            if(!Number.isInteger(totalGames))return null;
             const sims=500;
             const teamData={};
             (standingsData||[]).forEach(s=>{
@@ -2210,7 +2254,7 @@ function MLSAnalytics(){
 
           {/* ── WEEKLY POWER SHIFT ── */}
           {(()=>{
-            if(!enrichedTeams.length)return null;
+            if(!powerRows.length)return null;
             const stMap={};standingsData.forEach(s=>{stMap[s.team]=s;});
             const maxPts=Math.max(...standingsData.map(s=>s.pts||0),1);
             const ranked=enrichedTeams.map(t=>{
@@ -2275,7 +2319,7 @@ function MLSAnalytics(){
           return <div style={{animation:"fadeUp .4s ease"}}>
           <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-end",marginBottom:16,flexWrap:"wrap",gap:10}}>
             <div>
-              <div style={{fontFamily:T.display,fontWeight:700,fontSize:26,color:T.ink,letterSpacing:-.5}}>{season} Season Leaders{isArchiveSeason&&<span style={{marginLeft:10,fontSize:10,fontFamily:T.sans,fontWeight:700,color:T.textMute,background:`${T.textMute}15`,padding:"3px 7px",letterSpacing:1,verticalAlign:"middle"}}>ARCHIVE</span>}</div>
+              <div style={{fontFamily:T.display,fontWeight:700,fontSize:26,color:T.ink,letterSpacing:-.5}}>{viewingSeasonLabel} Season Leaders{isArchiveSeason&&<span style={{marginLeft:10,fontSize:10,fontFamily:T.sans,fontWeight:700,color:T.textMute,background:`${T.textMute}15`,padding:"3px 7px",letterSpacing:1,verticalAlign:"middle"}}>ARCHIVE</span>}</div>
               <div style={{fontSize:12,color:T.textMute,fontFamily:T.sans,marginTop:4}}>Top performers, formations, and weekly highlights across the {season} MLS season.</div>
             </div>
           </div>
@@ -2308,7 +2352,7 @@ function MLSAnalytics(){
             </div>;
             const nm=(p)=>p?p.name:"—";
             return <div style={{marginBottom:20}}>
-              <div style={{fontFamily:T.mono,fontSize:11,fontWeight:700,letterSpacing:"0.2em",textTransform:"uppercase",color:T.accent,marginBottom:8}}>{season} season at a glance</div>
+              <div style={{fontFamily:T.mono,fontSize:11,fontWeight:700,letterSpacing:"0.2em",textTransform:"uppercase",color:T.accent,marginBottom:8}}>{viewingSeasonLabel} season at a glance</div>
               <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(150px,1fr))",gap:8}}>
                 {cell("Players graded",ov.gradedPlayers.toLocaleString(),"minutes played > 0")}
                 {cell("Clubs graded",ov.clubs,"with a graded squad")}
@@ -2322,7 +2366,7 @@ function MLSAnalytics(){
                 </div>:null)}
               </div>
               <div style={{fontFamily:T.serif,fontStyle:"italic",fontSize:12,color:T.textDim,marginTop:6}}>
-                Read off the {season} record only. The table row is the stored standings' points leader — the archive does not establish whether those standings are final, so no championship is claimed{ov.assistsKnown?"":", and assists are unavailable for this season"}.
+                Read off the {viewingSeasonLabel} record only. The table row is the stored standings' points leader — the archive does not establish whether those standings are final, so no championship is claimed{ov.assistsKnown?"":", and assists are unavailable for this season"}.
               </div>
             </div>;
           })()}
@@ -2330,11 +2374,11 @@ function MLSAnalytics(){
           {/* ═══ INDEX TOP 25 ═══ */}
           {leadersView==="index"&&(()=>{
             const rows=seasonLeaderboard(players,{group:"ALL",limit:25});
-            if(!rows.length)return <div style={{padding:40,textAlign:"center",color:T.textMute,fontFamily:T.sans}}>No graded players in the {season} record.</div>;
+            if(!rows.length)return <div style={{padding:40,textAlign:"center",color:T.textMute,fontFamily:T.sans}}>No graded players in the {viewingSeasonLabel} record.</div>;
             return <div style={{background:T.surface,border:`1px solid ${T.border}`,borderRadius:0,overflow:"hidden"}}>
               <div style={{padding:"14px 18px",borderBottom:`2px solid ${T.ink}`,display:"flex",justifyContent:"space-between",alignItems:"baseline",flexWrap:"wrap",gap:8}}>
                 <div style={{fontFamily:T.display,fontWeight:700,fontSize:20,color:T.ink,letterSpacing:-.3}}>{season} Index {"·"} Top 25</div>
-                <div style={{fontSize:11,color:T.textMute,fontFamily:T.sans}}>By Overall grade, {season} season only {"·"} {rows[0].poolSize.toLocaleString()} graded players {"·"} equal grades share a rank</div>
+                <div style={{fontSize:11,color:T.textMute,fontFamily:T.sans}}>By Overall grade, {viewingSeasonLabel} season only {"·"} {rows[0].poolSize.toLocaleString()} graded players {"·"} equal grades share a rank</div>
               </div>
               {rows.map((p,i)=>leaderRow(p,i,true))}
             </div>;
@@ -2343,7 +2387,7 @@ function MLSAnalytics(){
           {/* ═══ BY POSITION ═══ */}
           {leadersView==="posboards"&&(()=>{
             const boards=POS_GROUPS.map(g=>({g,rows:seasonLeaderboard(players,{group:g,limit:10})})).filter(b=>b.rows.length);
-            if(!boards.length)return <div style={{padding:40,textAlign:"center",color:T.textMute,fontFamily:T.sans}}>No graded players in the {season} record.</div>;
+            if(!boards.length)return <div style={{padding:40,textAlign:"center",color:T.textMute,fontFamily:T.sans}}>No graded players in the {viewingSeasonLabel} record.</div>;
             return <div>
               <div style={{fontFamily:T.sans,fontSize:12,color:T.textMute,marginBottom:12}}>Each board ranks within its own position group for {season} only. Goalkeepers are graded and named on their own terms {"—"} Shot-Stop, Distribution, Command, Sweeping, Handling {"—"} because those five grades do not mean what the outfield names mean.</div>
               <div style={{display:"grid",gridTemplateColumns:isMobile?"1fr":"1fr 1fr",gap:16}}>
@@ -2432,7 +2476,7 @@ function MLSAnalytics(){
             // cannot be built for 2024/2025. Say that plainly instead of showing a build instruction
             // that implies the data is one command away.
             if(allLogs.length<11)return <div style={{padding:36,textAlign:"center",color:T.textMute,fontFamily:T.sans,fontSize:13,lineHeight:1.6}}>{isArchiveSeason
-              ?<>Team of the Week is built from per-match box scores, and the {season} archive does not carry them. It is available for the current season only.<div style={{marginTop:10}}><button onClick={()=>changeSeason(CURRENT_SEASON)} style={{background:T.ink,border:"none",color:T.bg,padding:"7px 14px",cursor:"pointer",fontFamily:T.sans,fontWeight:600,fontSize:12}}>Go to {CURRENT_SEASON} {"\u2192"}</button></div></>
+              ?<>Team of the Week is built from per-match box scores, and the {viewingSeasonLabel} archive does not carry them. It is available for the current season only.<div style={{marginTop:10}}><button onClick={()=>changeSeason(CURRENT_SEASON)} style={{background:T.ink,border:"none",color:T.bg,padding:"7px 14px",cursor:"pointer",fontFamily:T.sans,fontWeight:600,fontSize:12}}>Go to {CURRENT_SEASON} {"\u2192"}</button></div></>
               :<>Match log data needed — run <code>npm run fetch</code> with v5 script to populate.</>}</div>;
             const byDate={};allLogs.forEach(l=>{if(!byDate[l.dateKey])byDate[l.dateKey]=[];byDate[l.dateKey].push(l);});
             const dateKeys=Object.keys(byDate).sort();
@@ -2536,7 +2580,7 @@ function MLSAnalytics(){
             // 6C: form movement is computed from per-match ratings, which the archive caches do not
             // contain. No archive season can produce a mover; showing an empty board would read as
             // "nobody moved" rather than "this was never measured".
-            if(isArchiveSeason)return <div style={{padding:36,textAlign:"center",color:T.textMute,fontFamily:T.sans,fontSize:13,lineHeight:1.6}}>Risers &amp; Fallers compares each player{"\u2019"}s recent match ratings to their season average, and the {season} archive carries no per-match box scores. Form movement is a current-season measure.<div style={{marginTop:10}}><button onClick={()=>changeSeason(CURRENT_SEASON)} style={{background:T.ink,border:"none",color:T.bg,padding:"7px 14px",cursor:"pointer",fontFamily:T.sans,fontWeight:600,fontSize:12}}>Go to {CURRENT_SEASON} {"\u2192"}</button></div></div>;/*6C-MOVERS*/
+            if(isArchiveSeason)return <div style={{padding:36,textAlign:"center",color:T.textMute,fontFamily:T.sans,fontSize:13,lineHeight:1.6}}>Risers &amp; Fallers compares each player{"\u2019"}s recent match ratings to their season average, and the {viewingSeasonLabel} archive carries no per-match box scores. Form movement is a current-season measure.<div style={{marginTop:10}}><button onClick={()=>changeSeason(CURRENT_SEASON)} style={{background:T.ink,border:"none",color:T.bg,padding:"7px 14px",cursor:"pointer",fontFamily:T.sans,fontWeight:600,fontSize:12}}>Go to {CURRENT_SEASON} {"\u2192"}</button></div></div>;/*6C-MOVERS*/
             const withForm=players.filter(p=>p.matchLog&&p.matchLog.length>=5).map(p=>{
               const logs=p.matchLog;
               const allRatings=logs.map(m=>matchRating(m,p.position));
@@ -2616,7 +2660,7 @@ function MLSAnalytics(){
             const bootPool=ratedPlayers.filter(p=>(p.goals||0)>=1);
             const bootUsesAssists=assistsCoverageComplete(bootPool);
             const bootRace=goldenBootOrder(bootPool,{useAssists:bootUsesAssists}).slice(0,10);/*6B.1-BOOT*/
-            const archiveAwardNote=(!mvpUsesAssists||!bootUsesAssists)?`Assists are unavailable in the ${season} record, so the MVP score is computed without its assist term for every candidate and the Golden Boot does not use assists as a tiebreak. These archive races therefore run on reduced inputs and are not comparable to a season where assists exist.`:null;
+            const archiveAwardNote=(!mvpUsesAssists||!bootUsesAssists)?`Assists are unavailable in the ${viewingSeasonLabel} record, so the MVP score is computed without its assist term for every candidate and the Golden Boot does not use assists as a tiebreak. These archive races therefore run on reduced inputs and are not comparable to a season where assists exist.`:null;
             const doyRace=[...players].filter(p=>(p.position==="Defender"||p.position==="DF"||p.position==="DEF")&&(p.mins||0)>=200).sort((a,b)=>b.defense-a.defense).slice(0,10);
             const gkRace=[...players].filter(p=>(p.position==="GK"||p.position==="Goalkeeper")&&(p.mins||0)>=200).sort((a,b)=>b.overall-a.overall).slice(0,10);
             const youngRace=[...players].filter(p=>p.age&&+p.age<23&&(p.mins||0)>=200).sort((a,b)=>b.overall-a.overall).slice(0,10);

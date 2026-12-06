@@ -31,6 +31,7 @@
  */
 
 const fs = require("fs");
+const { CURRENT_SEASON, seasonConfig, auxiliarySeasonMatches } = require("./src/season/catalog.js");
 const { goldenBootBrief, isGoalRace } = require("./src/editorial/golden-boot.js");
 
 const CACHE = "public/data/mls-cache.json";
@@ -62,6 +63,8 @@ const TEST_MODE = process.env.TEST_MODE === "1";
 
 if (!fs.existsSync(CACHE)) { console.log("❌ " + CACHE + " not found. Run from repo root after a fetch."); writeStatus("no-cache"); process.exit(1); }
 const cache = JSON.parse(fs.readFileSync(CACHE, "utf8"));
+const season = seasonConfig(cache.season ?? CURRENT_SEASON);
+if (!season) throw Error("Articles require a recognized season key");
 
 // Keep exactly one current, verified scoring brief even if editorial generation is skipped.
 function readArticles() {
@@ -71,9 +74,11 @@ function readArticles() {
   } catch { return []; }
 }
 const previousArticles = readArticles();
-const previousGoalRace = previousArticles.find(a => a?.key === "golden-boot");
-const goalRace = goldenBootBrief(cache, previousGoalRace, new Date().toISOString());
-const otherArticles = previousArticles.filter(a => !isGoalRace(a));
+const inSeason = previousArticles.filter(a => auxiliarySeasonMatches(a, season.id));
+const previousGoalRace = inSeason.find(a => a.key === "golden-boot");
+const scoredBrief = goldenBootBrief(cache, previousGoalRace, new Date().toISOString());
+const goalRace = scoredBrief ? { ...scoredBrief, season: season.id } : null;
+const otherArticles = inSeason.filter(a => !isGoalRace(a));
 const current = [...(goalRace ? [goalRace] : []), ...otherArticles].slice(0, MAX_ARTICLES_KEPT);
 if (JSON.stringify(current) !== JSON.stringify(previousArticles)) {
   fs.writeFileSync(OUT, JSON.stringify(current, null, 1));
@@ -105,6 +110,7 @@ for (const m of matches) {
 // strings, no minutes) migrate automatically.
 let state = {};
 if (fs.existsSync(STATE)) { try { state = JSON.parse(fs.readFileSync(STATE, "utf8")); } catch {} }
+if (!auxiliarySeasonMatches(state, season.id)) state = {};
 const prevSnap = {};
 for (const [n, v] of Object.entries(state.playerTeams || {})) prevSnap[n] = typeof v === "string" ? { t: v, m: 0 } : v;
 const pendingOut = state.pendingOut || {};
@@ -137,7 +143,7 @@ for (const p of players) {
   facts.departures.push({ player: p.n, lastClub: tn(p.t), minutesThisSeason: p.m || 0 });
   announced.push(p.n);
 }
-const newState = { playerTeams: nowSnap, pendingOut, pendingIn, announced: announced.slice(-60), updated: new Date().toISOString() };
+const newState = { season: season.id, playerTeams: nowSnap, pendingOut, pendingIn, announced: announced.slice(-60), updated: new Date().toISOString() };
 
 // 3. Stat races (raw cache stats only — grades are client-side)
 const withMins = players.filter(p => (p.m || 0) >= 450);
@@ -154,8 +160,8 @@ facts.races.xgOverperformers = xgOver.slice(0, 2);
 facts.races.xgUnderperformers = xgOver.slice(-2).reverse();
 
 // 4. Table stories
-for (const conf of ["Eastern", "Western"]) {
-  const rows = standings.filter(s => s.conf === conf).sort((a, b) => b.pts - a.pts);
+for (const conf of (season.table === "single-table" ? ["MLS"] : ["Eastern", "Western"])) {
+  const rows = standings.filter(s => conf === "MLS" || s.conf === conf).sort((a, b) => b.pts - a.pts);
   if (rows.length) {
     const L = rows[0];
     facts.table[conf] = { leader: L.name, pts: L.pts, record: `${L.w}W-${L.d}D-${L.l}L`, gf: L.gf, ga: L.ga };
@@ -268,7 +274,7 @@ function validate(a) {
     if (isGoalRace(a)) continue;
     const { article, problems } = validate(a || {});
     const status = problems.length ? "pending" : "approved";
-    fresh.push({ ...article, created: now, status });
+    fresh.push({ ...article, season: season.id, created: now, status });
     console.log((status === "approved" ? "✅ " : "⏸  pending: ") + article.headline + (problems.length ? "   [" + problems.join("; ") + "]" : ""));
   }
 

@@ -42,6 +42,7 @@ function loadPrep() {
 }
 
 const fs = require("fs");
+const { seasonConfig, auxiliarySeasonMatches, divisionFor } = require("./src/season/catalog.js");
 
 const IDX = "public/index.html";
 const CACHE = "public/data/mls-cache.json";
@@ -51,6 +52,8 @@ if (!fs.existsSync(CACHE)) { console.log("❌ Run from repo root after a fetch."
 const engine = loadEngine();
 
 const cache = JSON.parse(fs.readFileSync(CACHE, "utf8"));
+const season = seasonConfig(cache.season);
+if (!season) throw Error("Ask context requires a recognized season key");
 const prep = loadPrep();
 const validated = cache.players.filter(r => r && r.n && r.t && typeof r.n === "string" && (r.m || 0) > 0).map(prep.validatePlayer);
 const ps = validated.map(prep.preparePlayerForGrading);
@@ -79,8 +82,10 @@ const recentResults = (cache.matches || [])
 let transfers = { arrivals: [], departures: [] };
 try {
   const st = JSON.parse(fs.readFileSync("public/data/articles-state.json", "utf8"));
-  const pt = st.playerTeams || {};
-  transfers.arrivals = (st.announced || []).map(n => [n, (pt[n] && pt[n].t) || null]).filter(a => a[1]);
+  if (auxiliarySeasonMatches(st, season.id)) {
+    const pt = st.playerTeams || {};
+    transfers.arrivals = (st.announced || []).map(n => [n, (pt[n] && pt[n].t) || null]).filter(a => a[1]);
+  }
 } catch (e) {}
 transfers.departures = (cache.players || []).filter(p => p && p.departed && p.n).map(p => [p.n, p.t]).slice(0, 40);
 
@@ -88,7 +93,7 @@ let newsroom = [];
 try {
   const arts = JSON.parse(fs.readFileSync("public/data/articles.json", "utf8"));
   newsroom = (Array.isArray(arts) ? arts : [])
-    .filter(a => a && a.status === "approved" && a.headline)
+    .filter(a => auxiliarySeasonMatches(a, season.id) && a.status === "approved" && a.headline)
     .sort((a, b) => String(b.created || "").localeCompare(String(a.created || "")))
     .slice(0, 10)
     .map(a => [String(a.created || "").slice(0, 10), a.kicker || "", a.headline, a.dek || ""]);
@@ -96,9 +101,10 @@ try {
 
 const ctx = {
   generated: new Date().toISOString(),
-  season: cache.season || 2026,
+  season: season.id,
+  seasonLabel: season.label,
   note: "grades: 42-99 scale computed by the USA Footy Index engine; player rows are [name, team, position, overall, goals, assists, tackles, minutes]; recentResults rows are [date, homeTeam, homeGoals, awayGoals, awayTeam], newest first; transfers holds confirmed arrivals/departures as [name, team]; newsroom rows are [date, kicker, headline, dek] from the Index's own published articles",
-  standings: (cache.standings || []).map(s => ({ team: s.team, name: s.name, conf: s.conf, pts: s.pts, w: s.w, d: s.d, l: s.l, gf: s.gf, ga: s.ga })),
+  standings: (cache.standings || []).map(s => ({ team: s.team, name: s.name, conf: season.table === "conferences" ? s.conf : undefined, division: divisionFor(season.id, s.team) || undefined, pts: s.pts, w: s.w, d: s.d, l: s.l, gf: s.gf, ga: s.ga })),
   recentResults,
   transfers,
   newsroom,
