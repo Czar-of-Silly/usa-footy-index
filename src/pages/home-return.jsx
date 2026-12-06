@@ -33,7 +33,13 @@ export function HomeReturn({ season, club, generated, matches, playoffs, players
   return <section aria-labelledby="return-visit-title" style={{border:`1px solid ${T.border}`,borderLeft:`3px solid ${T.accent}`,background:T.surface,padding:"10px 12px",margin:"10px 0 12px",minWidth:0}}>
     <h2 id="return-visit-title" style={{fontFamily:T.display,fontSize:17,color:T.ink,marginBottom:5}}>Since your last visit</h2>
     <ul style={{listStyle:"none",display:"grid",gap:4,fontFamily:T.sans,fontSize:13,color:T.text,overflowWrap:"anywhere"}}>
-      {changes.map(row=>{const [label,value]=copy(row);return <li key={row.type}><strong>{label}:</strong> {value}</li>;})}
+      {changes.map(row=>{
+        const [label,value]=copy(row);
+        const highlight=row.type==="result"||row.type==="grade";
+        return <li key={row.type}><strong>{label}:</strong>{" "}{highlight
+          ? <span key={value} className="home-update-highlight" style={{"--home-update-tint":T.accent+"30"}}>{value}</span>
+          : value}</li>;
+      })}
     </ul>
   </section>;
 }

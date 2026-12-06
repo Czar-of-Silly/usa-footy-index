@@ -134,6 +134,8 @@ export function MobileMyClub({ abbr, matches, playoffGames, onPick, children }) 
       </div>
       <button type="button" aria-expanded={open} aria-controls="home-my-club-details" onClick={()=>setOpen(v=>!v)} style={{minHeight:44,minWidth:44,padding:"0 7px",background:"none",color:T.ink,border:0,cursor:"pointer",fontFamily:T.sans,fontSize:12,fontWeight:700}}>{open?"Hide":"Details"}</button>
     </div>
-    <div id="home-my-club-details" hidden={!open}>{open&&children}</div>
+    <div id="home-my-club-details" className="home-club-details" hidden={!open}>
+      {open&&<div style={{overflow:"clip"}}>{children}</div>}
+    </div>
   </section>;
 }

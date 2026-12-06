@@ -776,6 +776,12 @@ function MLSAnalytics(){
     <div style={{minHeight:"100vh",background:"transparent",fontFamily:T.sans,color:T.text}}>
       <style>{`
         @keyframes wireScroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+        @keyframes homeClubReveal{from{grid-template-rows:0fr;opacity:.65}to{grid-template-rows:1fr;opacity:1}}
+        .home-club-details:not([hidden]){display:grid;grid-template-rows:1fr;animation:homeClubReveal 180ms ease-out}
+        .home-club-details>div{min-height:0}
+        @keyframes homeUpdateHighlight{from{background-color:var(--home-update-tint)}to{background-color:transparent}}
+        .home-update-highlight{animation:homeUpdateHighlight 950ms ease-out;border-radius:2px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+        @media(prefers-reduced-motion:reduce){.home-club-details:not([hidden]),.home-update-highlight{animation:none!important}}
         .wire-track:hover .wire-inner{animation-play-state:paused}
         @keyframes stampStrike{0%{opacity:0;transform:rotate(-2deg) scale(1.7);filter:blur(1.5px)}62%{opacity:1;transform:rotate(-8deg) scale(.96);filter:blur(0)}100%{opacity:1;transform:rotate(-7deg) scale(1)}}
         .stamp-strike{opacity:1;animation:stampStrike .5s cubic-bezier(.2,1.6,.35,1) .2s both}
