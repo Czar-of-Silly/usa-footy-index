@@ -16,14 +16,51 @@ export const UNAVAILABLE = "—"; // the site-wide "no value" glyph (em dash)
 // panel's axis and the loaders. Nothing reads the wall-clock year: `new Date().getFullYear()` used
 // to seed the season, which meant that on 1 January the app would request a cache that does not
 // exist. Data seasons are a property of the committed caches, not of today's date.
-export const AVAILABLE_SEASONS = [2026, 2025, 2024]; // newest first — display order
-export const CURRENT_SEASON = AVAILABLE_SEASONS[0];
-export const SEASONS_OLDEST_FIRST = [...AVAILABLE_SEASONS].sort((a, b) => a - b);
+import catalog from "../season/catalog.js";
 
-export function isAvailableSeason(v, available) {
-  const list = available || AVAILABLE_SEASONS;
-  const n = Number(v);
-  return Number.isInteger(n) && list.indexOf(n) >= 0;
+export const AVAILABLE_SEASONS = catalog.PUBLISHED_SEASONS;
+export const CURRENT_SEASON = catalog.CURRENT_SEASON;
+export const SEASONS_OLDEST_FIRST = [...AVAILABLE_SEASONS].reverse();
+export const seasonConfig = catalog.seasonConfig;
+
+export function seasonLabel(season) {
+  return seasonConfig(season)?.label ?? String(season);
+}
+
+// Resolve to the catalog's actual value type: existing keys are numbers; compound
+// seasons remain exact strings. Explicit declarations, not a Date or Number cast,
+// decide whether that identifier may select match data.
+function publishedId(value, available = AVAILABLE_SEASONS) {
+  if (typeof value !== "string" && typeof value !== "number") return undefined;
+  const id = available.find(candidate => String(candidate) === String(value));
+  return id === undefined ? undefined : seasonConfig(id)?.id;
+}
+
+export function isAvailableSeason(value, available) {
+  return publishedId(value, available) !== undefined;
+}
+
+// No filename is created for an upcoming or unknown key. These names are shared
+// by loaders, the route generator and the edge.
+export function seasonCacheFile(season, opts) {
+  const id = publishedId(season, opts?.available || AVAILABLE_SEASONS);
+  if (id === undefined) return null;
+  const current = opts?.current ?? CURRENT_SEASON;
+  return id === current ? "mls-cache.json" : "mls-cache-" + id + ".json";
+}
+
+export function seasonRouteFile(season, opts) {
+  const id = publishedId(season, opts?.available || AVAILABLE_SEASONS);
+  if (id === undefined) return null;
+  const current = opts?.current ?? CURRENT_SEASON;
+  return id === current ? "routes.json" : "archive-routes-" + id + ".json";
+}
+
+const chronology = [...SEASONS_OLDEST_FIRST, ...catalog.UPCOMING_SEASONS].map(String);
+function compareSeasons(a, b) {
+  const left = chronology.indexOf(String(a)), right = chronology.indexOf(String(b));
+  if (left >= 0 && right >= 0) return left - right;
+  return String(a).localeCompare(String(b));
 }
 
 // One parser. `classifySeasonParam` is the whole implementation; `parseSeasonParam` is a thin
@@ -40,14 +77,19 @@ export function classifySeasonParam(input, opts) {
   const fallback = (opts && opts.fallback !== undefined) ? opts.fallback : CURRENT_SEASON;
   let raw;
   if (input && typeof input === "object" && typeof input.get === "function") {
-    const got = input.get("season");
-    raw = got === null ? undefined : got;
+    // Keep the last-value rule across string and URLSearchParams inputs.
+    const all = typeof input.getAll === "function" ? input.getAll("season") : [input.get("season")];
+    raw = all[all.length - 1] ?? undefined;
   } else if (typeof input === "string" && (input.indexOf("=") >= 0 || input.charAt(0) === "?")) {
     const q = input.charAt(0) === "?" ? input.slice(1) : input;
     for (const part of q.split("&")) {
       const eq = part.indexOf("=");
       const key = eq < 0 ? part : part.slice(0, eq);
-      if (decodeURIComponent(key) === "season") raw = eq < 0 ? "" : decodeURIComponent(part.slice(eq + 1));
+      try {
+        if (decodeURIComponent(key) === "season") raw = eq < 0 ? "" : decodeURIComponent(part.slice(eq + 1));
+      } catch {
+        if (key === "season") raw = eq < 0 ? "" : part.slice(eq + 1);
+      }
     }
   } else if (input === "" ) {
     raw = undefined; // no query string at all — that is a clean URL, not a malformed one
@@ -55,7 +97,8 @@ export function classifySeasonParam(input, opts) {
     raw = input;
   }
   if (raw === undefined || raw === null) return { status: "missing", raw: null, season: fallback };
-  if (isAvailableSeason(raw, available)) return { status: "valid", raw: String(raw), season: Number(raw) };
+  const id = publishedId(raw, available);
+  if (id !== undefined) return { status: "valid", raw: String(raw), season: id };
   return { status: "invalid", raw: String(raw), season: fallback };
 }
 
@@ -72,11 +115,18 @@ export function parseSeasonParam(input, opts) {
 export function withSeason(path, season, opts) {
   const current = (opts && opts.current !== undefined) ? opts.current : CURRENT_SEASON;
   const p = String(path || "/");
-  const i = p.indexOf("?");
-  const base = i < 0 ? p : p.slice(0, i);
-  const parts = i < 0 ? [] : p.slice(i + 1).split("&").filter(x => x && x.slice(0, 7) !== "season=");
-  if (isAvailableSeason(season) && Number(season) !== current) parts.push("season=" + Number(season));
-  return parts.length ? base + "?" + parts.join("&") : base;
+  const hashIndex = p.indexOf("#");
+  const hash = hashIndex < 0 ? "" : p.slice(hashIndex);
+  const address = hashIndex < 0 ? p : p.slice(0, hashIndex);
+  const i = address.indexOf("?");
+  const base = i < 0 ? address : address.slice(0, i);
+  const parts = i < 0 ? [] : address.slice(i + 1).split("&").filter(part => {
+    try { return part && decodeURIComponent(part.split("=", 1)[0]) !== "season"; }
+    catch { return !!part; }
+  });
+  const id = publishedId(season, opts?.available || AVAILABLE_SEASONS);
+  if (id !== undefined && String(id) !== String(current)) parts.push("season=" + encodeURIComponent(id));
+  return (parts.length ? base + "?" + parts.join("&") : base) + hash;
 }
 
 // ─── SEASON CHANGE (Phase 6C.1) ──────────────────────────────────────────────
@@ -94,8 +144,8 @@ export function withSeason(path, season, opts) {
 export function planSeasonChange(state) {
   const available = (state && state.available) || AVAILABLE_SEASONS;
   const from = state && state.season;
-  const target = Number(state && state.target);
-  if (!isAvailableSeason(target, available) || target === from) return { kind: "ignore" };
+  const target = publishedId(state && state.target, available);
+  if (target === undefined || String(target) === String(from)) return { kind: "ignore" };
   const name = state && state.playerName;
   const canDrill = state && typeof state.canDrill === "function" ? state.canDrill : null;
   if (name && canDrill && canDrill(target, name)) return { kind: "drill", year: target, name };
@@ -104,7 +154,7 @@ export function planSeasonChange(state) {
 
 // One string for both paths that can clear Compare, so the explanation cannot drift.
 export function compareClearedNotice(from, to) {
-  return `Compare was cleared: those players were from the ${from} season. Add ${to} players to compare within one season — cross-season comparison needs stable player identities, which is a later phase.`;
+  return `Compare was cleared: those players were from the ${seasonLabel(from)} season. Add ${seasonLabel(to)} players to compare within one season — cross-season comparison needs stable player identities, which is a later phase.`;
 }
 
 // ─── UNKNOWN-VS-ZERO PRIMITIVES ──────────────────────────────────────────────
@@ -349,7 +399,7 @@ export function careerSummary(seasons, opts) {
   const gkCoverage = opts && typeof opts.gkCoverage === "function" ? opts.gkCoverage : null;
   const rows = (seasons || []).filter(s => s && s.year != null && !s.ambiguous && s.overall != null);
   if (!rows.length) return null;
-  const ordered = [...rows].sort((a, b) => a.year - b.year);
+  const ordered = [...rows].sort((a, b) => compareSeasons(a.year, b.year));
   const latest = ordered[ordered.length - 1];
   const peakEligible = (s) => !isGK || !gkCoverage || gkCoverage(s.year) !== false;
   let bestOverall = null, bestRank = null, mostMins = null, peakSub = null;
@@ -383,7 +433,7 @@ export function careerSummary(seasons, opts) {
 export function historySeries(allSeasons, seasons) {
   const rows = (seasons || []).filter(s => s && s.year != null && !s.ambiguous && s.overall != null);
   const years = (Array.isArray(allSeasons) && allSeasons.length ? allSeasons.slice() : rows.map(s => s.year))
-    .filter((y, i, a) => a.indexOf(y) === i).sort((a, b) => a - b);
+    .filter((y, i, a) => a.indexOf(y) === i).sort(compareSeasons);
   const byYear = Object.create(null);
   rows.forEach(s => { byYear[s.year] = s; });
   const points = years.map(y => ({ year: y, recorded: !!byYear[y], season: byYear[y] || null }));
@@ -400,7 +450,7 @@ export function historySeries(allSeasons, seasons) {
 // "2025 · LAFC · Grade 81 · #18 of 74 defenders · 2,103 minutes"
 export function seasonDescription(s) {
   if (!s) return "";
-  const bits = [String(s.year)];
+  const bits = [seasonLabel(s.year)];
   if (s.team) bits.push(s.team);
   if (s.overall != null) bits.push("Grade " + s.overall);
   if (s.posRank != null) bits.push("#" + s.posRank + (s.posOf != null ? " of " + s.posOf : "") + " " + (POS_GROUP_LABEL[s.posGroup] || ""));
@@ -413,7 +463,7 @@ export function seasonDescription(s) {
 export const IDENTITY_NOTE = "Seasons are matched by exact player name. A name that is spelled differently between sources, or shared by two players in the same season, is left unmatched rather than joined to the wrong player.";
 
 export function comparabilityWarning(archiveYears, currentSeason) {
-  const ys = (archiveYears || []).slice().sort((a, b) => a - b);
+  const ys = (archiveYears || []).slice().sort(compareSeasons);
   if (!ys.length) return null;
   return {
     headline: "Grades are not directly comparable across seasons.",

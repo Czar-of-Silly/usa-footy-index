@@ -29,11 +29,14 @@ function loadPrep() {
 }
 
 const fs = require("fs");
+const { seasonConfig, auxiliarySeasonMatches } = require("./src/season/catalog.js");
 const IDX = "public/index.html", CACHE = "public/data/mls-cache.json", OUT = "public/data/rank-history.json";
 if (!fs.existsSync(CACHE)) { console.log("❌ Run from repo root after a fetch."); process.exit(1); }
 
 const engine = loadEngine();
 const cache = JSON.parse(fs.readFileSync(CACHE, "utf8"));
+const season = seasonConfig(cache.season);
+if (!season) throw Error("Rank history requires a recognized season key");
 
 // Grading Integrity item 1: same canonical pipeline as the web app and every other build script.
 const prep = loadPrep();
@@ -66,9 +69,19 @@ const powerRank = {}; power.forEach((t, i) => { powerRank[t.team] = i + 1; });
 const day = new Date(cache.generated || Date.now()).toLocaleDateString("en-CA", { timeZone: "America/New_York" }); // YYYY-MM-DD in ET
 let hist = [];
 try { hist = JSON.parse(fs.readFileSync(OUT, "utf8")); if (!Array.isArray(hist)) hist = []; } catch { hist = []; }
-hist = hist.filter(h => h && h.day !== day);
-hist.push({ day, date: cache.generated || new Date().toISOString(), table: tableRank, grade: teamGrade, power: powerRank });
+// Keep the serving file scoped to the active season; retain an independent
+// history for each season so a rollover cannot import a previous week's ranks.
+const seasonPath = "public/data/rank-history-" + season.id + ".json";
+let sameSeason = [];
+try { sameSeason = JSON.parse(fs.readFileSync(seasonPath, "utf8")); } catch {}
+const byDay = new Map();
+for (const h of [...(Array.isArray(sameSeason) ? sameSeason : []), ...hist]) {
+  if (auxiliarySeasonMatches(h, season.id) && h.day !== day) byDay.set(h.day, h);
+}
+hist = [...byDay.values()];
+hist.push({ season: season.id, day, date: cache.generated || new Date().toISOString(), table: tableRank, grade: teamGrade, power: powerRank });
 hist.sort((a, b) => Date.parse(a.date) - Date.parse(b.date));
 hist = hist.slice(-120);
+fs.writeFileSync(seasonPath, JSON.stringify(hist));
 fs.writeFileSync(OUT, JSON.stringify(hist));
 console.log("✅ rank-history: " + hist.length + " snapshot(s), latest " + day + " — power #1 " + power[0].team + ", grade #1 " + Object.entries(teamGrade).sort((a, b) => b[1] - a[1])[0][0] + ", table #1 " + table[0].team);

@@ -26,34 +26,35 @@ function loadPrep() {
 }
 
 const fs = require("fs");
-const CACHE = "public/data/mls-cache.json";
 const SITE = "https://usfootyindex.com";
 
 async function main() {
   const { slugify, playerSlugIndex } = await import("./src/routing/routes.mjs");
-  const { AVAILABLE_SEASONS, CURRENT_SEASON } = await import("./src/analytics/archive.mjs");
+  const { AVAILABLE_SEASONS, CURRENT_SEASON, seasonCacheFile, seasonRouteFile } = await import("./src/analytics/archive.mjs");
   const prep = loadPrep();
   const validatedRows = players => players.filter(r => r && r.n && r.t && typeof r.n === "string").map(prep.validatePlayer);
   const archivesOnly = process.argv.includes("--archives-only");
-  if (!archivesOnly && !fs.existsSync(CACHE)) throw new Error("Run from repo root after a fetch.");
+  const currentCache = "public/data/" + seasonCacheFile(CURRENT_SEASON);
+  if (!archivesOnly && !fs.existsSync(currentCache)) throw new Error("Run from repo root after a fetch.");
 
   for (const season of AVAILABLE_SEASONS) {
     if (season === CURRENT_SEASON) continue;
-    const archive = JSON.parse(fs.readFileSync("public/data/mls-cache-" + season + ".json", "utf8"));
-    if (Number(archive.season) !== season || !archive.players?.length) throw new Error("Missing or mislabeled " + season + " archive rows.");
+    const archive = JSON.parse(fs.readFileSync("public/data/" + seasonCacheFile(season), "utf8"));
+    if (archive.season !== season || !archive.players?.length) throw new Error("Missing or mislabeled " + season + " archive rows.");
     const { fromSlug } = playerSlugIndex(validatedRows(archive.players), p => p.n, p => p.t, (_, i) => i);
     // The edge needs only names, never current or archived grades/stats/headshots.
     const players = Object.fromEntries(Object.entries(fromSlug).map(([slug, p]) => [slug, p.n]));
-    fs.writeFileSync("public/data/archive-routes-" + season + ".json", JSON.stringify({ season, players }) + "\n");
+    fs.writeFileSync("public/data/" + seasonRouteFile(season), JSON.stringify({ season, players }) + "\n");
     console.log("✅ " + season + " archive routes: " + Object.keys(players).length + " players");
   }
-  if (!archivesOnly) buildCurrentRoutes({ slugify, playerSlugIndex, validatedRows, prep });
+  if (!archivesOnly) buildCurrentRoutes({ slugify, playerSlugIndex, validatedRows, prep, currentCache, currentSeason: CURRENT_SEASON, currentRoutes: seasonRouteFile(CURRENT_SEASON) });
 }
 
-function buildCurrentRoutes({ slugify, playerSlugIndex, validatedRows, prep }) {
+function buildCurrentRoutes({ slugify, playerSlugIndex, validatedRows, prep, currentCache, currentSeason, currentRoutes }) {
 const engine = loadEngine();
 const MLS_TEAMS = (() => { try { return require("module").createRequire(__filename)("./src/data/teams.mjs").MLS_TEAMS; } catch (e) { const t = require("fs").readFileSync("src/data/teams.mjs", "utf8"); const m = t.match(/const MLS_TEAMS = \[([\s\S]*?)\];/); return m ? eval("[" + m[1] + "]") : []; } })();
-const cache = JSON.parse(fs.readFileSync(CACHE, "utf8"));
+const cache = JSON.parse(fs.readFileSync(currentCache, "utf8"));
+if (cache.season !== currentSeason || !cache.players?.length) throw new Error("Missing or mislabeled " + currentSeason + " current-season rows.");
 
 const ps = validatedRows(cache.players).map(prep.preparePlayerForGrading);
 const rated = ps.filter(p => (p.raw.m || 0) > 0);
@@ -78,7 +79,7 @@ for (const s of standings) { const name = teamName[s.team] || s.name; teams[slug
 for (const t of MLS_TEAMS) { const slug = slugify(t.name); if (!teams[slug]) teams[slug] = { abbr: t.abbr, name: t.name, conf: t.conf || null, g: null, pts: null, rank: null, logo: null }; }
 
 const fixtures = (cache.matches || []).filter(m => !m.completed && m.home && m.away && m.date && Date.parse(m.date) > Date.now() - 3 * 3600e3).sort((a, b) => a.date.localeCompare(b.date)).map(m => ({ id: m.id, home: m.home, away: m.away, date: m.date, status: m.status || "" }));
-fs.writeFileSync("public/data/routes.json", JSON.stringify({ generated: cache.generated, season: cache.season, players, teams, fixtures }));
+fs.writeFileSync("public/data/" + currentRoutes, JSON.stringify({ generated: cache.generated, season: cache.season, players, teams, fixtures }));
 
 // sitemap: sections + teams + rated players
 const lastmod = (cache.generated || new Date().toISOString()).slice(0, 10);

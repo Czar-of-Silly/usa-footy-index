@@ -12,18 +12,19 @@
 // prefix to avoid collisions) + GK fields. Downstream (fetch-data.js) joins
 // these onto the player cache by sportecId.
 //
-// NOTE: SEASON_ID changes once per year. Update SEASON_ID each February for the
-// new MLS season (the stats page URL shows it: .../#season=MLS-SEA-XXXXXX).
+// Use the catalog’s explicitly selected season and its verified Opta ID.
 
 const fs = require("fs");
 const path = require("path");
 const https = require("https");
 const { MLS_REGULAR_SEASON } = require("./src/data/current-scoring.js");
+const { requireFeedSeason, isOptaSeasonRow } = require("./src/data/feed-season.js");
+const SEASON = requireFeedSeason();
 
 // ─── Config ──────────────────────────────────────────────────────────────
 const HOST = "stats-api.mlssoccer.com";
 const COMPETITION = MLS_REGULAR_SEASON;          // MLS Regular Season
-const SEASON_ID = "MLS-SEA-0001KA";            // 2026 — UPDATE EACH FEBRUARY
+const SEASON_ID = SEASON.providers.opta.seasonId;
 const PER_PAGE = 500;
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36";
 
@@ -104,13 +105,14 @@ async function main() {
       throw e;
     }
     const meta = data.stats_info;
-    if (meta?.competition_id !== COMPETITION || meta?.season_id !== SEASON_ID || !Array.isArray(data.player_statistics)) {
+    if (!isOptaSeasonRow(meta, SEASON) || !Array.isArray(data.player_statistics)) {
       throw new Error("Unexpected competition, season or player stats payload");
     }
     const arr = data.player_statistics;
     let newCount = 0;
     for (const p of arr) {
       totalRaw++;
+      if (!isOptaSeasonRow(p, SEASON)) throw new Error("Out-of-scope Opta player row");
       const id = p.player_id;
       if (!id) continue;
       // The API emits one row per player/club. Keep each scoring stint; the
@@ -132,12 +134,15 @@ async function main() {
   }
 
   const ids = Object.keys(players);
+  if (!ids.length) throw new Error("No player records in verified Opta season");
   const gks = ids.filter(id => players[id].goal_keeper).length;
   const out = {
     meta: {
       source: "stats-api.mlssoccer.com (official Opta)",
       competition_id: COMPETITION,
       season_id: SEASON_ID,
+      season: SEASON.providers.opta.year,
+      site_season: SEASON.id,
       fetched_at: new Date().toISOString(),
       player_count: ids.length,
       goalkeepers: gks,

@@ -10,7 +10,33 @@ permissions:
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 jobs:
+  season-window:
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    outputs:
+      publish: ${{ steps.window.outputs.publish }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check the deliberately enabled season window
+        id: window
+        run: |
+          node <<'JS'
+          const fs = require('node:fs');
+          const { requireFeedSeason, dateInSeason } = require('./src/data/feed-season.js');
+          const season = requireFeedSeason();
+          const enabled = dateInSeason(new Date().toISOString(), season);
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'publish=' + enabled + '\n');
+          fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, enabled
+            ? 'Refresh enabled for ' + season.id + '.\n'
+            : 'No live season refresh: preserving ' + season.id + ' outside its verified feed window.\n');
+          JS
   update-data:
+    needs: season-window
+    if: needs.season-window.outputs.publish == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout latest
@@ -55,9 +81,11 @@ jobs:
         run: node merge-salary-and-dp.js
         timeout-minutes: 5
 
-      # Season-tagged copy for the historical loader (2026 == current season).
+      # Season-tagged copy follows the deliberately selected feed, not the calendar.
       - name: Tag current-season copy
-        run: cp public/data/mls-cache.json public/data/mls-cache-2026.json
+        run: |
+          season=$(node -p 'require("./src/data/feed-season.js").requireFeedSeason().id')
+          cp public/data/mls-cache.json "public/data/mls-cache-${season}.json"
 
       # Fail closed: a broken cache never gets committed or deployed.
       - name: Validate cache

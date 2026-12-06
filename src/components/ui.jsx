@@ -40,7 +40,7 @@ export function StatChip({label,value,color=T.text}){
 export function Select({value,onChange,options,label,width=140}){
   return <div style={{display:"flex",alignItems:"center",gap:8}}>
     {label&&<span style={{fontSize:11,color:T.textMute,fontWeight:600,letterSpacing:1,fontFamily:T.sans,whiteSpace:"nowrap",textTransform:"uppercase"}}>{label}</span>}
-    <select value={value} onChange={e=>onChange(e.target.value)} style={{appearance:"none",WebkitAppearance:"none",background:T.surface,border:`1px solid ${T.border}`,color:T.text,padding:"7px 28px 7px 10px",borderRadius:0,fontFamily:T.sans,fontWeight:500,fontSize:12,cursor:"pointer",outline:"none",width,backgroundImage:`url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23A09A90'/%3E%3C/svg%3E")`,backgroundRepeat:"no-repeat",backgroundPosition:"right 10px center"}}>
+    <select aria-label={label} value={value} onChange={e=>onChange(e.target.value)} style={{appearance:"none",WebkitAppearance:"none",background:T.surface,border:`1px solid ${T.border}`,color:T.text,padding:"7px 28px 7px 10px",borderRadius:0,fontFamily:T.sans,fontWeight:500,fontSize:12,cursor:"pointer",outline:"none",width,backgroundImage:`url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23A09A90'/%3E%3C/svg%3E")`,backgroundRepeat:"no-repeat",backgroundPosition:"right 10px center"}}>
       {options.map(o=>{const v=Array.isArray(o)?o[0]:o,l=Array.isArray(o)?o[1]:o;return <option key={v} value={v}>{l}</option>;})}
     </select>
   </div>;

@@ -18,7 +18,10 @@ const ASA = "https://app.americansocceranalysis.com/api/v1/mls";
 const SOFA = "https://api.sofascore.com/api/v1";
 const MLS_TOURNAMENT = 242;
 
-const CY = new Date().getFullYear();
+const { requireFeedSeason, dateInSeason, seasonLocalDay, validateOptaCache, espnScheduleEventInSeason, espnScoreDates, espnRegularScoreboard, espnStandingsGroups, espnStandingScope } = require("./src/data/feed-season.js");
+const SEASON = requireFeedSeason();
+const { espn: espnSeason, opta: optaSeason, asa: asaSeason } = SEASON.providers;
+const asaStage = new URLSearchParams({ stage_name: asaSeason.stageName || "Regular Season" }).toString();
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 // Reliability: every ESPN and ASA request goes through this. It used to be a bare fetch with no
 // timeout and no retry, so one hung socket consumed the whole 20-minute step budget and failed the
@@ -87,7 +90,7 @@ async function main() {
   console.log("\n  USA Footy Index — Data Fetcher v4");
   console.log("  ESPN + ASA + MLS Official (Opta) — ALL REAL DATA");
   console.log("  ═══════════════════════════════════════\n");
-  const output = { generated: new Date().toISOString(), season: CY, players: [], standings: [], matches: [], dataSources: [] };
+  const output = { generated: new Date().toISOString(), season: SEASON.id, players: [], standings: [], matches: [], dataSources: [] };
 
   // ═══════════════════════════════════════════════════════════════════════
   // SOURCE 1: ESPN
@@ -97,12 +100,13 @@ async function main() {
   console.log("  [ESPN] Standings...");
   const teamInfo = {};
   try {
-    const d = await get(`${ESPN_V2}/standings`);
-    for (const conf of (d?.children||[])) for (const e of (conf?.standings?.entries||[])) {
+    const d = await get(`${ESPN_V2}/standings?season=${espnSeason.standingsSeason}&seasontype=${espnSeason.standingsType}`);
+    for (const group of espnStandingsGroups(d, SEASON)) for (const e of group.standings.entries) {
       const t=e?.team||{},s={};(e?.stats||[]).forEach(x=>{s[x.name]=x.value;});
       const a=norm(t.abbreviation);if(!a)continue;
-      teamInfo[a]={id:t.id,name:t.displayName||t.name,conf:String(conf?.abbreviation||"").includes("East")?"Eastern":"Western",logo:t.logos?.[0]?.href||null};
-      output.standings.push({team:a,name:teamInfo[a].name,conf:teamInfo[a].conf,w:Math.round(s.wins||0),d:Math.round(s.ties||0),l:Math.round(s.losses||0),pts:Math.round(s.points||0),gf:Math.round(s.pointsFor||0),ga:Math.round(s.pointsAgainst||0),logo:teamInfo[a].logo});
+      const scope = espnStandingScope(SEASON, group, e, a);
+      teamInfo[a]={id:t.id,name:t.displayName||t.name,...scope,logo:t.logos?.[0]?.href||null};
+      output.standings.push({team:a,name:teamInfo[a].name,...scope,w:Math.round(s.wins||0),d:Math.round(s.ties||0),l:Math.round(s.losses||0),pts:Math.round(s.points||0),gf:Math.round(s.pointsFor||0),ga:Math.round(s.pointsAgainst||0),logo:teamInfo[a].logo});
     }
     console.log(`          ✅ ${output.standings.length} teams`);
   } catch(e){console.error("          ❌",e.message);}
@@ -122,16 +126,26 @@ async function main() {
 
   console.log("  [ESPN] Boxscores...");
   const espn=Object.create(null), espnDirectory=new Map(); let gameIds=[];
-  let scoreboardFailures=0;
+  let scoreboardFailures=0, scopeFailure=null;
   // ESPN rejects YYYYMMDD-YYYYMMDD ranges for this league. Its year query
   // yields the season once; keep the same regular-season scope as ASA and MLS.
   const seasonLimit=1000;
   try {
     const leagueClubIds=new Set(Object.values(teamInfo).filter(t=>t.id).map(t=>String(t.id)));
     if(leagueClubIds.size!==30)throw new Error("Incomplete ESPN MLS club list; cannot verify regular-season games");
-    gameIds=completedEspnRegularSeasonGames(await get(`${ESPN}/scoreboard?dates=${CY}&limit=${seasonLimit}`), CY, seasonLimit, leagueClubIds);
+    const payloads = await Promise.all(espnScoreDates(espnSeason).map(dates => get(`${ESPN}/scoreboard?dates=${encodeURIComponent(dates)}&limit=${seasonLimit}`)));
+    let board;
+    try { board = espnRegularScoreboard(payloads, SEASON, seasonLimit); }
+    catch (e) { scopeFailure = e; throw scopeFailure; }
+    gameIds=completedEspnRegularSeasonGames(board, espnSeason.year, seasonLimit * payloads.length, leagueClubIds, espnSeason.slug);
+    if (gameIds.length > SEASON.regularSeasonMatches * leagueClubIds.size / 2) {
+      scopeFailure = new Error("ESPN schedule exceeds configured regular-season match count");
+      throw scopeFailure;
+    }
   } catch (e) {
+    if (scopeFailure) throw scopeFailure;
     scoreboardFailures++;
+    gameIds=[];
     console.warn(`          ⚠️ ${e.message}`);
   }
   console.log(`          Found ${gameIds.length} games`);
@@ -145,7 +159,9 @@ async function main() {
     const eventId = gameIds[i + batchIndex];
     try{
     const d = correctEspnAppearance(eventId, summary);
-    if(Array.isArray(d?.rosters))for(const tr of d.rosters)for(const e of(Array.isArray(tr?.roster)?tr.roster:[])){
+    const c = d?.header?.competitions?.[0], eventDate = c?.date;
+    const scopedBoxscore = String(d?.header?.id) === String(eventId) && String(c?.id) === String(eventId) && dateInSeason(eventDate, SEASON);
+    if(scopedBoxscore && Array.isArray(d?.rosters))for(const tr of d.rosters)for(const e of(Array.isArray(tr?.roster)?tr.roster:[])){
       if(!hasEspnAppearance(e))continue;
       const athlete=e.athlete, id=athlete.id && String(athlete.id);
       if(!id)continue;
@@ -157,8 +173,6 @@ async function main() {
       if(!espn[id])espn[id]={mins:0,shots:0,sot:0,games:0,matchLog:[],seen:new Set()};
       const stats=espn[id];
       if(stats.seen.has(eventId))continue;
-      const c=d.header?.competitions?.[0], eventDate=c?.date;
-      if(typeof eventDate!=="string" || !Number.isFinite(Date.parse(eventDate)))continue;
       const values=Object.fromEntries(e.stats.map(s=>[s.name,Number.isInteger(s.value)&&s.value>=0?s.value:null]));
       const eventValue=k=>values[k]??null;
       const score=side=>{
@@ -176,7 +190,7 @@ async function main() {
         g:eventValue("totalGoals"),a:eventValue("goalAssists"),sh:eventValue("totalShots"),sot:eventValue("shotsOnTarget"),
         fl:eventValue("foulsCommitted"),yc:eventValue("yellowCards"),rc:eventValue("redCards"),hs:score("home"),as:score("away")});
     }
-    if(d?.rosters?.length === 2 && d.rosters.every(tr=>hasEspnPlayerStats(tr?.roster)))completeBoxscores++;
+    if(scopedBoxscore && d?.rosters?.length === 2 && d.rosters.every(tr=>hasEspnPlayerStats(tr?.roster)))completeBoxscores++;
     }catch{}bd++;if(bd%10===0)process.stdout.write(`          ${bd}/${gameIds.length}\r`);
     }
     await sleep(200);
@@ -215,7 +229,7 @@ async function main() {
     // The old "advance by 1000 until a short page" loop assumed fixed-size pages, which ASA does not
     // do — it returns every remaining row. That is harmless only while the endpoint stays under 1000
     // rows, and nothing guarantees it will.
-    const page=await collectPaged(get,(off)=>`${ASA}/players/xgoals?season_name=${CY}&stage_name=Regular+Season${off?`&offset=${off}`:""}`,(r)=>r.player_id,{delayMs:300});
+    const page=await collectPaged(get,(off)=>`${ASA}/players/xgoals?season_name=${encodeURIComponent(asaSeason.seasonName)}&${asaStage}${off?`&offset=${off}`:""}`,(r)=>r.player_id,{delayMs:300});
     for(const p of page.rows){asaXG[p.player_id]={xg:p.xgoals||0,xa:p.xassists||0,shots:p.shots||0,sot:p.shots_on_target||0,goals:p.goals,assists:p.primary_assists,kp:p.key_passes||0,mins:p.minutes_played||0,pos:p.general_position||""};}
     console.log(`          ✅ ${Object.keys(asaXG).length} players (${page.requests} request${page.requests===1?"":"s"}, stopped: ${page.stop}${page.duplicates?`, ${page.duplicates} duplicate rows ignored`:""}${page.totalMismatch?`, ⚠ ${page.totalMismatch}`:""})`);
   }catch(e){console.error("          ❌",e.message);}
@@ -224,7 +238,7 @@ async function main() {
   console.log("  [ASA]  Goals Added...");
   const asaGA=Object.create(null);
   try{
-    const page=await collectPaged(get,(off)=>`${ASA}/players/goals-added?season_name=${CY}&stage_name=Regular+Season${off?`&offset=${off}`:""}`,(r)=>r.player_id,{delayMs:300});
+    const page=await collectPaged(get,(off)=>`${ASA}/players/goals-added?season_name=${encodeURIComponent(asaSeason.seasonName)}&${asaStage}${off?`&offset=${off}`:""}`,(r)=>r.player_id,{delayMs:300});
     for(const p of page.rows){const n=p.player_id;if(!asaGA[n])asaGA[n]={dribbling:0,fouling:0,interrupting:0,passing:0,receiving:0,shooting:0,total:0};
     for(const a of(p.data||[])){const k=a.action_type?.toLowerCase();if(k&&asaGA[n][k]!==undefined)asaGA[n][k]=a.goals_added_raw||0;}
     asaGA[n].total=asaGA[n].dribbling+asaGA[n].fouling+asaGA[n].interrupting+asaGA[n].passing+asaGA[n].receiving+asaGA[n].shooting;}
@@ -235,7 +249,7 @@ async function main() {
   console.log("  [ASA]  xPass...");
   const asaPass=Object.create(null);
   try{
-    const page=await collectPaged(get,(off)=>`${ASA}/players/xpass?season_name=${CY}&stage_name=Regular+Season${off?`&offset=${off}`:""}`,(r)=>r.player_id,{delayMs:300});
+    const page=await collectPaged(get,(off)=>`${ASA}/players/xpass?season_name=${encodeURIComponent(asaSeason.seasonName)}&${asaStage}${off?`&offset=${off}`:""}`,(r)=>r.player_id,{delayMs:300});
     for(const p of page.rows){const n=p.player_id;asaPass[n]={pp:p.pass_completion_percentage?Math.round(p.pass_completion_percentage*1000)/10:0,xpp:p.xpass_completion_percentage?Math.round(p.xpass_completion_percentage*1000)/10:0,poe:p.passes_completed_over_expected?Math.round(p.passes_completed_over_expected*100)/100:0,att:p.attempted_passes||0};}
     console.log(`          ✅ ${Object.keys(asaPass).length} players (${page.requests} request${page.requests===1?"":"s"}, stopped: ${page.stop}${page.duplicates?`, ${page.duplicates} duplicate rows ignored`:""}${page.totalMismatch?`, ⚠ ${page.totalMismatch}`:""})`);
   }catch(e){console.error("          ❌",e.message);}
@@ -262,7 +276,7 @@ async function main() {
     for(const {name,espnId} of espnDirectory.values())if(!idByName[name])idByName[name]=espnId;
     const withId=Object.entries(idByName).map(([name,espnId])=>({name,espnId}));
     let done=0,found=0;
-    const CORE="https://sports.core.api.espn.com/v2/sports/soccer/leagues/usa.1/seasons/"+CY+"/types";
+    const CORE="https://sports.core.api.espn.com/v2/sports/soccer/leagues/usa.1/seasons/"+espnSeason.year+"/types";
     async function fetchDef(r){
       for(const st of[1,2]){
         try{
@@ -304,13 +318,13 @@ async function main() {
   try {
     const statsPath = path.join(__dirname, "public", "data", "stats-cache.json");
     if (!fs.existsSync(statsPath)) throw new Error("stats-cache.json missing — run `node fetch-mls-stats.js` first.");
-    const sc = JSON.parse(fs.readFileSync(statsPath, "utf8"));
+    const sc = validateOptaCache(JSON.parse(fs.readFileSync(statsPath, "utf8")), SEASON);
     mlsStatsCache = sc;
     mlsStats = sc.players || {};
     const gkCount = Object.values(mlsStats).filter(p => p.goal_keeper).length;
     console.log(`          ✅ ${Object.keys(mlsStats).length} players (${gkCount} GK), keyed by sportecId`);
   } catch (e) {
-    console.error(`          ❌ ${e.message}`);
+    throw new Error("Could not load season-scoped Opta stats: " + e.message);
   }
   // Empty Sofascore stubs so any residual references resolve harmlessly.
   const sofaStats = {}, sofaValues = {}, sofaImages = {}, sofaPlayerIds = {};
@@ -375,7 +389,7 @@ async function main() {
       ht:      p.height || null,
       wt:      p.weight || null,
       headshot: p.headshot || null,
-      verifiedSeasonTeams: verifiedSeasonStints(mlsStatsCache, CY, p.sportecId)
+      verifiedSeasonTeams: verifiedSeasonStints(mlsStatsCache, optaSeason.year, p.sportecId)
         .map(stint=>currentClubs.get(stint.team_id)).filter(Boolean),
       // Full MLS record attached for enrichment fields:
       _mls:    p
@@ -440,7 +454,7 @@ async function main() {
     const ms = (sid && mlsStats[sid]) || {};
     const ed = find(rp, rpIndex, espnDef) || {};   // [ESPN DEF] tackles/interceptions
     const hasMLS = !!(ms.normalized_player_minutes);
-    const { fl, yc, rc, appearances } = currentDiscipline(mlsStatsCache, CY, sid);
+    const { fl, yc, rc, appearances } = currentDiscipline(mlsStatsCache, optaSeason.year, sid);
     const matchLog = verifiedLog(e);
 
     const hasESPN = (e.games || 0) > 0;
@@ -485,7 +499,7 @@ async function main() {
       // ESPN
       matchLog,
       matchLogCoverage: matchLogCoverage(matchLog.length, appearances),
-      ...currentScoring(mlsStatsCache, CY, sid, xg),
+      ...currentScoring(mlsStatsCache, optaSeason.year, sid, xg),
       sh: e.shots || xg.shots || 0,
       so: e.sot || xg.sot || 0,
       fl, yc, rc,
@@ -520,7 +534,7 @@ async function main() {
       chc: ms.chances || 0,                                 // chance involvement
       gop: ms.goal_opportunities || 0,
       // Passing and flair counts keep their official definitions.
-      ...currentAdvancedCounts(mlsStatsCache, CY, sid),
+      ...currentAdvancedCounts(mlsStatsCache, optaSeason.year, sid),
       passPerf: ms.adv_passing_performance != null ? Math.round(ms.adv_passing_performance * 10) / 10 : 0,
       // Official xG + new analytics
       oxg: Math.round((ms.xG || 0) * 100) / 100,            // official Opta xG
@@ -567,7 +581,7 @@ async function main() {
     // Get 2 weeks back and 4 weeks forward
     for(let d=-14;d<=28;d++){
       const dt=new Date(now);dt.setDate(dt.getDate()+d);
-      dates.push(dt.toISOString().slice(0,10).replace(/-/g,""));
+      if (dateInSeason(dt.toISOString(), SEASON)) dates.push(seasonLocalDay(dt.toISOString()).replace(/-/g,""));
     }
     const allMatches=[];
     const seen=new Set();
@@ -577,7 +591,7 @@ async function main() {
         try{
           const d=await get(`${ESPN}/scoreboard?dates=${dt}`);
           for(const ev of(d?.events||[])){
-            if(seen.has(ev.id))continue;seen.add(ev.id);
+            if(!espnScheduleEventInSeason(ev, SEASON)||seen.has(ev.id))continue;seen.add(ev.id);
             const c=ev?.competitions?.[0]||{};const h=c?.competitors?.find(x=>x.homeAway==="home")||{};const a=c?.competitors?.find(x=>x.homeAway==="away")||{};
             allMatches.push({id:ev.id,date:ev.date,status:c?.status?.type?.description,completed:c?.status?.type?.completed,home:norm(h?.team?.abbreviation),away:norm(a?.team?.abbreviation),homeScore:h?.score,awayScore:a?.score});
           }
@@ -733,14 +747,14 @@ async function main() {
   // missing runs are required before departed:true (feed blips happen).
   // The app excludes flagged players from team-strength math only.
   for (const [index, player] of retained.entries()) {
-    const current = currentScoring(mlsStatsCache, CY, player.sportecId);
-    const { fl, yc, rc, appearances } = currentDiscipline(mlsStatsCache, CY, player.sportecId);
+    const current = currentScoring(mlsStatsCache, optaSeason.year, player.sportecId);
+    const { fl, yc, rc, appearances } = currentDiscipline(mlsStatsCache, optaSeason.year, player.sportecId);
     const id = espnMatches.get(retainedRoster[index]);
     const matchLog = verifiedLog(espn[id]);
     const ids = { ...player.ids };
     if(id) ids.espn=id;
     else delete ids.espn;
-    output.players.push({ ...player, ...currentAdvancedCounts(mlsStatsCache, CY, player.sportecId), ids, g: current.g ?? player.g, as: current.as ?? player.as,
+    output.players.push({ ...player, ...currentAdvancedCounts(mlsStatsCache, optaSeason.year, player.sportecId), ids, g: current.g ?? player.g, as: current.as ?? player.as,
       fl, yc, rc, matchLog, matchLogCoverage: matchLogCoverage(matchLog.length, appearances),
       games: appearances ?? matchLog.length });
   }
@@ -749,30 +763,7 @@ async function main() {
   const noLogs = eligibleLogs.filter(p=>p.matchLogCoverage.observed===0).length;
   console.log(`  [ESPN] ${eligibleLogs.length-noLogs}/${eligibleLogs.length} players over 900 minutes have a match log`);
 
-  const outDir = path.join(__dirname, "public", "data"); // [PATHFIX] app reads public/data
-  if (!fs.existsSync(outDir)) fs.mkdirSync(outDir, { recursive: true });
   const json = JSON.stringify(output);
-  fs.writeFileSync(path.join(outDir, "mls-cache.json"), json);
-
-  // Auto-backup if data quality is good
-  try {
-    // [BACKUP GATE: MLS] key on stats the MLS Opta feed actually provides
-    const aer = output.players.filter(p => (p.arl || 0) > 0 || (p.clr || 0) > 0).length;
-    const oxg = output.players.filter(p => (p.oxg || 0) > 0).length;
-    const xg = output.players.filter(p => p.xg > 0).length;
-    if (aer >= 200 && xg >= 50) {
-      const backupDir = path.join(__dirname, "data", "backups"); // [PATHFIX] backups stay out of public/
-      if (!fs.existsSync(backupDir)) fs.mkdirSync(backupDir, { recursive: true });
-      const ts = new Date().toISOString().replace(/[:.]/g, "-").substring(0, 19);
-      fs.writeFileSync(path.join(backupDir, `mls-cache-${ts}.json`), json);
-      // Keep last 10 backups
-      const backups = fs.readdirSync(backupDir).filter(f => f.startsWith("mls-cache-")).sort().reverse();
-      for (const f of backups.slice(10)) fs.unlinkSync(path.join(backupDir, f));
-      console.log(`  💾 Backup saved (aerials:${aer} oxg:${oxg} xg:${xg})`);
-    } else {
-      console.log(`  ⚠️  Skipped backup — data quality low (aerials:${aer} oxg:${oxg} xg:${xg})`);
-    }
-  } catch(e) { console.log(`  Backup error: ${e.message}`); }
   const mb = (Buffer.byteLength(json) / 1048576).toFixed(2);
 
   // Count what we got
@@ -784,7 +775,7 @@ async function main() {
   const withPass = output.players.filter(p => p.pp > 0).length;
 
   console.log(`\n  ═══════════════════════════════════════`);
-  console.log(`  ✅ data/mls-cache.json (${mb} MB)`);
+  console.log(`  Candidate data/mls-cache.json (${mb} MB)`);
   console.log(`  ${output.standings.length} teams · ${output.players.length} players · ${gameIds.length} games`);
   console.log(`  Multi-source: ${merged} | Single-source: ${partial} | Skipped: ${skipped}`);
   console.log(`  ─────────────────────────────────────`);
@@ -807,7 +798,7 @@ async function main() {
   console.log(`  ASA      Salaries: ${withSalary}`);
   console.log(`  Now sourced from official MLS (Opta):`);
   console.log(`    season goals, primary assists, fouls, cards, aerials, clearances, pressures and GK save quality`);
-  console.log(`  Season: ${CY} · ${output.generated}\n`);
+  console.log(`  Season: ${SEASON.id} · ${output.generated}\n`);
 
   // ─── DATA QUALITY ASSERTIONS ───
   // Fail the build if data quality is poor — triggers GitHub Actions email alert
@@ -826,10 +817,32 @@ async function main() {
     console.log(`\n  Pipeline failing to alert on data quality regression.`);
     console.log(`  Existing cache values were preserved where possible (see fallback logs above).`);
     process.exit(1);
-  } else {
-    console.log("  ✅ Core data quality checks passed");
-    if (espnHealth.warning) console.log(`  ⚠️ ${espnHealth.warning}\n`);
   }
+  const outDir = path.join(__dirname, "public", "data"); // [PATHFIX] app reads public/data
+  if (!fs.existsSync(outDir)) fs.mkdirSync(outDir, { recursive: true });
+  fs.writeFileSync(path.join(outDir, "mls-cache.json"), json);
+
+  // Auto-backup if data quality is good
+  try {
+    // [BACKUP GATE: MLS] key on stats the MLS Opta feed actually provides
+    const aer = output.players.filter(p => (p.arl || 0) > 0 || (p.clr || 0) > 0).length;
+    const oxg = output.players.filter(p => (p.oxg || 0) > 0).length;
+    const xg = output.players.filter(p => p.xg > 0).length;
+    if (aer >= 200 && xg >= 50) {
+      const backupDir = path.join(__dirname, "data", "backups"); // [PATHFIX] backups stay out of public/
+      if (!fs.existsSync(backupDir)) fs.mkdirSync(backupDir, { recursive: true });
+      const ts = new Date().toISOString().replace(/[:.]/g, "-").substring(0, 19);
+      fs.writeFileSync(path.join(backupDir, `mls-cache-${ts}.json`), json);
+      // Keep last 10 backups
+      const backups = fs.readdirSync(backupDir).filter(f => f.startsWith("mls-cache-")).sort().reverse();
+      for (const f of backups.slice(10)) fs.unlinkSync(path.join(backupDir, f));
+      console.log(`  💾 Backup saved (aerials:${aer} oxg:${oxg} xg:${xg})`);
+    } else {
+      console.log(`  ⚠️  Skipped backup — data quality low (aerials:${aer} oxg:${oxg} xg:${xg})`);
+    }
+  } catch(e) { console.log(`  Backup error: ${e.message}`); }
+  console.log("  ✅ Core data quality checks passed");
+  if (espnHealth.warning) console.log(espnHealth.warning);
 }
 
 main().catch(e => { console.error("\n  ❌ Fatal:", e.message); process.exit(1); });

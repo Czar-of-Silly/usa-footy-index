@@ -2,7 +2,7 @@ const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("fs"); const os = require("os"); const path = require("path"); const { spawnSync } = require("child_process");
 const ROOT = path.join(__dirname, "..");
-const now = Date.now();
+const now = Date.parse("2026-12-06T04:00:00Z");
 const iso = (d) => new Date(d).toISOString();
 function cache(over = {}) {
   const teams = "ATL ATX CLT CHI CIN COL CLB DAL DC HOU LA LAFC MIA MIN MTL NSH NE NYC RBNY ORL PHI POR RSL SD SJ SEA SKC STL TOR VAN".split(" ");
@@ -13,9 +13,14 @@ function cache(over = {}) {
   return { generated: iso(now - 3600e3), season: 2026, dataSources: ["ESPN", "ASA", "MLS Official (Opta)"], players, standings, matches, ...over };
 }
 function run(c) {
-  const f = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "usfi-")), "cache.json"); fs.writeFileSync(f, JSON.stringify(c));
-  const r = spawnSync(process.execPath, [path.join(ROOT, "validate-cache.js"), f], { encoding: "utf8" });
-  return { code: r.status, out: r.stdout + r.stderr };
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "usfi-"));
+  try {
+    const f = path.join(dir, "cache.json"), clock = path.join(dir, "clock.js");
+    fs.writeFileSync(f, JSON.stringify(c));
+    fs.writeFileSync(clock, "Date.now = () => " + now);
+    const r = spawnSync(process.execPath, ["--require", clock, path.join(ROOT, "validate-cache.js"), f], { encoding: "utf8" });
+    return { code: r.status, out: r.stdout + r.stderr };
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 }
 test("a healthy cache passes", () => { const r = run(cache()); assert.equal(r.code, 0, r.out); });
 test("a postponed fixture with a past kickoff passes", () => {
@@ -35,4 +40,16 @@ test("duplicate player, literal 'null', bad points and a future 'completed' matc
 test("missing sources or too few players fail", () => {
   let c = cache({ dataSources: [] }); assert.equal(run(c).code, 1);
   c = cache(); c.players = c.players.slice(0, 100); assert.equal(run(c).code, 1);
+});
+
+
+test("a pending season label or cross-season fixture cannot pass live-cache validation", () => {
+  assert.match(run(cache({ season: "2027-sprint" })).out, /does not match enabled season 2026/);
+  const c = cache();
+  c.matches[0].date = "2027-02-20T20:00:00Z";
+  c.players[0].matchLog = [{ date: "2027-02-20T20:00:00Z" }];
+  const r = run(c);
+  assert.equal(r.code, 1);
+  assert.match(r.out, /match 1 is outside the enabled season/);
+  assert.match(r.out, /match log is outside the enabled season/);
 });

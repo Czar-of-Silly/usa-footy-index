@@ -1,5 +1,6 @@
 // pages/methodology.jsx — extracted verbatim from the former inline app (Phase 5.3). Do not edit behaviour here without tests.
 import { archiveAuxiliary } from "../analytics/archive.mjs";
+import { feedWindowContains } from "../season/catalog.js";
 import { espnBoxscoreHealth } from "../data/source-health.js";
 import { T } from "../theme.mjs";
 import { fmtET, fmtETTime, nextRefreshUTC } from "../util/format.mjs";
@@ -32,10 +33,13 @@ export function MethodologyView({season,currentSeason,cacheMeta,pipeStatus,rankH
   const withMV=players.filter(p=>+p.marketValue>0).length;
   const withLog=players.filter(p=>p.matchLog&&p.matchLog.length>=5).length;
   const snaps=Array.isArray(rankHistory)?rankHistory:[];
-  const nxt=nextRefreshUTC();
+  const planned=nextRefreshUTC();
+  const nxt=!isArchive&&feedWindowContains(season,planned)?planned:null;
+  const updating=!isArchive&&feedWindowContains(season,Date.now());
+  const nextLabel=isArchive?"Archive; not scheduled":nxt?fmtETTime(nxt):"Paused until a verified season is active";
   const steps=pipeStatus&&pipeStatus.steps?pipeStatus.steps:null;
   const espnCoverage=espnBoxscoreHealth(cacheMeta?.espnBoxscores);
-  const stale=ageH!=null&&ageH>96;
+  const stale=updating&&ageH!=null&&ageH>96;
   const H=(t,id)=><h3 id={id} style={{fontFamily:T.display,fontWeight:700,fontSize:isMobile?22:26,color:T.ink,margin:"34px 0 10px",lineHeight:1.15,scrollMarginTop:80}}>{t}</h3>;
   const P=(c)=><p style={{fontFamily:T.serif,fontSize:15,lineHeight:1.65,color:T.text,margin:"0 0 12px"}}>{c}</p>;
   const K=(c)=><code style={{fontFamily:T.mono,fontSize:12.5,background:T.card,padding:"1px 5px",border:`1px solid ${T.borderLt}`}}>{c}</code>;
@@ -61,9 +65,9 @@ export function MethodologyView({season,currentSeason,cacheMeta,pipeStatus,rankH
       {!isArchive&&cacheMeta&&Row("ESPN player boxscores",espnCoverage.label,espnCoverage.status==="ok")}
       {steps&&Object.entries(steps).map(([k,v])=>Row("Pipeline · "+k,v+(k==="articles"&&pipeStatus.articleReasonLabel?" — "+pipeStatus.articleReasonLabel:""),v==="ok"))}
       {Row("Ranking snapshots on file",snaps.length?`${snaps.length} (since ${fmtET(snaps[0].date)})`:"none yet")}
-      {Row("Next scheduled refresh",nxt?fmtETTime(nxt):"—")}
+      {Row("Next scheduled refresh",nextLabel)}
     </div>
-    {P(<>The masthead shows the same update time. If the record is more than four days old, or a source fails, a warning strip appears at the top of every page rather than presenting stale numbers as current.</>)}
+    {P(<>The masthead shows the same update time. During the active feed window, a warning appears if the record is more than four days old or a source fails. Outside that window the site preserves the last verified season instead of switching feeds by date.</>)}
 
     {H("How a grade is built","grade")}
     <GradeFlow isMobile={isMobile}/>
@@ -110,7 +114,7 @@ export function MethodologyView({season,currentSeason,cacheMeta,pipeStatus,rankH
     {P(<>The Index is independent and not affiliated with Major League Soccer, its clubs, or any data provider.</>)}
 
     {H("Update schedule","schedule")}
-    {P(<>The record refreshes the morning after each MLS match day: <b>Sunday, Wednesday, Thursday and Saturday at 7:00 AM ET</b>. Each run re-fetches every source, validates the cache (bad dates, duplicates, missing fields, impossible tables and fixtures wrongly marked upcoming all block the publish), snapshots the rankings, regenerates player and match pages, rebuilds the sitemap and then attempts the briefs. Next refresh: <b>{nxt?fmtETTime(nxt):"—"}</b>.</>)}
+    {P(<>During the active feed window, refreshes run <b>Sunday, Wednesday, Thursday and Saturday at 11:00 UTC</b>. Each run re-fetches every source, validates the cache (bad dates, duplicates, missing fields, impossible tables and fixtures wrongly marked upcoming all block the publish), snapshots the rankings, regenerates player and match pages, rebuilds the sitemap and then attempts the briefs. Next refresh: <b>{nextLabel}</b>.</>)}
 
     {H("Limitations","limits")}
     <ul style={{fontFamily:T.serif,fontSize:15,lineHeight:1.65,color:T.text,paddingLeft:22,margin:"0 0 12px"}}>

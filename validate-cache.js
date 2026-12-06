@@ -3,6 +3,8 @@
 //   node validate-cache.js            (validates public/data/mls-cache.json)
 //   node validate-cache.js path.json  (validates another file)
 const fs = require("fs");
+const { requireFeedSeason, dateInSeason } = require("./src/data/feed-season.js");
+const expectedSeason = requireFeedSeason();
 const path = process.argv[2] || "public/data/mls-cache.json";
 if (!fs.existsSync(path)) { console.log("❌ " + path + " not found"); process.exit(1); }
 const c = JSON.parse(fs.readFileSync(path, "utf8"));
@@ -17,7 +19,7 @@ if (!isDate(c.generated)) problems.push("generated is not a valid ISO date: " + 
 else if (now - Date.parse(c.generated) > 2 * 864e5) warn.push("generated is more than 2 days old (" + c.generated + ")");
 else if (Date.parse(c.generated) - now > 3600e3) problems.push("generated is in the future: " + c.generated);
 if (!Array.isArray(c.dataSources) || !c.dataSources.length) problems.push("dataSources missing or empty");
-if (!Number.isInteger(c.season)) problems.push("season is not an integer");
+if (c.season !== expectedSeason.id) problems.push("cache season does not match enabled season " + expectedSeason.id);
 
 // ── players
 const ps = Array.isArray(c.players) ? c.players : [];
@@ -33,7 +35,9 @@ ps.forEach((p, i) => {
     if (badStr(v)) { literalNull++; if (literalNull <= 5) problems.push("player " + p.n + " has literal '" + v + "' in " + f); }
     if (typeof v === "number" && !Number.isFinite(v)) problems.push("player " + p.n + " has non-finite " + f);
   }
-  if (p.m != null && (p.m < 0 || p.m > 40 * 90 * 1.2)) problems.push("player " + p.n + " impossible minutes " + p.m);
+  if (Array.isArray(p.matchLog) && p.matchLog.some(m => !dateInSeason(m?.date, expectedSeason)))
+    problems.push("player " + p.n + " match log is outside the enabled season");
+  if (p.m != null && (p.m < 0 || p.m > expectedSeason.regularSeasonMatches * 90 * 1.2)) problems.push("player " + p.n + " impossible minutes " + p.m);
 });
 if (missingReq) problems.push(missingReq + " players missing n/t/p");
 if (literalNull > 5) problems.push("(" + (literalNull - 5) + " more literal null/undefined strings)");
@@ -45,10 +49,14 @@ const teams = new Set();
 for (const s of st) {
   if (!s.team || !s.name) { problems.push("standings row missing team/name"); continue; }
   if (teams.has(s.team)) problems.push("duplicate standings team " + s.team); teams.add(s.team);
-  if (!["Eastern", "Western"].includes(s.conf)) problems.push(s.team + " bad conf " + s.conf);
+  if (expectedSeason.table !== "single-table" && !["Eastern", "Western"].includes(s.conf))
+    problems.push(s.team + " bad conf " + s.conf);
+  if (expectedSeason.table === "single-table" && s.leagueRank != null &&
+      (!Number.isInteger(s.leagueRank) || s.leagueRank < 1 || s.leagueRank > st.length))
+    problems.push(s.team + " invalid official league rank");
   for (const f of ["w", "d", "l", "pts", "gf", "ga"]) if (!Number.isInteger(s[f]) || s[f] < 0) problems.push(s.team + " bad " + f + "=" + s[f]);
   if (Number.isInteger(s.w) && Number.isInteger(s.d) && Number.isInteger(s.pts) && s.pts !== 3 * s.w + s.d) problems.push(s.team + " pts " + s.pts + " != 3W+D " + (3 * s.w + s.d));
-  if (Number.isInteger(s.w) && s.w + s.d + s.l > 40) problems.push(s.team + " played " + (s.w + s.d + s.l) + " games");
+  if (Number.isInteger(s.w) && s.w + s.d + s.l > expectedSeason.regularSeasonMatches) problems.push(s.team + " played " + (s.w + s.d + s.l) + " games");
 }
 
 // ── matches / fixtures
@@ -56,6 +64,7 @@ const ms = Array.isArray(c.matches) ? c.matches : [];
 const mids = new Set();
 for (const m of ms) {
   if (!isDate(m.date)) { problems.push("match " + m.id + " invalid date " + m.date); continue; }
+  if (!dateInSeason(m.date, expectedSeason)) problems.push("match " + m.id + " is outside the enabled season");
   if (m.id) { if (mids.has(m.id)) problems.push("duplicate match id " + m.id); mids.add(m.id); }
   if (!m.home || !m.away) problems.push("match " + m.id + " missing teams");
   if (teams.size && (!teams.has(m.home) || !teams.has(m.away))) warn.push("match " + m.id + " team not in standings: " + m.home + "/" + m.away);

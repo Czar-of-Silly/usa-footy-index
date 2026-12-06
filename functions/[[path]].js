@@ -2,7 +2,7 @@
 // per route (title, description, canonical, Open Graph, Twitter, JSON-LD) so link previews
 // and crawlers see real player/team metadata. Static assets never reach this function
 // (see public/_routes.json). /api/* is handled by the more specific functions/api/*.js.
-import { classifySeasonParam, CURRENT_SEASON, withSeason } from "../src/analytics/archive.mjs";
+import { classifySeasonParam, CURRENT_SEASON, seasonLabel, seasonRouteFile, withSeason } from "../src/analytics/archive.mjs";
 
 const SITE = "https://usfootyindex.com";
 const SITE_NAME = "USA Footy Index";
@@ -32,33 +32,34 @@ const SECTIONS = {
 const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 // Archive pages use only names, never current-season facts.
-function archiveMeta(kind, slug, season, name) {
+function archiveMeta(kind, slug, season, name, opts) {
   const subject = name || (kind === "players" ? "MLS player" : "MLS team");
   return {
-    title: subject + " — " + season + " MLS archive | " + SITE_NAME,
-    desc: "Browse the " + season + " MLS archive on USA Footy Index.",
-    url: SITE + withSeason("/" + kind + "/" + slug, season),
+    title: subject + " — " + seasonLabel(season) + " MLS archive | " + SITE_NAME,
+    desc: "Browse the " + seasonLabel(season) + " MLS archive on USA Footy Index.",
+    url: SITE + withSeason("/" + kind + "/" + slug, season, opts),
     image: DEFAULT_IMG, card: "summary_large_image", noindex: true,
   };
 }
 
-function seasonForSearch(search) {
+function seasonForSearch(search, opts) {
   // Match the client parser, including invalid and duplicate season parameters.
-  try { return classifySeasonParam(search).season; } catch { return CURRENT_SEASON; }
+  try { return classifySeasonParam(search, opts).season; } catch { return CURRENT_SEASON; }
 }
 
 // Pure: given the current route data and optional archive player index, return metadata + status.
-export function metaFor(path, routes, search = "", archive = null) {
+export function metaFor(path, routes, search = "", archive = null, opts) {
   path = (path || "/").replace(/\/+$/, "") || "/";
   let meta = null, status = 200;
   let sec = SECTIONS[path], canonPath = path;
   if (typeof sec === "string") { canonPath = sec; sec = SECTIONS[sec]; }
   const seg = path.split("/").filter(Boolean);
+  const season = seasonForSearch(search, opts);
+  const compoundArchive = season !== CURRENT_SEASON && typeof season === "string";
 
   if ((seg[0] === "players" || seg[0] === "teams") && seg[1]) {
     let slug;
     try { slug = decodeURIComponent(seg[1]); } catch {}
-    const season = seasonForSearch(search);
     const records = routes?.[seg[0]];
     const record = slug && records && Object.hasOwn(records, slug) ? records[slug] : null;
     if (season !== CURRENT_SEASON) {
@@ -67,10 +68,10 @@ export function metaFor(path, routes, search = "", archive = null) {
       const names = archive?.season === season ? archive.players : null;
       const name = seg[0] === "players" ? (slug && names && Object.hasOwn(names, slug) ? names[slug] : null) : record?.name;
       if (name) {
-        meta = archiveMeta(seg[0], slug, season, name);
+        meta = archiveMeta(seg[0], slug, season, name, opts);
       } else {
         status = 404;
-        meta = { title: "Not found | " + SITE_NAME, desc: "That page does not exist in the Index.", url: SITE + withSeason(path, season), image: DEFAULT_IMG, card: "summary_large_image", noindex: true };
+        meta = { title: "Not found | " + SITE_NAME, desc: "That page does not exist in the Index.", url: SITE + withSeason(path, season, opts), image: DEFAULT_IMG, card: "summary_large_image", noindex: true };
       }
     } else if (record && seg[0] === "players") {
       const p = record;
@@ -78,7 +79,7 @@ export function metaFor(path, routes, search = "", archive = null) {
       const stats = [p.gl != null ? p.gl + " G" : null, p.as != null ? p.as + " A" : null, p.m != null ? p.m + " min" : null].filter(Boolean).join(", ");
       meta = {
         title: p.n + " \u2014 " + p.pos + ", " + (p.tn || p.t) + grade + " | " + SITE_NAME,
-        desc: p.n + " (" + p.pos + ", " + (p.tn || p.t) + "): USA Footy Index grade " + (p.g != null ? p.g : "not yet rated") + (stats ? " \u00b7 " + stats : "") + " in the " + routes.season + " MLS season. Grades, per-90 production, match log and comparisons.",
+        desc: p.n + " (" + p.pos + ", " + (p.tn || p.t) + "): USA Footy Index grade " + (p.g != null ? p.g : "not yet rated") + (stats ? " \u00b7 " + stats : "") + " in the " + seasonLabel(routes.season) + " MLS season. Grades, per-90 production, match log and comparisons.",
         url: SITE + "/players/" + slug,
         image: p.h ? SITE + "/" + p.h.replace(/^\.?\//, "") : DEFAULT_IMG,
         card: p.h ? "summary" : "summary_large_image",
@@ -99,10 +100,15 @@ export function metaFor(path, routes, search = "", archive = null) {
       meta = { title: "Not found | " + SITE_NAME, desc: "That page does not exist in the Index.", url: SITE + path, image: DEFAULT_IMG, card: "summary_large_image", noindex: true };
     }
   } else if (seg[0] === "matchup" && seg[1]) {
-    const parts = decodeURIComponent(seg[1]).toLowerCase().split("-v-");
-    const byCode = {}; if (routes && routes.teams) for (const t of Object.values(routes.teams)) byCode[String(t.abbr || "").toLowerCase()] = t;
+    let parts = [];
+    try { parts = decodeURIComponent(seg[1]).toLowerCase().split("-v-"); } catch {}
+    const byCode = Object.create(null); if (routes && routes.teams) for (const t of Object.values(routes.teams)) byCode[String(t.abbr || "").toLowerCase()] = t;
     const H = byCode[parts[0]], A = byCode[parts[1]];
-    if (H && A) {
+    if (H && A && compoundArchive) {
+      // A pairing is selectable from the league directory, but the current fixture
+      // data says nothing about a matchup in a separate competition.
+      meta = archiveMeta("matchup", H.abbr.toLowerCase() + "-v-" + A.abbr.toLowerCase(), season, H.name + " v " + A.name, opts);
+    } else if (H && A) {
       const fx = routes.fixtures && routes.fixtures.find(f => (f.home === H.abbr && f.away === A.abbr) || (f.home === A.abbr && f.away === H.abbr));
       const home = fx && fx.home === A.abbr ? A : H, away = home === H ? A : H;
       meta = {
@@ -116,6 +122,12 @@ export function metaFor(path, routes, search = "", archive = null) {
       status = 404;
       meta = { title: "Not found | " + SITE_NAME, desc: "That matchup is not in the Index.", url: SITE + path, image: DEFAULT_IMG, card: "summary_large_image", noindex: true };
     }
+  } else if (compoundArchive && (Array.isArray(sec) || path === "/")) {
+    meta = {
+      title: (sec?.[0] || SITE_NAME) + " — " + seasonLabel(season) + " archive",
+      desc: "Browse the " + seasonLabel(season) + " MLS archive on USA Footy Index.",
+      url: SITE + withSeason(canonPath, season, opts), image: DEFAULT_IMG, card: "summary_large_image", noindex: true,
+    };
   } else if (Array.isArray(sec)) {
     meta = { title: sec[0] + " | " + SITE_NAME, desc: sec[1], url: SITE + canonPath, image: DEFAULT_IMG, card: "summary_large_image" };
   } else if (path !== "/") {
@@ -140,12 +152,16 @@ export async function onRequest({ request, env }) {
   if ((seg[0] === "players" || seg[0] === "teams" || seg[0] === "matchup") && seg[1]) {
     const season = seasonForSearch(url.search);
     const archivePlayer = seg[0] === "players" && season !== CURRENT_SEASON;
-    const dataPath = archivePlayer ? "/data/archive-routes-" + season + ".json" : "/data/routes.json";
+    const dataSeason = archivePlayer ? season : CURRENT_SEASON;
+    const dataPath = "/data/" + seasonRouteFile(dataSeason);
     try {
       const r = await env.ASSETS.fetch(new URL(dataPath, url.origin));
       if (r.ok) {
-        if (archivePlayer) archive = await r.json();
-        else routes = await r.json();
+        const data = await r.json();
+        if (data?.season === dataSeason) {
+          if (archivePlayer) archive = data;
+          else routes = data;
+        }
       }
     } catch {}
   }
