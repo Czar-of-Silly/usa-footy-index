@@ -8,7 +8,7 @@ const fs = require("fs");
 const path = require("path");
 const { currentScoring, retainMissingPlayers, uniqueRosterPlayers } = require("./src/data/current-scoring.js");
 const { currentDiscipline, verifiedSeasonStints } = require("./src/data/current-discipline.js");
-const { matchEspnPlayers, matchLogCoverage, espnMissingPinnedProfiles } = require("./src/data/espn-match-identity.js");
+const { matchEspnPlayers, matchLogCoverage, espnMissingPinnedProfiles, correctEspnAppearance } = require("./src/data/espn-match-identity.js");
 const { currentAdvancedCounts } = require("./src/data/advanced-counts.js");
 
 const ESPN = "https://site.api.espn.com/apis/site/v2/sports/soccer/usa.1";
@@ -141,10 +141,10 @@ async function main() {
   const BOX_BATCH=4, boxDeadline=Date.now()+5*60*1000;
   for(let i=0;i<gameIds.length&&Date.now()<boxDeadline;i+=BOX_BATCH){
     const batch=await Promise.all(gameIds.slice(i,i+BOX_BATCH).map(gid=>get(`${ESPN_WEB}/summary?event=${gid}`).catch(()=>null)));
-    for(const [batchIndex, d] of batch.entries()){
+    for(const [batchIndex, summary] of batch.entries()){
     const eventId = gameIds[i + batchIndex];
     try{
-
+    const d = correctEspnAppearance(eventId, summary);
     if(Array.isArray(d?.rosters))for(const tr of d.rosters)for(const e of(Array.isArray(tr?.roster)?tr.roster:[])){
       if(!hasEspnAppearance(e))continue;
       const athlete=e.athlete, id=athlete.id && String(athlete.id);
@@ -165,10 +165,10 @@ async function main() {
         const raw=c.competitors?.find(q=>q.homeAway===side)?.score;
         return (typeof raw==="number"&&Number.isInteger(raw)&&raw>=0)||(typeof raw==="string"&&/^\d+$/.test(raw))?Number(raw):null;
       };
-      const mins=e.starter?90:e.subbedIn?30:90;
+      const mins=e.correctedFixtureAppearance?null:e.starter?90:e.subbedIn?30:90;
       stats.seen.add(eventId);
       stats.games++;
-      stats.mins+=mins;
+      stats.mins+=mins??0;
       stats.shots+=eventValue("totalShots")??0;
       stats.sot+=eventValue("shotsOnTarget")??0;
       const opp=d.rosters.find(x=>x!==tr)?.team?.abbreviation||"";
