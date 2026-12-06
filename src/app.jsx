@@ -13,13 +13,14 @@ import { MLS_TEAMS } from "./data/teams.mjs";
 import { computeGrades, normPos } from "./grading/engine.mjs";
 import { preparePlayerForGrading, validatePlayer } from "./grading/prepare-player.mjs";
 import { AskDesk } from "./pages/ask.jsx";
+import { CompactWire, HomeReturn } from "./pages/home-return.jsx";
 import { HomePlayoffSlate } from "./pages/home-playoff-slate.jsx";
 import { MatchupView } from "./pages/matchup.jsx";
 import { PlayoffsView } from "./pages/playoffs.jsx";
 import { MatchupsView } from "./pages/matchups.jsx";
 import { MethodologyView } from "./pages/methodology.jsx";
 import { hasSeasonPreview, SeasonPreview } from "./pages/season-preview.jsx";
-import { FollowClubCTA, MyClubDesk, MyClubPicker, readMyClub, writeMyClub } from "./pages/my-club.jsx";
+import { FollowClubCTA, MobileMyClub, MyClubDesk, MyClubPicker, readMyClub, writeMyClub } from "./pages/my-club.jsx";
 import { ROUTE_PATHS, SITE_TITLE, decodeRouteSegment, hasExtraDetailSegments, playerSlugIndex, sectionForPath, slugify } from "./routing/routes.mjs";
 import { feedWindowContains, auxiliarySeasonMatches, divisionFor, seasonConfig } from "./season/catalog.js";
 import { DARK, LIGHT, T, gb, gc, gl, vc } from "./theme.mjs";
@@ -117,6 +118,7 @@ function MLSAnalytics(){
   const[rankHistory,setRankHistory]=useState(null);
   const[teamFormData,setTeamFormData]=useState(null);
   const[homePlayoffs,setHomePlayoffs]=useState([]);
+  const[playoffFeedReady,setPlayoffFeedReady]=useState(false);
   const[pipeStatus,setPipeStatus]=useState(null);
   const[showGrading,setShowGrading]=useState(false);
   const[showAbout,setShowAbout]=useState(false);
@@ -218,8 +220,12 @@ function MLSAnalytics(){
     if(tab!=="front" || season!==2026)return;
     let active=true;
     fetch("/data/playoffs-2026.json").then(r=>r.ok?r.json():null).then(data=>{
-      if(active)setHomePlayoffs(data?.season===2026&&Array.isArray(data.games)?data.games:[]);
-    }).catch(()=>{if(active)setHomePlayoffs([]);});
+      if(active){
+        const valid=data?.season===2026&&Array.isArray(data.games);
+        setHomePlayoffs(valid?data.games:[]);
+        setPlayoffFeedReady(valid);
+      }
+    }).catch(()=>{if(active){setHomePlayoffs([]);setPlayoffFeedReady(false);}});
     return ()=>{active=false;};
   },[tab,season]);
 
@@ -1199,8 +1205,17 @@ function MLSAnalytics(){
               <div style={{fontFamily:T.serif,fontSize:14.5,color:T.text,lineHeight:1.55}}>{body}</div>
               {meta&&<div style={{fontFamily:T.mono,fontSize:11.5,letterSpacing:"0.1em",textTransform:"uppercase",color:T.textDim,fontWeight:600,marginTop:8}}>{meta}</div>}
             </div>);
+          const clubDesk=myClub?<MyClubDesk abbr={myClub} teams={enrichedTeams} standings={standingsData} matches={matchesData} players={players} logos={teamLogos} isMobile={isMobile} onChange={setMyClub}
+              verifiedForm={publishedClubForm(teamFormData,season,standingsData.find(s=>s.team===myClub))} playoffGames={season===2026?homePlayoffs:[]}
+              onPlayer={p=>setSel(p)} onTeam={ab=>{setExpandTeam(ab);setTeamLevel(1);goTab("teams");}} onMatchup={(h,a)=>openMatchup(h,a)}
+              onCard={fx=>{const st={};standingsData.forEach(s=>{st[s.team]=s;});const teams=enrichedTeams.map(t=>{const s=st[t.abbr]||{};return{...t,pts:s.pts,w:s.w,dr:s.d,l:s.l};});cardMatchPreview({m:fx,teams,logos:teamLogos,matches:matchesData});}}/>
+            :<FollowClubCTA onPick={setMyClub} isMobile={isMobile}/>;
+          const returning=season===CURRENT_SEASON&&cacheMeta?.season===season&&<HomeReturn key={season+":"+(myClub||"league")} season={season}
+            club={myClub} generated={cacheMeta.generated} matches={matchesData} playoffs={playoffFeedReady?homePlayoffs:null} players={players}/>;
           return <div style={{maxWidth:1200,margin:"0 auto",padding:"0 24px",animation:"fadeUp .4s ease"}}>
-            {season===CURRENT_SEASON&&wireItems.length>0&&<div style={{display:"flex",alignItems:"center",overflow:"hidden",border:`1px solid ${T.border}`,borderTop:"none",marginBottom:28,background:T.surface}}>
+            {isMobile&&season===CURRENT_SEASON&&<MobileMyClub key={myClub||"no-club"} abbr={myClub} matches={matchesData} playoffGames={homePlayoffs} onPick={setMyClub}>{clubDesk}</MobileMyClub>}
+            {isMobile&&season===CURRENT_SEASON&&<CompactWire items={wireItems}/>}
+            {!isMobile&&season===CURRENT_SEASON&&wireItems.length>0&&<div style={{display:"flex",alignItems:"center",overflow:"hidden",border:`1px solid ${T.border}`,borderTop:"none",marginBottom:28,background:T.surface}}>
               <span style={{flex:"none",fontFamily:T.mono,fontSize:11.5,fontWeight:700,letterSpacing:"0.2em",color:T.bg,background:T.ink,padding:"7px 14px 6px"}}>THE WIRE</span>
               <div className="wire-track" style={{flex:1,overflow:"hidden",whiteSpace:"nowrap"}}>
                 <div className="wire-inner" style={{display:"inline-block",whiteSpace:"nowrap",fontFamily:T.mono,fontSize:12,letterSpacing:"0.12em",textTransform:"uppercase",color:T.textDim,padding:"7px 0 6px",animation:"wireScroll 36s linear infinite"}}>
@@ -1208,6 +1223,7 @@ function MLSAnalytics(){
                 </div>
               </div>
             </div>}
+            {returning}
             {leadTeam&&<div style={{display:"grid",gridTemplateColumns:isMobile?"1fr":"1.5fr 1fr",gap:isMobile?28:48,paddingBottom:36,borderBottom:`3px solid ${T.ink}`,alignItems:"center"}}>
               <div>
                 <div style={kicker}>{leadArticle?leadArticle.kicker:"The Lead \u00b7 Team Grade Leader"}</div>
@@ -1260,12 +1276,8 @@ function MLSAnalytics(){
               <div style={{marginTop:10}}><button onClick={()=>setSeason(CURRENT_SEASON)} style={{background:T.ink,border:"none",color:T.bg,padding:"7px 14px",cursor:"pointer",fontFamily:T.sans,fontWeight:600,fontSize:12,borderRadius:0}}>Back to {CURRENT_SEASON} {"\u2192"}</button></div>
             </div>}
 
-            {/* ═══ MY CLUB (Phase 4d) ═══ */}
-            {myClub?<MyClubDesk abbr={myClub} teams={enrichedTeams} standings={standingsData} matches={matchesData} players={players} logos={teamLogos} isMobile={isMobile} onChange={setMyClub}
-              verifiedForm={publishedClubForm(teamFormData,season,standingsData.find(s=>s.team===myClub))} playoffGames={season===2026?homePlayoffs:[]}
-              onPlayer={p=>setSel(p)} onTeam={ab=>{setExpandTeam(ab);setTeamLevel(1);goTab("teams");}} onMatchup={(h,a)=>openMatchup(h,a)}
-              onCard={fx=>{const st={};standingsData.forEach(s=>{st[s.team]=s;});const teams=enrichedTeams.map(t=>{const s=st[t.abbr]||{};return{...t,pts:s.pts,w:s.w,dr:s.d,l:s.l};});cardMatchPreview({m:fx,teams,logos:teamLogos,matches:matchesData});}}/>
-            :<FollowClubCTA onPick={setMyClub} isMobile={isMobile}/>}
+            {/* Detailed club desk stays in place on desktop and in archives. */}
+            {(!isMobile||season!==CURRENT_SEASON)&&clubDesk}
             {season===CURRENT_SEASON&&<p style={{fontFamily:T.sans,margin:"16px 0 0"}}><a href="/playoffs" style={{color:T.accent,fontWeight:700}}>MLS Cup Playoffs: fixtures and results →</a></p>}
             {/* ═══ DESK ROW: slate · movers ═══ */}
             {season===CURRENT_SEASON&&(()=>{
