@@ -263,3 +263,16 @@ test("known ASA directory exceptions stay pinned to the verified ID and dates", 
   assert.equal(hits.get(tapia), "0x5gLogrq7");
   assert.equal(RJ.matchAsaPlayers([tapia], [asaBirth("Gonzalo Tapia", "0x5gLogrq7", "2002-02-17")]).size, 0);
 });
+
+test("Moisés Mosquera's ASA join requires the verified IDs, provider names, and both recorded DOBs", () => {
+  const mosquera = rosterBirth("Moisés Mosquera", "MLS-OBJ-0007NJ", "2001-04-24");
+  const source = asaBirth("Moises Castillo Mosquera", "gOMnY6XOQw", "2001-05-24");
+  assert.equal(RJ.matchAsaPlayers([mosquera], [source]).get(mosquera), source.player_id);
+  for (const altered of [
+    { ...source, player_name: "Moises Mosquera" },
+    { ...source, player_id: "another-asa-player" },
+    { ...source, birth_date: "2001-04-24" },
+  ]) assert.equal(RJ.matchAsaPlayers([mosquera], [altered]).size, 0);
+  assert.equal(RJ.matchAsaPlayers([rosterBirth(mosquera.name, "another-mls-player", "2001-04-24")], [source]).size, 0);
+  assert.equal(RJ.matchAsaPlayers([mosquera], [source, { ...source, player_id: "duplicate-name" }]).size, 0);
+});
