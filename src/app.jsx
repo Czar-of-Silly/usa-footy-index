@@ -1173,7 +1173,7 @@ function MLSAnalytics(){
               onPlayer={p=>setSel(p)} onTeam={ab=>{setExpandTeam(ab);setTeamLevel(1);goTab("teams");}} onMatchup={(h,a)=>openMatchup(h,a)}
               onCard={fx=>{const st={};standingsData.forEach(s=>{st[s.team]=s;});const teams=enrichedTeams.map(t=>{const s=st[t.abbr]||{};return{...t,pts:s.pts,w:s.w,dr:s.d,l:s.l};});cardMatchPreview({m:fx,teams,logos:teamLogos,matches:matchesData});}}/>
             :<FollowClubCTA onPick={setMyClub} isMobile={isMobile}/>}
-            {/* ═══ DESK ROW: slate · movers · subscribe ═══ */}
+            {/* ═══ DESK ROW: slate · movers ═══ */}
             {season===CURRENT_SEASON&&(()=>{
               const upcoming=[...matchesData].filter(m=>!m.completed&&m.date&&new Date(m.date)>=new Date()).sort((a,b)=>(a.date||"").localeCompare(b.date||"")).slice(0,6);
               const latest=[...matchesData].filter(m=>m.completed).sort((a,b)=>(b.date||"").localeCompare(a.date||"")).slice(0,6);
@@ -1185,7 +1185,7 @@ function MLSAnalytics(){
               const colHead=(t)=>(<div style={{fontFamily:T.mono,fontSize:11.5,fontWeight:700,letterSpacing:"0.2em",textTransform:"uppercase",color:T.bg,background:T.ink,padding:"6px 10px 5px",marginBottom:10}}>{t}</div>);
               const rowStyle={display:"flex",justifyContent:"space-between",padding:"6px 2px",borderBottom:`1px dotted ${T.borderLt}`,fontFamily:T.mono,fontSize:11.5};
               if(!slate.length&&!risers.length&&!fallers.length)return null;
-              return <div style={{display:"grid",gridTemplateColumns:isMobile?"1fr":"1fr 1fr 1fr",gap:isMobile?24:32,padding:"30px 0 26px",borderBottom:`1px solid ${T.borderLt}`}}>
+              return <div style={{display:"grid",gridTemplateColumns:isMobile?"1fr":"1fr 1fr",gap:isMobile?24:32,padding:"30px 0 26px",borderBottom:`1px solid ${T.borderLt}`}}>
                 <div>
                   {colHead(slateTitle)}
                   {slate.length?slate.map((m,i)=>(
@@ -1205,12 +1205,6 @@ function MLSAnalytics(){
                       <span style={{color:T.text}}>{"\u25bc"} {p.name}</span><span style={{color:T.red,fontWeight:700}}>{p.delta}</span>
                     </div>))}
                   {!risers.length&&!fallers.length&&<div style={{fontFamily:T.serif,fontStyle:"italic",fontSize:13,color:T.textDim}}>Form data settles after two match logs.</div>}
-                </div>
-                <div style={{border:`3px double ${T.ink}`,padding:"18px 16px",textAlign:"center",alignSelf:"start",background:T.surface}}>
-                  <div style={{fontFamily:T.mono,fontSize:10,letterSpacing:"0.28em",textTransform:"uppercase",color:T.textMute,marginBottom:8}}>{"\u2014"} Advertisement {"\u2014"}</div>
-                  <div style={{fontFamily:T.display,fontWeight:900,fontSize:19,color:T.ink,lineHeight:1.15}}>Subscribe to the Dispatch</div>
-                  <div style={{fontFamily:T.serif,fontStyle:"italic",fontSize:13,color:T.textDim,margin:"8px 0 14px"}}>The Index, delivered weekly by wire. Grades, movers, and the stories behind the numbers.</div>
-                  <a href="https://usfootyindex.beehiiv.com" target="_blank" rel="noopener noreferrer" style={{display:"inline-block",background:T.accent,color:T.bg,textDecoration:"none",padding:"10px 22px",fontFamily:T.mono,fontWeight:700,fontSize:11.5,letterSpacing:"0.18em",textTransform:"uppercase"}}>Subscribe Free {"\u2192"}</a>
                 </div>
               </div>;
             })()}
@@ -3262,15 +3256,6 @@ function MLSAnalytics(){
         })()}
 
       </main>
-
-      {/* ═══ EMAIL SIGNUP ══════════════════════════════════════════════════ */}
-      <div style={{borderTop:`1px solid ${T.border}`,background:T.surface,padding:"32px 24px"}}>
-        <div style={{maxWidth:600,margin:"0 auto",textAlign:"center"}}>
-          <div style={{fontFamily:T.display,fontWeight:700,fontSize:22,color:T.ink,marginBottom:6}}>Stay in the Loop</div>
-          <div style={{fontSize:13,color:T.textDim,fontFamily:T.sans,marginBottom:16,lineHeight:1.6}}>Get weekly TOTW picks, power rankings, and player movers straight to your inbox. Free, no spam.</div>
-          <a href="https://usfootyindex.beehiiv.com/subscribe" target="_blank" rel="noopener noreferrer" style={{display:"inline-block",padding:"12px 28px",background:T.ink,color:T.bg,fontFamily:T.sans,fontWeight:600,fontSize:13,letterSpacing:.5,textDecoration:"none",border:"none"}}>Subscribe to the Newsletter →</a>
-        </div>
-      </div>
 
       <footer style={{borderTop:`1px solid ${T.border}`,padding:"24px 24px 20px",marginTop:0}}>
         <div style={{maxWidth:1200,margin:"0 auto"}}>
