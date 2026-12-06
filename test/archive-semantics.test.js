@@ -30,7 +30,7 @@ function appPlayers(yr) {
       assists: SEASON_ASSISTS_OK[yr] === false ? null : (r.as || 0), // the exact expression in src/app.jsx
       tackles: r.tk ?? null, keyPasses: r.kp ?? null, interceptions: r.intc ?? null,
       shots: r.sh ?? null, shotsOnTarget: r.so ?? null,
-      totalGA: p.tga.toFixed(2), marketValue: r.mv || 0,
+      totalGA: p.tga?.toFixed(2) ?? null, marketValue: r.mv || 0,
     };
   });
 }

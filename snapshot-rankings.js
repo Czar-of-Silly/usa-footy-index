@@ -86,7 +86,7 @@ for (const h of [...(Array.isArray(sameSeason) ? sameSeason : []), ...hist]) {
   if (auxiliarySeasonMatches(h, season.id) && h.day !== day) byDay.set(h.day, h);
 }
 hist = [...byDay.values()];
-hist.push({ season: season.id, day, date: cache.generated || new Date().toISOString(), table: tableRank, grade: teamGrade, power: powerRank });
+hist.push({ season: season.id, day, date: cache.coverageRevisionAt || cache.generated || new Date().toISOString(), ratingMethod:cache.ratingMethod??null, table: tableRank, grade: teamGrade, power: powerRank });
 hist.sort((a, b) => Date.parse(a.date) - Date.parse(b.date));
 hist = hist.slice(-120);
 fs.writeFileSync(seasonPath, JSON.stringify(hist));

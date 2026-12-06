@@ -20,6 +20,7 @@ const https = require("https");
 const { MLS_REGULAR_SEASON } = require("./src/data/current-scoring.js");
 const { requireFeedSeason, isOptaSeasonRow } = require("./src/data/feed-season.js");
 const SEASON = requireFeedSeason();
+const { optaGradeStint } = require("./src/data/opta-season-stats.js");
 
 // ─── Config ──────────────────────────────────────────────────────────────
 const HOST = "stats-api.mlssoccer.com";
@@ -119,13 +120,14 @@ async function main() {
       // original first row still serves the other, non-additive fields.
       const { player_id, team_id, competition_id, season_id, season, goals, assists } = p;
       const { fouls_sum, cards_yellow, cards_yellow_red, cards_red, matches_played } = p;
+      const flat=flatten(p);
       (scoringStints[id] ||= []).push({ player_id, team_id, competition_id, season_id, season, goals, assists,
         fouls_sum, cards_yellow, cards_yellow_red, cards_red, matches_played,
         adv_difficult_passes: p.advanced_stats?.difficult_passes, nutmegs: p.nutmegs,
         passes_sum:p.passes_sum, passes_successful_sum:p.passes_successful_sum,
-        goalkeeper_saves:p.goalkeeper_saves, clean_sheets:p.clean_sheets, goals_conceded:p.goals_conceded });
+        ...optaGradeStint(flat) });
       if (players[id]) continue;
-      players[id] = flatten(p);
+      players[id] = flat;
       newCount++;
     }
     console.log(`  page ${page}: +${newCount} new (page had ${arr.length}) · total ${Object.keys(players).length}`);
@@ -140,6 +142,7 @@ async function main() {
   const gks = ids.filter(id => players[id].goal_keeper).length;
   const out = {
     meta: {
+      gradeStints: 1,
       source: "stats-api.mlssoccer.com (official Opta)",
       competition_id: COMPETITION,
       season_id: SEASON_ID,

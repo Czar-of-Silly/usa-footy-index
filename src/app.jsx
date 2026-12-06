@@ -30,7 +30,7 @@ import { formatHeight, formatPct, hasPlayed, keeperDisplay, meanKnownAge, passin
 import { assistLeaders, assistWire } from "./ui/assist-leaders.mjs";
 import { useEffect, useMemo, useRef, useState } from "./ui/runtime.jsx";
 import { standingsView, tableRows } from "./ui/standings.mjs";
-import { ET, fmtET, fmtETTime, fv, hm, pickWeekAgo, sv } from "./util/format.mjs";
+import { ET, fmtET, fmtETTime, fv, hm, pickWeekAgo, signedValue, sv } from "./util/format.mjs";
 
 const seasonDataUrl=season=>{const file=seasonCacheFile(season);return file?`./data/${file}`:null;};
 
@@ -246,12 +246,12 @@ function MLSAnalytics(){
       if(cancelled)return;
       if(String(cache?.season)!==String(season))throw new Error("Response does not contain the selected season.");
       setDataGenerated(cache.generated||null);
-      setCacheMeta({generated:cache.generated||null,sources:cache.dataSources||[],espnBoxscores:cache.sourceCoverage?.espnBoxscores,players:(cache.players||[]).length,season:cache.season||season});
+      setCacheMeta({generated:cache.generated||null,sources:cache.dataSources||[],ratingMethod:cache.ratingMethod??null,coverageRevisionAt:cache.coverageRevisionAt??null,salaryGuide:cache.salaryGuide??null,espnBoxscores:cache.sourceCoverage?.espnBoxscores,players:(cache.players||[]).length,season:cache.season||season});
       // 6B preflight: rank-history, pipeline-status and articles describe the CURRENT season only.
       // Under an archive season they must not be fetched or retained — otherwise 2026 ranking movement
       // and pipeline health can surface as though they belong to 2024/2025.
       if(season===CURRENT_SEASON){/*6B-AUXGATE*/
-        fetch("./data/rank-history.json").then(r=>r.ok?r.json():null).then(h=>{if(!cancelled)setRankHistory(Array.isArray(h)?h.filter(x=>auxiliarySeasonMatches(x,season)):null);}).catch(()=>{if(!cancelled)setRankHistory(null);});
+        fetch("./data/rank-history.json").then(r=>r.ok?r.json():null).then(h=>{if(!cancelled)setRankHistory(Array.isArray(h)?h.filter(x=>auxiliarySeasonMatches(x,season)&&(x.ratingMethod??null)===(cache.ratingMethod??null)):null);}).catch(()=>{if(!cancelled)setRankHistory(null);});
         fetch("./data/pipeline-status.json").then(r=>r.ok?r.json():null).then(s=>{if(!cancelled)setPipeStatus(!Array.isArray(s)&&auxiliarySeasonMatches(s,season)?s:null);}).catch(()=>{if(!cancelled)setPipeStatus(null);});
       }else{setRankHistory(null);setPipeStatus(null);}
       (cache.standings||[]).forEach(s=>{if(s.logo)_logos[s.team]=s.logo;});
@@ -280,8 +280,8 @@ function MLSAnalytics(){
       const inter=validated.map(preparePlayerForGrading);
       const grades=computeGrades(inter.filter(p=>(p.raw.m||0)>=1)); // [GRADEFIX] exclude 0-min players from pools
       setLoadProgress(95);
-      const final=inter.map((p,i)=>{const stats=playerDisplayMetrics(srcRows[i],!usesLegacyStatsArchive(season));const r=p.raw,g=grades[p.id]||{overall:55,attack:55,passing:55,defense:55,creativity:55,carrying:55};const tm=MLS_TEAMS.find(t=>t.abbr===r.t)||{};const source=srcRows[i];const modern=!usesLegacyStatsArchive(season);
-        return{id:p.id,name:r.n,team:r.t,teamName:tm.name||r.t,position:r.p||"MF",/*6B-ZERO*/overall:g.overall,attack:g.attack,passing:g.passing,defense:g.defense,creativity:g.creativity,carrying:g.carrying,...stats,...recordedExpectedGoals(srcRows[i]),goals:r.g||0,recordedGoals:recordedGoalCount(srcRows[i]?.g),assists:rowAssists(srcRows[i]||r,season),/*6D-ROWASSISTS*/ids:(srcRows[i]&&srcRows[i].ids)||null,identityJoin:(srcRows[i]&&srcRows[i].identityJoin)||null,xGoals:(r.xg||0).toFixed(1),xAssists:(r.xa||0).toFixed(1),xg90:stats.mins>0?p.xg90.toFixed(2):null,xa90:stats.mins>0?p.xa90.toFixed(2):null,totalGA:stats.mins>0?p.tga.toFixed(2):null,passGA:(r.gp||0).toFixed(2),...passingDisplay(source,modern),tackles:r.tk??null,tacklesWon:r.tkw||0,blocks:r.blk||0,departed:!!r.departed,tacklePct:(r.tk>=8?Math.round(100*(r.tkw||0)/r.tk):null),shots:r.sh??null,shotsOnTarget:r.so??null,marketValue:modern && !source.mvAsOf?0:(source.mv||0),marketValueAsOf:source.mvAsOf??null,teamLogo:_logos[r.t]||null,age:sourceAge(source.a),heightCm:sourceHeight(source.ht),weightKg:r.wt??null,weightSource:srcRows[i]?.wtSource==="ESPN"?"ESPN":null,keyPasses:r.kp??null,sca:r.sca??null,pressures:r.prs??null,interceptions:r.intc??null,aerials:r.arl??null,headshot:r.headshot||null,salary:r.sal||0,salaryLabel:source.guaranteedComp>0?"Guaranteed comp.":"Base salary",...keeperDisplay(source,modern),officialXg:("oxg" in r)?+(r.oxg||0):null,chances:("chc" in r)?(r.chc||0):null,goalOpps:r.gop||0,aerialPct:("arlPct" in r)?(r.arlPct||0):null,aerialAtt:(r.arl||0)+(r.arlLost||0),clearances:("clr" in r)?(r.clr||0):null,pressureRes:("presR" in r)?+(r.presR||0):null,escapeRate:("esc" in r)?+(r.esc||0):null,distance:r.dist||0,topSpeed:+(r.spd||0),foulsSuffered:r.flSuf||0,xSaves:+(r.xsv||0),keeperEff:+(r.gkEff||0),isDP:!!r.isDP,isU22:!!r.isU22,isInternational:!!r.isIntl,isHomegrown:!!r.isHG,isLoanedOut:!!r.isLoaned,rosterCategory:r.rosterCat,rosterLeagueAge:source.rosterLeagueAge??null,sportecId:r.sportecId,rated:hasPlayed(stats),prevTeam:r.prevTeam||null,localHeadshot:r.localHeadshot||null};});
+      const final=inter.map((p,i)=>{const stats=playerDisplayMetrics(srcRows[i],!usesLegacyStatsArchive(season));const r=p.raw,g=grades[p.id]||{};const tm=MLS_TEAMS.find(t=>t.abbr===r.t)||{};const source=srcRows[i];const modern=!usesLegacyStatsArchive(season);const fmt=(v,n)=>Number.isFinite(v)?v.toFixed(n):null;
+        return{id:p.id,name:r.n,team:r.t,teamName:tm.name||r.t,position:r.p||"MF",/*6B-ZERO*/overall:g.overall??null,attack:g.attack??null,passing:g.passing??null,defense:g.defense??null,creativity:g.creativity??null,carrying:g.carrying??null,gkBasis:g.gkBasis??null,optaClubCount:source.optaClubCount??null,...stats,...recordedExpectedGoals(srcRows[i]),goals:r.g||0,recordedGoals:recordedGoalCount(srcRows[i]?.g),assists:rowAssists(srcRows[i]||r,season),/*6D-ROWASSISTS*/ids:(srcRows[i]&&srcRows[i].ids)||null,identityJoin:(srcRows[i]&&srcRows[i].identityJoin)||null,xGoals:fmt(source.xg,1),xAssists:fmt(source.xa,1),xg90:stats.mins>0?fmt(p.xg90,2):null,xa90:stats.mins>0?fmt(p.xa90,2):null,totalGA:stats.mins>0?fmt(p.tga,2):null,passGA:fmt(source.gp,2),...passingDisplay(source,modern),tackles:r.tk??null,tacklesWon:source.tkw??null,blocks:source.blk??null,departed:!!r.departed,tacklePct:(r.tk>=8&&source.tkw!=null?Math.round(100*source.tkw/r.tk):null),shots:r.sh??null,shotsOnTarget:r.so??null,marketValue:modern && !source.mvAsOf?0:(source.mv||0),marketValueAsOf:source.mvAsOf??null,teamLogo:_logos[r.t]||null,age:sourceAge(source.a),heightCm:sourceHeight(source.ht),weightKg:r.wt??null,weightSource:srcRows[i]?.wtSource==="ESPN"?"ESPN":null,keyPasses:source.kp??null,sca:source.sca??null,pressures:source.prs??null,interceptions:source.intc??null,aerials:source.arl??null,headshot:r.headshot||null,salary:source.salarySource==="MLSPA"?r.sal:0,salaryAsOf:source.salaryAsOf??null,salaryLabel:source.baseSalary>0&&!source.guaranteedComp?"Base salary":"Guaranteed comp.",...keeperDisplay(source,modern),officialXg:source.oxg??null,chances:source.chc??null,goalOpps:source.gop??null,aerialPct:source.arlPct??null,aerialAtt:source.arl!=null&&source.arlLost!=null?source.arl+source.arlLost:null,clearances:source.clr??null,pressureRes:source.presR??null,escapeRate:source.esc??null,distance:source.dist??null,topSpeed:source.spd??null,foulsSuffered:source.flSuf??null,xSaves:source.xsv??null,keeperEff:source.gkEff??null,isDP:!!r.isDP,isU22:!!r.isU22,isInternational:!!r.isIntl,isHomegrown:!!r.isHG,isLoanedOut:!!r.isLoaned,rosterCategory:r.rosterCat,rosterLeagueAge:source.rosterLeagueAge??null,sportecId:r.sportecId,rated:hasPlayed(stats)&&Number.isFinite(g.overall),prevTeam:r.prevTeam||null,localHeadshot:r.localHeadshot||null};});
       setLoadProgress(100);
       setPlayers(final);
       // 6B.1 drill-through landing: reopen the same player in the destination season, but only on a
@@ -342,7 +342,7 @@ function MLSAnalytics(){
           // Overall grades share a rank instead of depending on array order.
           // 6B.1: ranks are keyed by the prepared player's id, not by name. Keying by name let two
           // players who share an exact name overwrite each other's rank.
-          const rankRows=inter.filter(p=>grades[p.id]).map(p=>({key:p.id,pos:posGroupKey(p),ov:grades[p.id].overall}));/*6B-RANKS*/
+          const rankRows=inter.filter(p=>Number.isFinite(grades[p.id]?.overall)).map(p=>({key:p.id,pos:posGroupKey(p),ov:grades[p.id].overall}));/*6B-RANKS*/
           const {ranks:rankById}=positionalRanks(rankRows);
           const rows=[];
           inter.forEach((p,i)=>{const r=p.raw,g=grades[p.id];if(!g)return;
@@ -378,7 +378,7 @@ function MLSAnalytics(){
   const enrichedTeams=useMemo(()=>MLS_TEAMS.map(t=>{
     const roster=players.filter(p=>p.team===t.abbr&&!p.departed);const tp=roster.filter(p=>p.rated);
     const sum=(k)=>tp.reduce((s,p)=>s+(parseFloat(p[k])||0),0);
-    const wAvg=(k)=>{let ws=0,wt=0;for(const p of tp){const w=parseFloat(p.mins)||0;if(w<=0)continue;ws+=(parseFloat(p[k])||0)*w;wt+=w;}return wt>0?Math.round(ws/wt):55;};
+    const wAvg=(k)=>{let ws=0,wt=0;for(const p of tp){const w=parseFloat(p.mins)||0;if(w<=0||!Number.isFinite(p[k]))continue;ws+=p[k]*w;wt+=w;}return wt>0?Math.round(ws/wt):55;};
     // 6B.1: club assist totals use a strict sum. The generic helper coerces an unknown assist to 0,
     // which turned an archive season with no assist data at all into a published "Total Assists: 0".
     // If any squad member's assists are unknown the club total is unknown (null → em dash).
@@ -394,7 +394,7 @@ function MLSAnalytics(){
   const filtered=useMemo(()=>{const c=POS[posFilter];const dir=sortDir==="asc"?1:-1;return[...players].filter(p=>(!c||c.includes(p.position))&&(teamFilter==="All"||p.team===teamFilter)&&hasPlayed(p,minMins)).sort((a,b)=>{if(sortKey==="team")return dir*(a.team||"").localeCompare(b.team||"");if(sortKey==="age")return compareUnknownLast(a.age,b.age,dir);return compareUnknownLast(a[sortKey],b[sortKey],dir);/*6B.1-SORT*/}).slice(0,100);},[players,posFilter,teamFilter,sortKey,sortDir,minMins]);
   const posBuckets=useMemo(()=>{const b={};ratedPlayers.forEach(p=>{if(!b[p.position])b[p.position]=[];b[p.position].push(p.overall);});return Object.entries(b).filter(([,g])=>g.length>=2).map(([pos,gr])=>({pos,avg:Math.round(gr.reduce((a,b)=>a+b,0)/gr.length),count:gr.length,top:Math.max(...gr),grades:gr})).sort((a,b)=>b.avg-a.avg);},[ratedPlayers]);
   const teamLogos=useMemo(()=>{const m={};players.forEach(p=>{if(p.teamLogo&&!m[p.team])m[p.team]=p.teamLogo;});return m;},[players]);
-  const best=filtered.length?[...filtered].sort((a,b)=>b.overall-a.overall)[0]:null;
+  const best=filtered.filter(p=>p.rated).sort((a,b)=>b.overall-a.overall)[0]||null;
 
   // Percentile ranks per player.
   // 6B.1: an unavailable metric no longer becomes a 0 percentile. buildPercentiles keeps the same
@@ -529,7 +529,9 @@ function MLSAnalytics(){
       const gamesPlayed=Math.round(mins/90);
 
       // Weighted composite: Overall 30%, Attack 15%, Passing 15%, Defense 15%, Creativity 12.5%, Carrying 12.5%
-      const rawComposite=(p.overall*.30)+(p.attack*.15)+(p.passing*.15)+(p.defense*.15)+(p.creativity*.125)+(p.carrying*.125);
+      const gradeTerms=[[p.overall,.30],[p.attack,.15],[p.passing,.15],[p.defense,.15],[p.creativity,.125],[p.carrying,.125]];
+      const gradedTerms=gradeTerms.filter(([g])=>Number.isFinite(g));
+      const rawComposite=gradedTerms.reduce((s,[g,w])=>s+g*w,0)/gradedTerms.reduce((sum,[,w])=>sum+w,0);
 
       // Goals Added bonus/penalty (capped ±5)
       const gaBonus=Math.max(-5,Math.min(5,(parseFloat(p.totalGA)||0)*2));
@@ -549,10 +551,10 @@ function MLSAnalytics(){
       const seasonGrade=Math.round(Math.max(42,Math.min(99,seasonRaw)));
 
       // Consistency: how uniform are sub-grades (lower stddev = more consistent)
-      const subGrades=[p.attack,p.passing,p.defense,p.creativity,p.carrying];
+      const subGrades=[p.attack,p.passing,p.defense,p.creativity,p.carrying].filter(Number.isFinite);
       const subMean=subGrades.reduce((a,b)=>a+b,0)/subGrades.length;
       const stddev=Math.sqrt(subGrades.reduce((s,g)=>s+(g-subMean)**2,0)/subGrades.length);
-      const consistency=Math.round(Math.max(0,Math.min(100,100-(stddev*1.5))));
+      const consistency=subGrades.length>=2?Math.round(Math.max(0,Math.min(100,100-(stddev*1.5)))):null;
 
       // Impact per 90.
       // 6B.1: an unavailable term is dropped AND reported, so the figure is never presented under
@@ -575,7 +577,7 @@ function MLSAnalytics(){
       return{
         ...p,seasonGrade,consistency,impactPer90:impact.value==null?null:impact.value.toFixed(1),
         impactReduced:impact.reduced,impactIncluded:impact.included,impactMissing:impact.missing,
-        seasonGradeReduced:gc_.reduced,missingInputs:[...new Set([...(gc_.reduced?["assists"]:[]),...impact.missing])],
+        seasonGradeReduced:gc_.reduced||gradedTerms.length<gradeTerms.length||p.totalGA==null,missingInputs:[...new Set([...(gc_.reduced?["assists"]:[]),...(gradedTerms.length<gradeTerms.length?["some sub-grades"]:[]),...(p.totalGA==null?["Goals Added"]:[]),...impact.missing])],
         valueEff,profile,formTrend,gamesPlayed,posGroup,
         gaBonus:gaBonus.toFixed(1),minsBonus:minsBonus.toFixed(1),
         gaContrib:gaContrib.toFixed(1),rawComposite:rawComposite.toFixed(1),
@@ -1013,9 +1015,9 @@ function MLSAnalytics(){
             <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:12,marginBottom:24}}>
               {[
                 {title:"Composite Grades",desc:"Six-category grading system on a 0-99 scale (most graded players land between 40 and 99) that distills complex stats into a single, comparable score per player."},
-                {title:"Full Transparency",desc:"Every grade weight is published. No black boxes — you can see exactly why a player scored what they did."},
-                {title:"Per-90 Normalization",desc:"Stats are adjusted per 90 minutes played, so a 2,000-minute starter and a 600-minute rotation player can be fairly compared."},
-                {title:"Percentile Context",desc:"Raw numbers mean nothing without context. We show where every stat ranks against the entire league."},
+                {title:"Published Method",desc:"See the weights, sources and coverage limits behind a grade."},
+                {title:"Per-90 Normalization",desc:"Counting stats used in grades are generally adjusted per 90. Short samples are pulled toward the league average."},
+                {title:"Percentile Context",desc:"Compare supported stats with the relevant league pool. Keepers are graded separately."},
               ].map(f=>(
                 <div key={f.title} style={{padding:"14px 16px",background:T.surface,border:`1px solid ${T.borderLt}`,borderRadius:0}}>
                   <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:6}}>
@@ -1029,14 +1031,14 @@ function MLSAnalytics(){
 
             <div style={{fontSize:11.5,color:T.ink,fontWeight:700,letterSpacing:2,fontFamily:T.sans,marginBottom:10}}>DATA SOURCES</div>
             <div style={{fontSize:12,color:T.textDim,fontFamily:T.sans,lineHeight:1.7,marginBottom:16}}>
-              Every grade is powered by real match data from three independent sources: ESPN (shots, fouls, cards, match logs), American Soccer Analysis (xG, xA, Goals Added, xPass, salaries, dribbling), and the official MLS (Opta) statistics feed (chances, key passes, aerials, clearances, pressures, goalkeeping). Data refreshes on match days.
+              Grades use MLS (Opta), American Soccer Analysis and ESPN. Compensation is from the MLS Players Association. Market estimates are separate from ratings. During the active feed window, scheduled updates run Sunday, Wednesday, Thursday and Saturday at 11:00 UTC. See Methodology for coverage by season.
             </div>
 
             <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:10,marginBottom:20}}>
               {[
-                {v:(players.length?Math.floor(players.length/10)*10+"+":"700+"),l:"Players Graded"},
-                {v:"30",l:"MLS Clubs"},
-                {v:"3",l:"Data Sources"},
+                {v:(players.length?ratedPlayers.length.toLocaleString():"—"),l:"Players Graded"},
+                {v:standingsData.length||"—",l:"MLS Clubs"},
+                {v:"3",l:"Grading Sources"},
               ].map(s=>(
                 <div key={s.l} style={{textAlign:"center",padding:"12px 8px",background:T.card,borderRadius:0,border:`1px solid ${T.borderLt}`}}>
                   <div style={{fontFamily:T.display,fontWeight:700,fontSize:24,color:T.ink,lineHeight:1}}>{s.v}</div>
@@ -1456,7 +1458,7 @@ function MLSAnalytics(){
               {!isMobile&&<div style={{fontSize:14,color:T.textDim,fontFamily:T.mono,textAlign:"center"}}>{sv(p.clearances)}</div>}
               {!isMobile&&<div style={{fontSize:13,color:T.textDim,textAlign:"center"}}>{p.shots!=null?`${p.shots}/${p.shotsOnTarget}`:"—"}</div>}
               {!isMobile&&<div style={{fontSize:13,color:T.textDim,textAlign:"center"}}>{sv(p.fouls)}</div>}
-              <div style={{fontSize:isMobile?12:14,color:+p.totalGA>=0?T.green:T.red,fontWeight:700,fontFamily:T.mono,textAlign:"center"}}>{+p.totalGA>=0?"+":""}{p.totalGA}</div>
+              <div style={{fontSize:isMobile?12:14,color:+p.totalGA>=0?T.green:T.red,fontWeight:700,fontFamily:T.mono,textAlign:"center"}}>{signedValue(p.totalGA)}</div>
             </div>)}
           </div></TableWrap>
         </div>}
@@ -1488,7 +1490,8 @@ function MLSAnalytics(){
           // Stats summary (based on filtered)
           const avgSR=srFiltered.length?Math.round(srFiltered.reduce((s,p)=>s+p.seasonGrade,0)/srFiltered.length):0;
           const eliteCount=srFiltered.filter(p=>p.seasonGrade>=85).length;
-          const avgConsistency=srFiltered.length?Math.round(srFiltered.reduce((s,p)=>s+p.consistency,0)/srFiltered.length):0;
+          const knownConsistency=srFiltered.filter(p=>Number.isFinite(p.consistency));
+          const avgConsistency=knownConsistency.length?Math.round(knownConsistency.reduce((s,p)=>s+p.consistency,0)/knownConsistency.length):null;
 
           return <div style={{animation:"fadeUp .4s ease"}}>
             {/* Header */}
@@ -1508,7 +1511,7 @@ function MLSAnalytics(){
                 {v:srFiltered.length,l:"Players",sub:srMinMins>0?`${srMinMins}+ min`:"All minutes"},
                 {v:avgSR,l:"Avg Rating",sub:gl(avgSR),c:gc(avgSR)},
                 {v:eliteCount,l:"Elite Rated",sub:"85+ grade",c:T.gold},
-                {v:`${avgConsistency}%`,l:"Avg Consistency",sub:"Cross-category",c:avgConsistency>=70?T.green:T.textDim},
+                {v:avgConsistency==null?"—":`${avgConsistency}%`,l:"Avg Consistency",sub:"Cross-category",c:avgConsistency>=70?T.green:T.textDim},
               ].map(s=>(
                 <div key={s.l} style={{background:T.surface,border:`1px solid ${T.border}`,borderRadius:0,padding:"10px 8px",textAlign:"center"}}>
                   <div style={{fontFamily:T.display,fontWeight:700,fontSize:20,color:s.c||T.ink,lineHeight:1}}>{s.v}</div>
@@ -1608,7 +1611,7 @@ function MLSAnalytics(){
                       <div style={{fontSize:10,color:T.textMute,letterSpacing:.5,marginTop:2}}>FORM</div>
                     </div>
                     <div style={{textAlign:"center",padding:"6px 4px",background:T.card,borderRadius:0}}>
-                      <div style={{fontFamily:T.mono,fontSize:12,fontWeight:700,color:T.ink}}>{p.consistency}%</div>
+                      <div style={{fontFamily:T.mono,fontSize:12,fontWeight:700,color:T.ink}}>{p.consistency==null?"—":p.consistency+"%"}</div>
                       <div style={{fontSize:10,color:T.textMute,letterSpacing:.5,marginTop:2}}>CONSIST</div>
                     </div>
                     <div style={{textAlign:"center",padding:"6px 4px",background:T.card,borderRadius:0}}>
@@ -1645,7 +1648,7 @@ function MLSAnalytics(){
                 {!isMobile&&<ColHead label="Imp/90" sortKey="impactPer90" currentSort={srSort} currentDir={srDir} onSort={toggleSrSort} center/>}
                 {!isMobile&&<ColHead label="Pass G+" sortKey="passGA" currentSort={srSort} currentDir={srDir} onSort={toggleSrSort} center/>}
               </div>}
-              {srFiltered.map((p,i)=>isMobile?<MobileStatCard key={p.id} p={p} i={i} grade={p.seasonGrade} gradeLabel="Season" rankColor={i<3?T.gold:i<10?T.green:T.textMute} sub={`${p.position} \u00b7 ${p.team} \u00b7 ${p.mins} min${(p.mins||0)<450?" \u00b7 PROV":""}`} stats={[["G",p.goals],["A",p.assists],["Con",p.consistency],["Imp/90",p.impactPer90],["G+",(+p.totalGA>=0?"+":"")+p.totalGA,+p.totalGA>=0?T.green:T.red]]} onOpen={()=>setSel(p)}/>:<div key={p.id} onClick={()=>setSel(p)} className="rh" style={{display:"grid",gridTemplateColumns:srTbl,padding:isMobile?"8px 6px":"14px 14px",minHeight:isMobile?40:48,borderBottom:`1px solid ${T.borderLt}`,background:i%2===0?"transparent":T.surface,alignItems:"center",cursor:"pointer",animation:`fadeUp .25s ease both`,animationDelay:`${Math.min(i*12,250)}ms`}}>
+              {srFiltered.map((p,i)=>isMobile?<MobileStatCard key={p.id} p={p} i={i} grade={p.seasonGrade} gradeLabel="Season" rankColor={i<3?T.gold:i<10?T.green:T.textMute} sub={`${p.position} \u00b7 ${p.team} \u00b7 ${p.mins} min${(p.mins||0)<450?" \u00b7 PROV":""}`} stats={[["G",p.goals],["A",p.assists],["Con",p.consistency],["Imp/90",p.impactPer90],["G+",signedValue(p.totalGA),+p.totalGA>=0?T.green:T.red]]} onOpen={()=>setSel(p)}/>:<div key={p.id} onClick={()=>setSel(p)} className="rh" style={{display:"grid",gridTemplateColumns:srTbl,padding:isMobile?"8px 6px":"14px 14px",minHeight:isMobile?40:48,borderBottom:`1px solid ${T.borderLt}`,background:i%2===0?"transparent":T.surface,alignItems:"center",cursor:"pointer",animation:`fadeUp .25s ease both`,animationDelay:`${Math.min(i*12,250)}ms`}}>
                 <div style={{fontFamily:T.serif,fontWeight:700,fontSize:isMobile?13:16,color:i<3?T.gold:i<10?T.green:T.textMute,textAlign:"center"}}>{i+1}</div>
                 <div style={{display:"flex",alignItems:"center",gap:isMobile?6:12,marginLeft:isMobile?0:6,minWidth:0}}>
                   <TeamBadge abbr={p.team} size={isMobile?24:36} logo={p.teamLogo}/>
@@ -1668,10 +1671,10 @@ function MLSAnalytics(){
                 <div style={{fontFamily:T.serif,fontWeight:700,fontSize:isMobile?13:16,color:T.ink,background:hm(p.goals,20),borderRadius:0,textAlign:"center",padding:"2px 0"}}>{p.goals}</div>
                 <div style={{fontFamily:T.serif,fontWeight:700,fontSize:isMobile?13:16,color:T.ink,background:hm(p.assists,15),borderRadius:0,textAlign:"center",padding:"2px 0"}}>{sv(p.assists)}</div>
                 <div style={{textAlign:"center"}}>
-                  <span style={{fontFamily:T.mono,fontWeight:600,fontSize:isMobile?12:12,color:p.consistency>=80?T.green:p.consistency>=60?T.blue:T.red,background:`${p.consistency>=80?T.green:p.consistency>=60?T.blue:T.red}10`,padding:"2px 6px",borderRadius:0}}>{p.consistency}%</span>
+                  <span style={{fontFamily:T.mono,fontWeight:600,fontSize:isMobile?12:12,color:p.consistency>=80?T.green:p.consistency>=60?T.blue:T.red,background:`${p.consistency>=80?T.green:p.consistency>=60?T.blue:T.red}10`,padding:"2px 6px",borderRadius:0}}>{p.consistency==null?"—":p.consistency+"%"}</span>
                 </div>
                 {!isMobile&&<div title={p.impactReduced?"Reduced inputs \u2014 "+(p.impactMissing||[]).join(", ")+" unavailable this season":undefined} style={{fontSize:13,color:T.ink,fontWeight:600,fontFamily:T.mono,textAlign:"center"}}>{sv(p.impactPer90)}{p.impactReduced?"*":""}</div>}
-                {!isMobile&&<div style={{fontSize:14,color:+p.totalGA>=0?T.green:T.red,fontWeight:700,fontFamily:T.mono,textAlign:"center"}}>{+p.totalGA>=0?"+":""}{p.totalGA}</div>}
+                {!isMobile&&<div style={{fontSize:14,color:+p.totalGA>=0?T.green:T.red,fontWeight:700,fontFamily:T.mono,textAlign:"center"}}>{signedValue(p.totalGA)}</div>}
               </div>)}
               </>})()}
             </div></TableWrap>}
@@ -1706,7 +1709,7 @@ function MLSAnalytics(){
                       </div>
                       <div style={{display:"flex",alignItems:"center",gap:8}}>
                         <span style={{fontFamily:T.mono,fontWeight:700,fontSize:12,color:formColor(p.formTrend)}}>{formIcon(p.formTrend)}</span>
-                        <span style={{fontFamily:T.mono,fontSize:11.5,color:p.consistency>=70?T.green:T.textDim}}>{p.consistency}%</span>
+                        <span style={{fontFamily:T.mono,fontSize:11.5,color:p.consistency>=70?T.green:T.textDim}}>{p.consistency==null?"—":p.consistency+"%"}</span>
                         <div style={{display:"inline-flex",flexDirection:"column",alignItems:"center",background:gb(p.seasonGrade),border:`1.5px solid ${gc(p.seasonGrade)}30`,borderRadius:0,padding:"2px 8px",minWidth:36}}>
                           <span style={{color:gc(p.seasonGrade),fontWeight:700,fontSize:15,fontFamily:T.serif,lineHeight:1}}>{p.seasonGrade}</span>
                         </div>
@@ -1803,7 +1806,7 @@ function MLSAnalytics(){
           <TableWrap><div>
             {(()=>{const defTbl=isMobile?"24px 1fr 38px 42px 42px 42px 42px":"24px 1fr 46px 46px 46px 52px 54px 48px 46px 56px 52px";return <>
             {isMobile?<MobileSortBar options={[["defense","Def"],["tackles","Tkl"],["tacklePct","Tk%"],["aerialPct","Aer%"],["pressures","Prs"],["clearances","Clr"],["fouls","Fls"],["totalGA","G+"]]} sortKey={sortKey} sortDir={sortDir} onSort={toggleSort}/>:<div style={{display:"grid",gridTemplateColumns:defTbl,padding:"10px 14px",background:T.card,fontSize:12,color:T.textMute,fontWeight:600,letterSpacing:.8,borderBottom:`2px solid ${T.ink}`,fontFamily:T.sans,textTransform:"uppercase"}}><div style={{textAlign:"center"}}>#</div><div>Player</div><ColHead label="Def" sortKey="defense" currentSort={sortKey} currentDir={sortDir} onSort={toggleSort} center/><ColHead label="Tkl" sortKey="tackles" currentSort={sortKey} currentDir={sortDir} onSort={toggleSort} center/>{!isMobile&&<ColHead label="Tk%" sortKey="tacklePct" currentSort={sortKey} currentDir={sortDir} onSort={toggleSort} center/>}<ColHead label="Aer%"/*3B2*/ sortKey="aerialPct" currentSort={sortKey} currentDir={sortDir} onSort={toggleSort} center/><ColHead label="Prs" sortKey="pressures" currentSort={sortKey} currentDir={sortDir} onSort={toggleSort} center/>{!isMobile&&<ColHead label="Clr" sortKey="clearances" currentSort={sortKey} currentDir={sortDir} onSort={toggleSort} center/>}{!isMobile&&<ColHead label="Fls" sortKey="fouls" currentSort={sortKey} currentDir={sortDir} onSort={toggleSort} center/>}{!isMobile&&<div style={{textAlign:"center"}}>YC/RC</div>}<ColHead label="Pass G+" sortKey="passGA" currentSort={sortKey} currentDir={sortDir} onSort={toggleSort} center/></div>}
-            {defData.map((p,i)=>isMobile?<MobileStatCard key={p.id} p={p} i={i} grade={p.defense} gradeLabel="Def" sub={`${p.position} \u00b7 ${p.team}`} stats={[["Tkl",p.tackles],["Tk%",p.tacklePct!=null?p.tacklePct+"%":null],["Aer%",p.aerialPct!=null?p.aerialPct+"%":null],["Prs",p.pressures],["Clr",p.clearances],["Fls",p.fouls],["YC/RC",(p.yellowCards??0)+"/"+(p.redCards??0)],["G+",(+p.totalGA>=0?"+":"")+p.totalGA,+p.totalGA>=0?T.green:T.red]]} onOpen={()=>setSel(p)}/>:<div key={p.id} onClick={()=>setSel(p)} className="rh" style={{display:"grid",gridTemplateColumns:defTbl,padding:isMobile?"10px 10px":"14px 14px",minHeight:isMobile?40:48,borderBottom:`1px solid ${T.borderLt}`,background:i%2===0?"transparent":T.surface,alignItems:"center",cursor:"pointer"}}>
+            {defData.map((p,i)=>isMobile?<MobileStatCard key={p.id} p={p} i={i} grade={p.defense} gradeLabel="Def" sub={`${p.position} \u00b7 ${p.team}`} stats={[["Tkl",p.tackles],["Tk%",p.tacklePct!=null?p.tacklePct+"%":null],["Aer%",p.aerialPct!=null?p.aerialPct+"%":null],["Prs",p.pressures],["Clr",p.clearances],["Fls",p.fouls],["YC/RC",(p.yellowCards??0)+"/"+(p.redCards??0)],["G+",signedValue(p.totalGA),+p.totalGA>=0?T.green:T.red]]} onOpen={()=>setSel(p)}/>:<div key={p.id} onClick={()=>setSel(p)} className="rh" style={{display:"grid",gridTemplateColumns:defTbl,padding:isMobile?"10px 10px":"14px 14px",minHeight:isMobile?40:48,borderBottom:`1px solid ${T.borderLt}`,background:i%2===0?"transparent":T.surface,alignItems:"center",cursor:"pointer"}}>
               <div style={{fontFamily:T.serif,fontWeight:700,fontSize:isMobile?13:16,color:i<3?T.accent:T.textMute,textAlign:"center"}}>{i+1}</div>
               <div style={{display:"flex",alignItems:"center",gap:isMobile?6:12,marginLeft:isMobile?0:6,minWidth:0}}><TeamBadge abbr={p.team} size={isMobile?24:36} logo={p.teamLogo}/><div style={{minWidth:0}}><div style={{fontFamily:T.serif,fontWeight:700,fontSize:isMobile?13:20,color:T.ink,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{shortName(p.name)}</div><div style={{fontSize:isMobile?11.5:14,color:T.textDim,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{p.position} · {p.team}</div></div></div>
               <div style={{textAlign:"center"}}><Badge grade={p.defense} size={isMobile?"sm":"md"}/></div><div style={{fontFamily:T.serif,fontWeight:700,fontSize:isMobile?13:16,color:T.ink,textAlign:"center"}}>{p.tackles!=null?p.tackles:"—"}</div>{!isMobile&&<div style={{fontSize:13,color:T.textDim,fontFamily:T.mono,textAlign:"center"}}>{p.tacklePct!=null?p.tacklePct+"%":"—"}</div>}
@@ -1812,7 +1815,7 @@ function MLSAnalytics(){
               {!isMobile&&<div style={{fontSize:14,color:T.textDim,background:hm(p.clearances,40),borderRadius:0,textAlign:"center",padding:"2px 0"}}>{sv(p.clearances)}</div>}
               {!isMobile&&<div style={{fontSize:13,color:T.textDim,textAlign:"center"}}>{sv(p.fouls)}</div>}
               {!isMobile&&<div style={{display:"flex",gap:4,justifyContent:"center",alignItems:"center"}}><div style={{width:8,height:10,borderRadius:0,background:"#E8C94A"}}/><span style={{fontSize:12}}>{sv(p.yellowCards)}</span><div style={{width:8,height:10,borderRadius:0,background:T.red}}/><span style={{fontSize:12}}>{sv(p.redCards)}</span></div>}
-              <div style={{fontSize:isMobile?12:14,color:+p.totalGA>=0?T.green:T.red,fontWeight:700,fontFamily:T.mono,textAlign:"center"}}>{+p.totalGA>=0?"+":""}{p.totalGA}</div>
+              <div style={{fontSize:isMobile?12:14,color:+p.totalGA>=0?T.green:T.red,fontWeight:700,fontFamily:T.mono,textAlign:"center"}}>{signedValue(p.totalGA)}</div>
             </div>)}
             </>})()}
           </div></TableWrap>
@@ -1834,7 +1837,7 @@ function MLSAnalytics(){
           <TableWrap><div>
             {(()=>{const passTbl=isMobile?"24px 1fr 40px 56px 52px 46px":"24px 1fr 48px 68px 68px 68px 90px 56px";return <>
             {isMobile?<MobileSortBar options={[["passing","Pass"],["passComp","Comp%"],["difficultPasses","Difficult passes"],["passGA","Pass G+"]]} sortKey={sortKey} sortDir={sortDir} onSort={toggleSort}/>:<div style={{display:"grid",gridTemplateColumns:passTbl,padding:"10px 14px",background:T.card,fontSize:12,color:T.textMute,fontWeight:600,letterSpacing:.8,borderBottom:`2px solid ${T.ink}`,fontFamily:T.sans,textTransform:"uppercase"}}><div style={{textAlign:"center"}}>#</div><div>Player</div><ColHead label="Pass" sortKey="passing" currentSort={sortKey} currentDir={sortDir} onSort={toggleSort} center/><ColHead label="Comp%" sortKey="passComp" currentSort={sortKey} currentDir={sortDir} onSort={toggleSort} center/>{!isMobile&&<div style={{textAlign:"center"}}>xComp%</div>}<div style={{textAlign:"center"}}>{isMobile?"±Exp":"vs Exp"}</div>{!isMobile&&<ColHead label="Difficult passes" sortKey="difficultPasses" currentSort={sortKey} currentDir={sortDir} onSort={toggleSort} center/>}<ColHead label="Pass G+" sortKey="passGA" currentSort={sortKey} currentDir={sortDir} onSort={toggleSort} center/></div>}
-            {passData.map((p,i)=>{const ae=Number(p.passAboveExp);return isMobile?<MobileStatCard key={p.id} p={p} i={i} grade={p.passing} gradeLabel="Pass" sub={`${p.position} \u00b7 ${p.team}`} stats={[[p.passSource==="MLS (Opta)"?"Comp · Opta":"Comp",formatPct(p.passComp)],["xComp",formatPct(p.xPassComp)],["vs Exp",p.passAboveExp!=null?(ae>=0?"+":"")+p.passAboveExp+"%":null,ae>=0?T.green:T.red],["KP",p.keyPasses],["Difficult passes",p.difficultPasses],["Pass G+",(+p.passGA>=0?"+":"")+p.passGA,+p.passGA>=0?T.green:T.red]]} onOpen={()=>setSel(p)}/>:<div key={p.id} onClick={()=>setSel(p)} className="rh" style={{display:"grid",gridTemplateColumns:passTbl,padding:isMobile?"10px 10px":"14px 14px",minHeight:isMobile?40:48,borderBottom:`1px solid ${T.borderLt}`,background:i%2===0?"transparent":T.surface,alignItems:"center",cursor:"pointer"}}>
+            {passData.map((p,i)=>{const ae=Number(p.passAboveExp);return isMobile?<MobileStatCard key={p.id} p={p} i={i} grade={p.passing} gradeLabel="Pass" sub={`${p.position} \u00b7 ${p.team}`} stats={[[p.passSource==="MLS (Opta)"?"Comp · Opta":"Comp",formatPct(p.passComp)],["xComp",formatPct(p.xPassComp)],["vs Exp",p.passAboveExp!=null?(ae>=0?"+":"")+p.passAboveExp+"%":null,ae>=0?T.green:T.red],["KP",p.keyPasses],["Difficult passes",p.difficultPasses],["Pass G+",signedValue(p.passGA),+p.passGA>=0?T.green:T.red]]} onOpen={()=>setSel(p)}/>:<div key={p.id} onClick={()=>setSel(p)} className="rh" style={{display:"grid",gridTemplateColumns:passTbl,padding:isMobile?"10px 10px":"14px 14px",minHeight:isMobile?40:48,borderBottom:`1px solid ${T.borderLt}`,background:i%2===0?"transparent":T.surface,alignItems:"center",cursor:"pointer"}}>
               <div style={{fontFamily:T.serif,fontWeight:700,fontSize:isMobile?13:16,color:i<3?T.accent:T.textMute,textAlign:"center"}}>{i+1}</div>
               <div style={{display:"flex",alignItems:"center",gap:isMobile?6:12,marginLeft:isMobile?0:6,minWidth:0}}><TeamBadge abbr={p.team} size={isMobile?24:36} logo={p.teamLogo}/><div style={{minWidth:0}}><div style={{fontFamily:T.serif,fontWeight:700,fontSize:isMobile?13:20,color:T.ink,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{shortName(p.name)}</div><div style={{fontSize:isMobile?11.5:14,color:T.textDim,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{p.position} · {p.team}</div></div></div>
               <div style={{textAlign:"center"}}><Badge grade={p.passing} size={isMobile?"sm":"md"}/></div>
@@ -1842,7 +1845,7 @@ function MLSAnalytics(){
               {!isMobile&&<div style={{fontSize:12,color:T.textDim,fontFamily:T.mono,textAlign:"center"}}>{formatPct(p.xPassComp)}</div>}
               <div style={{fontSize:isMobile?12:12,color:ae>=0?T.green:T.red,fontWeight:700,fontFamily:T.mono,textAlign:"center"}}>{p.passAboveExp==null?"—":`${ae>=0?"+":""}${p.passAboveExp}%`}</div>
               {!isMobile&&<div style={{fontSize:13,color:T.ink,fontWeight:600,background:hm(p.difficultPasses,120),borderRadius:0,textAlign:"center",padding:"2px 0"}}>{sv(p.difficultPasses)}</div>}
-              <div style={{fontSize:isMobile?12:12,color:+p.passGA>=0?T.green:T.red,fontWeight:700,fontFamily:T.mono,textAlign:"center"}}>{+p.passGA>=0?"+":""}{p.passGA}</div>
+              <div style={{fontSize:isMobile?12:12,color:+p.passGA>=0?T.green:T.red,fontWeight:700,fontFamily:T.mono,textAlign:"center"}}>{signedValue(p.passGA)}</div>
             </div>;})}
             </>})()}
           </div></TableWrap>
@@ -1964,7 +1967,7 @@ function MLSAnalytics(){
                         <div style={{fontSize:12,color:T.textDim,fontFamily:T.mono}}>{formatPct(p.passComp)}</div>
                         <div style={{fontSize:11.5,color:T.ink,fontWeight:600}}>{sv(p.clearances)}</div>
                         <div style={{fontSize:12,color:T.textDim}}>{sv(p.fouls)}</div>
-                        <div style={{fontSize:11.5,color:+p.totalGA>=0?T.green:T.red,fontWeight:700,fontFamily:T.mono}}>{+p.totalGA>=0?"+":""}{p.totalGA}</div>
+                        <div style={{fontSize:11.5,color:+p.totalGA>=0?T.green:T.red,fontWeight:700,fontFamily:T.mono}}>{signedValue(p.totalGA)}</div>
                         <div style={{fontSize:11.5,color:vc(p.marketValue),fontFamily:T.serif,fontWeight:600}}>{fv(p.marketValue)}</div>
                       </div>
                     ))}
