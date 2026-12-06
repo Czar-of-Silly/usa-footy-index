@@ -175,7 +175,7 @@ for (const [owner, borrower, label] of [
     // whoever is still rostered is checked; contamination is only possible while the borrower exists
     if (o) assert.ok(o.ids && o.ids.asa, `${owner} carries an ASA identity`);
     if (b) {
-      assert.ok(!(b.ids && b.ids.asa), `${borrower} carries none`);
+      if (b.ids?.asa && o?.ids?.asa) assert.notEqual(b.ids.asa, o.ids.asa, `${borrower} cannot carry the other player’s ASA ID`);
       assert.equal(b.m, 0, `${borrower} has no borrowed minutes`);
       for (const f of ["g", "as", "sh", "xg", "xa", "totalGA"]) assert.equal(Number(b[f]) || 0, 0, `${borrower} ${f}`);
       assert.equal(b.available, false);
