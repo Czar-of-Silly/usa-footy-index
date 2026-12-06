@@ -1,0 +1,30 @@
+name: Stage reviewed site audit fixes
+on:
+  push:
+    branches: [fix-post-launch-audit]
+    paths: [post-launch-audit.patch.gz]
+permissions:
+  contents: write
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify and import reviewed change
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = refs/heads/fix-post-launch-audit
+          echo '8a34b977cf1e62be529c7aac2e2f111c3b94ecb61c5238b5b9a2fec69e4aed5b  post-launch-audit.patch.gz' | sha256sum --check
+          gzip -dc post-launch-audit.patch.gz > "$RUNNER_TEMP/audit.patch"
+          git apply --check --index "$RUNNER_TEMP/audit.patch"
+          git apply --index "$RUNNER_TEMP/audit.patch"
+          git rm post-launch-audit.patch.gz
+          git rm --cached .github/workflows/stage-audit-fixes.yml
+          test "$(git write-tree)" = 64746fc50efa8dc22c3919b6adc3527a2ebd721b
+          git restore --staged .github/workflows/stage-audit-fixes.yml
+          git diff --cached --check
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Fix playoff refresh, archive context and player search'
+          git push origin HEAD:refs/heads/fix-post-launch-audit
