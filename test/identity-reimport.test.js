@@ -187,7 +187,7 @@ test("provider ids survive serialization", () => {
   assert.equal(I.identityKey(back), "asa:abc");
   const h = importer("fetch-history-v2.js"), d = importer("fetch-data.js");
   assert.match(h, /ids: \(function\(\)\{ const o = \{\}; if \(xg && xg\.asaId\) o\.asa = xg\.asaId; return o; \}\)\(\)/, "history importer writes the id");
-  assert.match(d, /if\(xg&&xg\.asaId\)o\.asa=xg\.asaId/, "current importer writes it too");
+  assert.match(d, /if\(asaId\)o\.asa=asaId/, "current importer writes it too");
 });
 
 // ═══════════════════════════ IMPORTER HARDENING ═══════════════════════════
@@ -218,8 +218,12 @@ test("an exact-name source map does not silently overwrite duplicate names", () 
   const index = SJ.indexSource([{ name: "Twin", v: 1 }, { name: "Twin", v: 2 }], r => r.name);
   assert.equal(index.byName["Twin"].length, 2, "both rows are kept");
   assert.equal(SJ.resolveOne({ name: "Twin" }, index).kind, SJ.JOIN_KIND.AMBIGUOUS, "so neither wins");
-  for (const f of ["fetch-history-v2.js", "fetch-data.js"])
-    assert.match(importer(f), /asaIdsByName/, f + " records every id a name maps to");
+  assert.match(importer("fetch-history-v2.js"), /asaIdsByName/, "history records every id a name maps to");
+  assert.match(importer("fetch-data.js"), /asaMatches = matchAsaPlayers\(mlsRoster, asaDirectory\)/, "current importer resolves the entire directory");
+  const { matchAsaPlayers } = require("../src/data/roster-join.js");
+  assert.equal(matchAsaPlayers([{ name: "Twin" }], [
+    { player_name: "Twin", player_id: "one" }, { player_name: "Twin", player_id: "two" },
+  ]).size, 0);
 });
 
 // 21

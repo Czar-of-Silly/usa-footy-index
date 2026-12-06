@@ -21,7 +21,7 @@
 // Rule 2 alone would fix Tiago; rule 1 alone would not. Together they also close the case where two
 // differently-named roster rows reach the same source row by any future path.
 //
-// WHAT IS STILL REFUSED: fuzzy matching, accent folding, surname heuristics, team-based inference,
+// THE GENERIC FINDER STILL REFUSES: fuzzy matching, accent folding, surname heuristics, team-based inference,
 // birth-date inference, and name+club synthetic identity keys. Where identity cannot be proven the
 // fields stay unavailable — which is an answer, not a gap to fill.
 "use strict";
@@ -115,4 +115,93 @@ function createFinder(roster, opts) {
   return find;
 }
 
-module.exports = { createFinder, claimantKey, sourceKey, nameCounts };
+// Verified naming variants, checked against the MLS and ASA names and full birth dates.
+// Always recheck DOB at runtime; a mapped ID is not transferable to another roster identity.
+const ASA_ALIASES = new Map(Object.entries({
+  "MLS-OBJ-0000NB": "zeQZXXm15K", // Jake Davis: ASA has two IDs with the same name and DOB; this is the MLS row.
+  "MLS-OBJ-000396": "vzqowm7qap", // Leo / Lionel Messi
+  "MLS-OBJ-000BW1": "e7MzJV2GMr", // Nicolás Fernández Mercau / Nicolás Fernández
+  "MLS-OBJ-0007SK": "aDQ0aG9pME", // Alexey / Aleksey Miranchuk
+  "MLS-OBJ-0007VO": "4wM4J0KNqj", // João Peglow / Peglow
+  "MLS-OBJ-000BFS": "NWMWoG7LMl", // Iago Teodoro da Silva Nogueira / Iago
+  "MLS-OBJ-0007ZM": "7VqGLJn6Qv", // Hennadii / Hennadiy Synchuk
+  "MLS-OBJ-000DAY": "vzqodKdZQa", // Capita Capemba / Capita
+  "MLS-OBJ-000CS0": "Oa5wAe74Q1", // Cheikh Sabaly / Cheick Tidiane Sabaly
+  "MLS-OBJ-00081M": "vzqodWY7Qa", // Alejandro Alvarado / Alejandro Alvarado Jr.
+  "MLS-OBJ-00000M": "NPqxx91gq9", // Jay / Ajani Fortune
+  "MLS-OBJ-000EGF": "Oa5wd2W9q1", // Elias Achouri / Mohamed Elias Achouri
+  "MLS-OBJ-000BHU": "xW5p7LWlMg", // Luighi / Luighi Hanri
+  "MLS-OBJ-0007WB": "ljqELGYo5x", // Will / William Reilly
+  "MLS-OBJ-0001EW": "KAqBvvRmqb", // Abdul Shakur Mohammed / Shakur Mohammed
+  "MLS-OBJ-0001ET": "4wM4JZezqj", // Dagur Thórhallsson / Dagur Dan Thórhallsson
+  "MLS-OBJ-000CLO": "Vj58l1ZD58", // Juan José Arias / Juan Arias
+  "MLS-OBJ-0006RY": "ljqE9kzoqx", // Mamadou Dieng / Dieng Mamadou
+  "MLS-OBJ-00077T": "2lqR7A8JQr", // Bernardo Rhein / Bernardo Rhein Goncalves
+  "MLS-OBJ-000CTI": "jYQJg6lWMG", // Agustín / Augustin Anello
+}));
+// These existing joins agree on the unique full name and MLS club; both services
+// disagree on how the DOB is recorded. Pin both observed dates and both IDs,
+// rather than accepting mismatched dates generally.
+const ASA_DATE_DISCREPANCIES = new Map(Object.entries({
+  "MLS-OBJ-000CL4": ["0x5gJBgZM7", "Donavan Phillip", "2005-01-04", "2005-04-01"],
+  "MLS-OBJ-000B7U": ["0x5gLogrq7", "Gonzalo Tapia", "2002-02-18", "2002-02-16"],
+  "MLS-OBJ-0007SY": ["wvq9eLBwqW", "Alhassan Yusuf", "2000-07-20", "2000-07-18"],
+}));
+const asaBirthDate = value => typeof value === "string" && /^\d{4}-\d{2}-\d{2}(?:$|T)/.test(value) ? value.slice(0, 10) : null;
+const asaName = value => String(value || "").normalize("NFKD").replace(/\p{M}/gu, "")
+  .toLowerCase().replace(/ł/g, "l").replace(/[‘’]/g, "'").trim().replace(/\s+/g, " ");
+
+function matchAsaPlayers(roster, directory) {
+  const byId = new Map(), byName = new Map(), byNameAndBirth = new Map();
+  const add = (map, key, entry) => {
+    if (!map.has(key)) map.set(key, []);
+    map.get(key).push(entry);
+  };
+  const key = (name, birth) => JSON.stringify([asaName(name), birth]);
+  for (const p of directory) {
+    if (!p?.player_id || !p.player_name) continue;
+    byId.set(p.player_id, p);
+    add(byName, p.player_name, p);
+    const birth = asaBirthDate(p.birth_date);
+    if (birth) add(byNameAndBirth, key(p.player_name, birth), p);
+  }
+  const names = nameCounts(roster);
+  const proposals = new Map();
+  const owners = new Map();
+  roster.forEach((r, i) => {
+    const m = r._mls || {};
+    const birth = asaBirthDate(m.dateOfBirth);
+    const alias = ASA_ALIASES.get(m.sportecId);
+    const discrepancy = ASA_DATE_DISCREPANCIES.get(m.sportecId);
+    let id;
+    if (discrepancy) {
+      const [asaId, name, mlsBirth, asaBirth] = discrepancy;
+      const p = byId.get(asaId);
+      if (names[name] !== 1 || byName.get(name)?.length !== 1 || p?.player_name !== name ||
+          r.name !== name || birth !== mlsBirth || asaBirthDate(p.birth_date) !== asaBirth) return;
+      id = asaId;
+    } else if (alias) {
+      if (birth && asaBirthDate(byId.get(alias)?.birth_date) === birth) id = alias;
+      else return; // A failed verification must not fall back to a different person.
+    } else {
+      const legalName = [m.firstName, m.lastName].filter(Boolean).join(" ");
+      const variants = new Set([r.name, legalName, m.knownName].filter(Boolean).map(n => key(n, birth)));
+      const candidates = new Set(birth ? [...variants].flatMap(k => (byNameAndBirth.get(k) || []).map(p => p.player_id)) : []);
+      if (candidates.size > 1) return;
+      if (candidates.size === 1) [id] = candidates;
+      else {
+        // Preserve the legacy unique exact-name match when one DOB is unavailable.
+        const exact = byName.get(r.name);
+        if (names[r.name] !== 1 || exact?.length !== 1 || (birth && asaBirthDate(exact[0].birth_date))) return;
+        id = exact[0].player_id;
+      }
+    }
+    proposals.set(r, id);
+    if (!owners.has(id)) owners.set(id, new Set());
+    owners.get(id).add(claimantKey(r, i));
+  });
+  // Reject both sides of an identity collision, regardless of input order.
+  return new Map([...proposals].filter(([, id]) => owners.get(id).size === 1));
+}
+
+module.exports = { createFinder, claimantKey, sourceKey, nameCounts, matchAsaPlayers };

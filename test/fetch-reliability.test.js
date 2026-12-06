@@ -259,9 +259,9 @@ test("the data-quality gates are unchanged, so an outage cannot publish a thin c
   // nothing about matching, identity or cache semantics moved in the reliability patch. The join
   // rule itself has since moved into src/data/roster-join.js, where a claimant is a roster identity
   // rather than a display name — assert the rule is wired in, not which file holds it.
-  assert.match(s, /const \{ createFinder \} = require\("\.\/src\/data\/roster-join\.js"\);/, "the join rule is still enforced");
+  assert.match(s, /const \{ createFinder, matchAsaPlayers \} = require\("\.\/src\/data\/roster-join\.js"\);/, "the join rule is still enforced");
   assert.match(s, /find = createFinder\(mlsRoster,/, "and still built from the roster");
-  assert.match(s, /if\(xg&&xg\.asaId\)o\.asa=xg\.asaId/, "and so is 6D identity capture");
+  assert.match(s, /if\(asaId\)o\.asa=asaId/, "and so is 6D identity capture");
 });
 
 // ═══════════════════════════════════════════════════════════════════════════
