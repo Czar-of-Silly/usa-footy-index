@@ -9,6 +9,7 @@ const aliases = new Map(Object.entries({
   "MLS-OBJ-00077Y": ["133963", "Carlos Garcés"],
   "MLS-OBJ-0000L5": ["242928", "JT Marcinkowski"],
   "MLS-OBJ-000396": ["45843", "Lionel Messi"],
+  "MLS-OBJ-0003DV": ["358595", "Tomás Avilés", "MTL"],
   "MLS-OBJ-0005EB": ["279758", "Matthew Longstaff"],
   "MLS-OBJ-00082B": ["313976", "Ahmed Qasim"],
   "MLS-OBJ-00005T": ["334227", "William Sands"],
@@ -40,8 +41,24 @@ const dateDiscrepancies = new Map(Object.entries({
   "MLS-OBJ-0007SY": ["276684", "Alhassan Yusuf", "2000-07-20", "2000-07-18", "80"],
   "MLS-OBJ-00081F": ["389905", "Wyatt Meyer", "2001-11-12", "2001-01-11", "28"],
   "MLS-OBJ-0001JP": ["303894", "Jayden Reid", "2001-08-29", "2008-02-19", "99"],
+  "MLS-OBJ-0007NJ": ["307520", "Moisés Mosquera", "2001-04-24", "2001-05-24", "3"],
+  "MLS-OBJ-000CL4": ["385082", "Donavan Phillip", "2005-01-04", "2005-04-01", "32"],
+  "MLS-OBJ-00081J": ["179245", "Alex Harris", "2005-02-16", "1994-08-31", "16"],
+  "MLS-OBJ-000B7U": ["297128", "Gonzalo Tapia", "2002-02-18", "1996-02-24", "33"],
+  "MLS-OBJ-000BVW": ["419255", "Matthew Arana", "2010-08-29", "2010-08-28", "22"],
+  "MLS-OBJ-000861": ["337443", "Cabral Carter", "2004-05-07", "2004-07-05", "31"],
+  "MLS-OBJ-0002LY": ["199032", "Santiago Morales", "2007-02-09", "2001-08-27", "20"],
+  "MLS-OBJ-0000DZ": ["156217", "Joe Willis", "1988-08-10", "2001-10-03", "1"],
+  "MLS-OBJ-00082X": ["328865", "Max Murray", "2002-04-08", "2007-01-11", "23"],
+  "MLS-OBJ-000188": ["349254", "Nolan Miller", "2004-03-08", "2004-08-03", "21"],
+  "MLS-OBJ-0006W5": ["403773", "Johnny Selemani", "2008-03-16", "2008-08-16", "63"],
 }));
 const date = s => typeof s === "string" && /^\d{4}-\d{2}-\d{2}(?:T|$)/.test(s) ? s.slice(0, 10) : null;
+// A former team can corroborate a pinned alias only when both the exact club
+// and its same-season stint are independently verified. Not an inference for
+// ordinary name matches (or a substitute for the verified DOB).
+const aliasTeamMatches = (player, observed, former) => observed === player.team ||
+  Boolean(former && observed === former && player.verifiedSeasonTeams?.includes(former));
 const name = s => typeof s === "string" ? s.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase()
   .replace(/[’‘]/g, "'").trim().replace(/\s+/g, " ") : "";
 // ESPN roster snapshots can omit a player still present in verified match reports.
@@ -52,9 +69,10 @@ function espnMissingPinnedProfiles(mls, roster, appearances) {
   for (const p of mls) {
     const alias = aliases.get(p._mls?.sportecId);
     if (!alias || !date(p._mls.dateOfBirth)) continue;
-    const [id, displayName] = alias;
-    if (!known.has(id) && appearances.some(r=>r.espnId===id&&r.team===p.team&&r.name===displayName))
-      pins.set(id, { espnId:id, name:displayName, team:p.team });
+    const [id, displayName, former] = alias;
+    const valid = appearances.find(r=>r.espnId===id&&aliasTeamMatches(p,r.team,former)&&r.name===displayName);
+    if (!known.has(id) && valid)
+      pins.set(id, { espnId:id, name:displayName, team:valid.team });
   }
   return [...pins.values()];
 }
@@ -77,7 +95,7 @@ function matchEspnPlayers(mls, espn) {
     const sid = official.sportecId, dob = date(official.dateOfBirth);
     const known = id => new Set(byId.get(id)?.map(x => date(x.dateOfBirth)).filter(Boolean));
     const hasTeam = id => byId.get(id)?.some(x => x.team === p.team);
-    const [aliasId, aliasName] = aliases.get(sid) || [];
+    const [aliasId, aliasName, former] = aliases.get(sid) || [];
     let chosen;
     const discrepancy = dateDiscrepancies.get(sid);
     if (discrepancy) {
@@ -89,7 +107,7 @@ function matchEspnPlayers(mls, espn) {
           rawNames.get(displayName)?.size !== 1) continue;
       chosen = id;
     } else if (aliasId) {
-      const matches = byId.get(aliasId)?.some(r => r.team === p.team && r.name === aliasName && dob && date(r.dateOfBirth) === dob);
+      const matches = byId.get(aliasId)?.some(r => aliasTeamMatches(p, r.team, former) && r.name === aliasName && dob && date(r.dateOfBirth) === dob);
       if (matches && known(aliasId).size === 1) chosen = aliasId;
       else continue;
     } else {

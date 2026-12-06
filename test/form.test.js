@@ -35,3 +35,12 @@ test("computeForm W-D-L and last-five sums", () => {
   const f = E.computeForm(log, "Midfielder");
   assert.deepEqual([f.w, f.d, f.l], [1, 1, 1]); assert.equal(f.g, 1); assert.equal(f.a, 1); assert.equal(f.mins, 270);
 });
+
+test("a missing score does not award a keeper clean-sheet points or mark the game a draw", () => {
+  const played = { mins: 90, ha: "H", hs: 0, as: 0 };
+  const incomplete = { ...played, as: null };
+  assert.equal(E.matchRating(played, "GK") - E.matchRating(incomplete, "GK"), 10);
+  const form = E.computeForm([played, incomplete], "GK");
+  assert.deepEqual(form.res, ["D", null]);
+  assert.equal(form.d, 1);
+});

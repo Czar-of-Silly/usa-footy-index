@@ -17,6 +17,12 @@ export function PlayerModal({player:p,onClose,onCompare,isInCompare,allSeasons,c
   if(!p)return null;
   const ae=Number(p.passAboveExp);
   const pct=pctRanks||{};
+  const coverage=p.matchLogCoverage;
+  const observed=coverage?.observed??p.matchLog?.length??0;
+  const coverageText=coverage?.expected!=null
+    ? `Box scores available for ${observed} of ${coverage.expected} appearances.`
+    : observed ? `${observed} recorded box scores; total appearances not confirmed.` : "No match box scores available.";
+  const matchLogPartial=coverage?.status==="partial"||coverage?.status==="missing"||coverage?.status==="unknown";
   const bar=(label,val,max,highlight,pctKey)=>(
     <div style={{display:"flex",alignItems:"center",gap:12,marginBottom:8}}>
       <span style={{fontSize:12,color:T.textDim,width:72,fontWeight:500,flexShrink:0,fontFamily:T.sans}}>{label}</span>
@@ -39,18 +45,22 @@ export function PlayerModal({player:p,onClose,onCompare,isInCompare,allSeasons,c
           <div style={{flex:1}}>
             <div style={{fontFamily:T.display,fontWeight:700,fontSize:34,color:T.ink,letterSpacing:-.5,lineHeight:1}}>{p.name}</div>
             <div style={{display:"flex",gap:12,marginTop:2,fontSize:13,color:T.textDim,fontFamily:T.sans,flexWrap:"wrap"}}>
-              <span style={{fontWeight:600}}>{p.position}</span>{(p.mins||0)<450&&<span title="Provisional — under 450 minutes played" style={{fontSize:10,fontFamily:T.sans,fontWeight:700,color:T.textMute,background:`${T.textMute}15`,padding:"1px 5px",borderRadius:0,letterSpacing:.5,flexShrink:0,marginLeft:6}}>PROV</span>}
+              <span style={{fontWeight:600}}>{p.position}</span>{p.rated&&p.mins<450&&<span title="Provisional — under 450 minutes played" style={{fontSize:10,fontFamily:T.sans,fontWeight:700,color:T.textMute,background:`${T.textMute}15`,padding:"1px 5px",borderRadius:0,letterSpacing:.5,flexShrink:0,marginLeft:6}}>PROV</span>}
               <span style={{color:T.border}}>|</span><span>{p.teamName}{p.prevTeam&&<span style={{fontSize:11.5,color:T.accent,fontWeight:600}}> (prev: {p.prevTeam})</span>}</span>
               <span style={{color:T.border}}>|</span><span>{p.age?`${p.age} yrs`:"—"}</span>
               <span style={{color:T.border}}>|</span><span>{p.heightCm?`${Math.floor(p.heightCm/2.54/12)}'${Math.round(p.heightCm/2.54%12)}"`:"—"}</span>
               <span style={{color:T.border}}>|</span><span>{p.weightKg?`${Math.round(p.weightKg*2.205)} lbs`:"—"}</span>
-              <span style={{color:T.border}}>|</span><span>{p.mins?.toLocaleString()} min</span>
+              <span style={{color:T.border}}>|</span><span>{p.mins==null?"Minutes unavailable":`${p.mins.toLocaleString()} min`}</span>
             </div>
           </div>
           <Badge grade={p.overall} rated={p.rated} size="lg"/>
         </div>
       </div>
 
+      {!p.rated&&<div role="note" style={{padding:"16px 32px",fontFamily:T.sans,color:T.textDim}}>
+        {p.mins===0?"Not rated: no recorded minutes played.":"Not rated: minutes played are unavailable."}
+      </div>}
+      {p.rated&&<>
       {/* Grade strip */}
       <div style={{display:"grid",gridTemplateColumns:"repeat(6,1fr)",borderBottom:`1px solid ${T.border}`}}>
         {(p.position==="GK"||p.position==="Goalkeeper"?[{l:"OVERALL",g:p.overall},{l:"SHOT-STOP",g:p.attack},{l:"DISTRIBUTION",g:p.passing},{l:"COMMAND",g:p.defense},{l:"SWEEPING",g:p.creativity},{l:"HANDLING",g:p.carrying}]:[{l:"OVERALL",g:p.overall},{l:"ATTACK",g:p.attack},{l:"PASSING",g:p.passing},{l:"DEFENSE",g:p.defense},{l:"CREATIVITY",g:p.creativity},{l:"CARRYING",g:p.carrying}]).map(r=>(
@@ -97,7 +107,7 @@ export function PlayerModal({player:p,onClose,onCompare,isInCompare,allSeasons,c
         <div style={{flex:1}}>
           <div style={{fontSize:11,color:T.textMute,fontWeight:600,letterSpacing:1.5,fontFamily:T.sans,textTransform:"uppercase",marginBottom:10}}>Percentile Ranks vs All Players</div>
           <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:"6px 16px"}}>
-            {[{l:"Overall",k:"overall"},{l:"Attack",k:"attack"},{l:"Passing",k:"passing"},{l:"Defense",k:"defense"},{l:"Creativity",k:"creativity"},{l:"Carrying",k:"carrying"},{l:"Goals",k:"goals"},{l:"Assists",k:"assists"},{l:"Clearances",k:"clearances"},{l:"Key Passes",k:"keyPasses"},{l:"Dribbles",k:"dribbles"},{l:"Pressures",k:"pressures"}].map(s=>{
+            {[{l:"Overall",k:"overall"},{l:"Attack",k:"attack"},{l:"Passing",k:"passing"},{l:"Defense",k:"defense"},{l:"Creativity",k:"creativity"},{l:"Carrying",k:"carrying"},{l:"Goals",k:"goals"},{l:"Assists",k:"assists"},{l:"Clearances",k:"clearances"},{l:"Key Passes",k:"keyPasses"},{l:"Nutmegs",k:"nutmegs"},{l:"Pressures",k:"pressures"}].map(s=>{
               const v=pct[s.k];const c=v>=90?"#B68D40":v>=75?T.green:v>=50?T.blue:v>=25?T.textDim:T.red;
               return <div key={s.k} style={{display:"flex",alignItems:"center",gap:6}}>
                 <span style={{fontSize:11,color:T.textDim,width:60,fontFamily:T.sans}}>{s.l}</span>
@@ -164,7 +174,7 @@ export function PlayerModal({player:p,onClose,onCompare,isInCompare,allSeasons,c
             <span style={{fontSize:11.5,color:T.ink,fontWeight:700,letterSpacing:2,fontFamily:T.sans}}>DISTRIBUTION</span>
             <span style={{fontFamily:T.serif,fontWeight:700,fontSize:15,color:gc(p.passing)}}>{p.passing} <span style={{fontSize:11,fontWeight:600,letterSpacing:.5,opacity:.8}}>{gl(p.passing)}</span></span>
           </div>
-          {bar("Comp %",p.passComp,100,true)}{bar("Prg Passes",p.prgPasses||0,30,true)}{bar("Final 3rd",p.ftPasses||0,15,false)}
+          {bar("Comp %",p.passComp,100,true)}{bar("Difficult passes",p.difficultPasses,120,true,"difficultPasses")}
           {p.passAboveExp!=null&&<div style={{display:"flex",justifyContent:"space-between",marginBottom:5}}><span style={{fontSize:12,color:T.textDim}}>vs Expected</span><span style={{fontFamily:T.mono,fontWeight:700,fontSize:14,color:ae>=0?T.green:T.red}}>{ae>=0?"+":""}{p.passAboveExp}%</span></div>}
         </div>
         <div>
@@ -179,7 +189,7 @@ export function PlayerModal({player:p,onClose,onCompare,isInCompare,allSeasons,c
             <span style={{fontSize:11.5,color:T.ink,fontWeight:700,letterSpacing:2,fontFamily:T.sans}}>OVERVIEW</span>
             <span style={{fontFamily:T.serif,fontWeight:700,fontSize:15,color:gc(p.overall)}}>{(+p.overall).toFixed(1)} <span style={{fontSize:11,fontWeight:600,letterSpacing:.5,opacity:.8}}>{gl(p.overall)}</span></span>
           </div>
-          {[["Saves",p.saves||0],["Clean Sheets",p.cleanSheets||0],["Goals Against",p.goalsConceded||0],["Games",Math.round((p.mins||0)/90)],["Minutes",p.mins?.toLocaleString()],["Value",<span style={{color:vc(p.marketValue),fontWeight:600}}>{fv(p.marketValue)}</span>],["Salary",<span style={{fontWeight:600}}>{p.salary?`$${(p.salary/1000).toFixed(0)}K`:"—"}</span>]].map(([l,v])=>(
+          {[["Saves",p.saves||0],["Clean Sheets",p.cleanSheets||0],["Goals Against",p.goalsConceded||0],["Appearances",p.games],["Minutes",p.mins?.toLocaleString()],["Value",<span style={{color:vc(p.marketValue),fontWeight:600}}>{fv(p.marketValue)}</span>],["Salary",<span style={{fontWeight:600}}>{p.salary?`$${(p.salary/1000).toFixed(0)}K`:"—"}</span>]].map(([l,v])=>(
             <div key={l} style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:5}}>
               <span style={{fontSize:12,color:T.textDim,fontFamily:T.sans}}>{l}</span>
               <span style={{fontFamily:T.serif,fontWeight:600,fontSize:14,color:T.text}}>{dv(v)}</span>
@@ -208,7 +218,7 @@ export function PlayerModal({player:p,onClose,onCompare,isInCompare,allSeasons,c
             <span style={{fontSize:11.5,color:T.ink,fontWeight:700,letterSpacing:2,fontFamily:T.sans}}>PASSING</span>
             <span style={{fontFamily:T.serif,fontWeight:700,fontSize:15,color:gc(p.passing)}}>{p.passing} <span style={{fontSize:11,fontWeight:600,letterSpacing:.5,opacity:.8}}>{gl(p.passing)}</span></span>
           </div>
-          {bar("Comp %",p.passComp,100,true)}{bar("xComp %",p.xPassComp,100,false)}{bar("Prg Passes",p.prgPasses||0,120,true,"prgPasses")}{bar("Final 3rd",p.ftPasses||0,50,false)}
+          {bar("Comp %",p.passComp,100,true)}{bar("xComp %",p.xPassComp,100,false)}{bar("Difficult passes",p.difficultPasses,120,true,"difficultPasses")}
           <div style={{display:"flex",justifyContent:"space-between",marginBottom:5}}><span style={{fontSize:12,color:T.textDim}}>vs Expected</span><span style={{fontFamily:T.mono,fontWeight:700,fontSize:14,color:p.passAboveExp!=null?(ae>=0?T.green:T.red):T.textMute}}>{p.passAboveExp!=null?`${ae>=0?"+":""}${p.passAboveExp}%`:"—"}</span></div>
         </div>
         <div>
@@ -216,7 +226,7 @@ export function PlayerModal({player:p,onClose,onCompare,isInCompare,allSeasons,c
             <span style={{fontSize:11.5,color:T.ink,fontWeight:700,letterSpacing:2,fontFamily:T.sans}}>DEFENSIVE</span>
             <span style={{fontFamily:T.serif,fontWeight:700,fontSize:15,color:gc(p.defense)}}>{p.defense} <span style={{fontSize:11,fontWeight:600,letterSpacing:.5,opacity:.8}}>{gl(p.defense)}</span></span>
           </div>
-          {bar("Clearances",p.clearances||0,80,true,"clearances")}{bar("Pressures",p.pressures||0,300,true,"pressures")}{bar("Aerial Win %",p.aerialPct,100,true,"aerialPct")}{bar("Aerials Won",p.aerials||0,50,false,"aerials")}{bar("Fouls",p.fouls||0,25,false)}
+          {bar("Clearances",p.clearances||0,80,true,"clearances")}{bar("Pressures",p.pressures||0,300,true,"pressures")}{bar("Aerial Win %",p.aerialPct,100,true,"aerialPct")}{bar("Aerials Won",p.aerials||0,50,false,"aerials")}{bar("Fouls",p.fouls,25,false)}
           <div style={{display:"flex",gap:12,marginTop:6}}>
             <div style={{display:"flex",alignItems:"center",gap:4}}><div style={{width:10,height:12,borderRadius:0,background:"#E8C94A"}}/><span style={{fontSize:13,color:T.textDim,fontFamily:T.mono,fontWeight:600}}>{sv(p.yellowCards)}</span></div>
             <div style={{display:"flex",alignItems:"center",gap:4}}><div style={{width:10,height:12,borderRadius:0,background:T.red}}/><span style={{fontSize:13,color:T.textDim,fontFamily:T.mono,fontWeight:600}}>{sv(p.redCards)}</span></div>
@@ -227,7 +237,7 @@ export function PlayerModal({player:p,onClose,onCompare,isInCompare,allSeasons,c
             <span style={{fontSize:11.5,color:T.ink,fontWeight:700,letterSpacing:2,fontFamily:T.sans}}>CARRYING</span>
             <span style={{fontFamily:T.serif,fontWeight:700,fontSize:15,color:gc(p.carrying)}}>{p.carrying} <span style={{fontSize:11,fontWeight:600,letterSpacing:.5,opacity:.8}}>{gl(p.carrying)}</span></span>
           </div>
-          {bar("Dribbles",p.dribbles||0,50,true,"dribbles")}{bar("Prg Carries",p.prgCarries||0,60,true,"prgCarries")}
+          {bar("Nutmegs",p.nutmegs,12,true,"nutmegs")}
         </div>
         <div>
           <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",borderBottom:`1px solid ${T.borderLt}`,paddingBottom:6,marginBottom:12}}>
@@ -243,6 +253,12 @@ export function PlayerModal({player:p,onClose,onCompare,isInCompare,allSeasons,c
         </div>
       </div>}
 
+      </>}
+      {!p.rated&&<CareerAtAGlance player={p} history={history} allSeasons={allSeasons} currentSeason={currentSeason} viewingSeason={viewingSeason} gkCoverage={gkCoverage} onDrill={onDrillSeason?(y)=>onDrillSeason(y,p.name):null} canDrill={canDrillSeason}/>}
+      {p.rated&&(matchLogPartial||(!observed&&viewingSeason===currentSeason))&&<div role="note" style={{padding:"12px 28px",borderTop:`1px solid ${T.borderLt}`,fontFamily:T.sans,fontSize:12,color:T.textDim}}>
+        {coverageText}{observed>0?" Form and match logs only use those recorded appearances.":""}
+      </div>}
+
       {/* ── FORM ── */}
       {p.matchLog&&p.matchLog.length>=2&&(()=>{
         const f=computeForm(p.matchLog,p.position);if(!f)return null;
@@ -252,7 +268,7 @@ export function PlayerModal({player:p,onClose,onCompare,isInCompare,allSeasons,c
           <div style={{fontSize:11,color:T.textMute,fontWeight:600,letterSpacing:1.2,textTransform:"uppercase",fontFamily:T.sans,marginTop:5}}>{label}</div>
           {sub&&<div style={{fontSize:11,color:T.textDim,fontFamily:T.sans,marginTop:2}}>{sub}</div>}
         </div>;
-        const pill=(r,i)=><span key={i} aria-label={r==="W"?"win":r==="D"?"draw":"loss"} style={{display:"inline-flex",alignItems:"center",justifyContent:"center",width:22,height:22,fontFamily:T.mono,fontWeight:700,fontSize:12,color:T.bg,background:r==="W"?T.green:r==="D"?T.textDim:T.red}}>{r}</span>;
+        const pill=(r,i)=><span key={i} aria-label={r==="W"?"win":r==="D"?"draw":r==="L"?"loss":"result unavailable"} style={{display:"inline-flex",alignItems:"center",justifyContent:"center",width:22,height:22,fontFamily:T.mono,fontWeight:700,fontSize:12,color:T.bg,background:r==="W"?T.green:r==="L"?T.red:T.textDim}}>{r??"—"}</span>;
         return <div style={{padding:"16px 28px",borderTop:`1px solid ${T.borderLt}`}}>
           <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:10,gap:10,flexWrap:"wrap"}}>
             <div style={{fontSize:11.5,color:T.textMute,fontWeight:600,letterSpacing:1.5,fontFamily:T.sans,textTransform:"uppercase"}}>Form {"\u00b7"} last {Math.min(5,f.count)} of {f.count}</div>
@@ -262,12 +278,12 @@ export function PlayerModal({player:p,onClose,onCompare,isInCompare,allSeasons,c
             {tile("Last 5 avg",f.last5Avg!=null?Math.round(f.last5Avg):"\u2014",null,f.last5Avg!=null?gc(f.last5Avg):null)}
             {tile("Season avg",f.seasonAvg!=null?Math.round(f.seasonAvg):"\u2014",f.count+" games")}
             {tile("Movement",dl==null?"\u2014":(dl>0?"+":"")+dl,f.basis==="prev"?"vs previous five":"vs season average",dl==null?null:dl>0?T.green:dl<0?T.red:T.textDim)}
-            {tile("G / A",f.g+" / "+f.a,"last five")}
+            {tile("G / A",`${p.matchLog.slice(-5).some(m=>m.g==null)?"—":f.g} / ${p.matchLog.slice(-5).some(m=>m.a==null)?"—":f.a}`,"last recorded five")}
             {tile("Minutes",f.mins,"last five")}
-            {tile("Record",f.w+"-"+f.d+"-"+f.l,"W-D-L, last five")}
+            {tile("Record",f.res.includes(null)?"—":f.w+"-"+f.d+"-"+f.l,"W-D-L, last five")}
           </div>
           <FormTrend matchLog={p.matchLog} pos={p.position}/>
-          <div style={{fontFamily:T.serif,fontStyle:"italic",fontSize:12,color:T.textDim,marginTop:6,lineHeight:1.5}}>Match ratings are a production proxy built from each game's box score (goals, assists, shots, discipline, minutes; clean sheets and goals conceded for defenders and keepers). They are not the full Index grade, which is percentile-based across the season.</div>
+          <div style={{fontFamily:T.serif,fontStyle:"italic",fontSize:12,color:T.textDim,marginTop:6,lineHeight:1.5}}>Match ratings are a production proxy built from each game's box score (goals, assists, shots, discipline, minutes; the recorded team score as a clean-sheet and goals-conceded proxy for defenders and keepers). Missing box-score inputs do not contribute to the rating. They are not the full Index grade, which is percentile-based across the season.</div>
         </div>;
       })()}
 
@@ -288,16 +304,16 @@ export function PlayerModal({player:p,onClose,onCompare,isInCompare,allSeasons,c
             const isWin=m.ha==="H"?(m.hs||0)>(m.as||0):(m.as||0)>(m.hs||0);
             const isDraw=(m.hs||0)===(m.as||0);
             const resultColor=isWin?T.green:isDraw?T.textDim:T.red;
-            const resultText=m.ha==="H"?`${m.hs}-${m.as}`:`${m.as}-${m.hs}`;
+            const resultText=m.hs==null||m.as==null?null:m.ha==="H"?`${m.hs}-${m.as}`:`${m.as}-${m.hs}`;
             return <div key={i} style={{display:"grid",gridTemplateColumns:"64px 40px 36px 36px 30px 30px 36px 1fr",padding:"6px 10px",fontSize:12,borderBottom:`1px solid ${T.borderLt}`,background:i%2===0?"transparent":T.card}}>
               <div style={{fontFamily:T.mono,color:T.textDim,fontSize:11.5}}>{dateStr}</div>
               <div style={{fontFamily:T.sans,fontWeight:600,color:T.ink,fontSize:11.5}}>{m.opp}</div>
               <div style={{textAlign:"center",fontSize:11,color:T.textMute}}>{m.ha}</div>
-              <div style={{textAlign:"center",fontFamily:T.mono,color:T.textDim}}>{m.mins}'</div>
-              <div style={{textAlign:"center",fontFamily:T.serif,fontWeight:700,color:m.g>0?T.green:T.textMute}}>{m.g||0}</div>
-              <div style={{textAlign:"center",fontFamily:T.serif,fontWeight:700,color:m.a>0?T.blue:T.textMute}}>{m.a||0}</div>
+              <div style={{textAlign:"center",fontFamily:T.mono,color:T.textDim}}>{m.mins==null?"—":`${m.mins}′`}</div>
+              <div style={{textAlign:"center",fontFamily:T.serif,fontWeight:700,color:m.g>0?T.green:T.textMute}}>{sv(m.g)}</div>
+              <div style={{textAlign:"center",fontFamily:T.serif,fontWeight:700,color:m.a>0?T.blue:T.textMute}}>{sv(m.a)}</div>
               <div style={{textAlign:"center",fontFamily:T.mono,fontWeight:700,color:gc(rating),fontSize:12}}>{rating}</div>
-              <div style={{textAlign:"center",fontFamily:T.mono,fontWeight:600,fontSize:11.5,color:resultColor}}>{resultText} {isWin?"W":isDraw?"D":"L"}</div>
+              <div style={{textAlign:"center",fontFamily:T.mono,fontWeight:600,fontSize:11.5,color:resultColor}}>{resultText?`${resultText} ${isWin?"W":isDraw?"D":"L"}`:"—"}</div>
             </div>;
           })}
         </div>
@@ -407,8 +423,8 @@ export function PlayerModal({player:p,onClose,onCompare,isInCompare,allSeasons,c
             x.fillStyle=INK;x.fillRect(0,H-44,W,44);x.fillStyle=MUTE;x.font="9px Inter,sans-serif";x.textAlign="center";x.fillText("Data: ESPN · American Soccer Analysis · MLS Official (Opta)",W/2,H-20);x.textAlign="left";
             const link=document.createElement("a");link.download=`${p.name.replace(/\s+/g,"-").toLowerCase()}-ufi-card.png`;link.href=c.toDataURL("image/png");link.click();
           }} style={{background:"none",border:`1px solid ${T.border}`,color:T.textDim,padding:"7px 16px",borderRadius:0,cursor:"pointer",fontFamily:T.sans,fontWeight:600,fontSize:12,letterSpacing:.3,transition:"border-color .15s"}} onMouseEnter={e=>e.currentTarget.style.borderColor=T.gold} onMouseLeave={e=>e.currentTarget.style.borderColor=T.border}>↓ Player Card</button>
-          <CardButton label="Wide card" onClick={()=>cardPlayer(p)}/>
-          {onCompare&&<button onClick={()=>{onCompare(p);onClose();}} disabled={isInCompare} style={{background:isInCompare?"transparent":T.bg,border:`1px solid ${isInCompare?T.borderLt:T.accent}`,color:isInCompare?T.textMute:T.accent,padding:"7px 16px",borderRadius:0,cursor:isInCompare?"default":"pointer",fontFamily:T.sans,fontWeight:600,fontSize:12,opacity:isInCompare?.5:1}}>{isInCompare?"In Compare":"+ Compare"}</button>}
+          {p.rated&&<CardButton label="Wide card" onClick={()=>cardPlayer(p)}/>}
+          {p.rated&&onCompare&&<button onClick={()=>{onCompare(p);onClose();}} disabled={isInCompare} style={{background:isInCompare?"transparent":T.bg,border:`1px solid ${isInCompare?T.borderLt:T.accent}`,color:isInCompare?T.textMute:T.accent,padding:"7px 16px",borderRadius:0,cursor:isInCompare?"default":"pointer",fontFamily:T.sans,fontWeight:600,fontSize:12,opacity:isInCompare?.5:1}}>{isInCompare?"In Compare":"+ Compare"}</button>}
           <button onClick={onClose} style={{background:T.ink,border:"none",color:T.bg,padding:"7px 20px",borderRadius:0,cursor:"pointer",fontFamily:T.sans,fontWeight:600,fontSize:12,letterSpacing:.5}}>Close</button>
         </div>
       </div>

@@ -116,7 +116,10 @@ async function main() {
       // The API emits one row per player/club. Keep each scoring stint; the
       // original first row still serves the other, non-additive fields.
       const { player_id, team_id, competition_id, season_id, season, goals, assists } = p;
-      (scoringStints[id] ||= []).push({ player_id, team_id, competition_id, season_id, season, goals, assists });
+      const { fouls_sum, cards_yellow, cards_yellow_red, cards_red, matches_played } = p;
+      (scoringStints[id] ||= []).push({ player_id, team_id, competition_id, season_id, season, goals, assists,
+        fouls_sum, cards_yellow, cards_yellow_red, cards_red, matches_played,
+        adv_difficult_passes: p.advanced_stats?.difficult_passes, nutmegs: p.nutmegs });
       if (players[id]) continue;
       players[id] = flatten(p);
       newCount++;

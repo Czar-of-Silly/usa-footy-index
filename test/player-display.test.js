@@ -25,3 +25,42 @@ test("player ages retain only source precision and unknowns are omitted from ave
   assert.equal(meanKnownAge([{ age: null }]), null);
   assert.equal(meanKnownAge([]), null);
 });
+
+test("unplayed and unknown minutes stay distinct and both fail player pool filters", async () => {
+  const { playerDisplayMetrics, hasPlayed } = await helpers;
+  const zero = playerDisplayMetrics({ m: 0 }, true);
+  const missing = playerDisplayMetrics({}, true);
+  assert.equal(zero.mins, 0);
+  assert.equal(missing.mins, null);
+  assert.ok(!hasPlayed(zero) && !hasPlayed(missing));
+  assert.ok(hasPlayed(playerDisplayMetrics({ m: 725 }, true), 600));
+  assert.ok(!hasPlayed(playerDisplayMetrics({ m: 425 }, true), 600));
+});
+
+test("site exposes measured Opta counts rather than legacy aliases or invented zero", async () => {
+  const { playerDisplayMetrics } = await helpers;
+  const raw = { dfp: 447, nut: 0, prgp: 117, ftp: 222, prgc: 298, drb: 498, yc: 0, rc: null };
+  const current = playerDisplayMetrics(raw, true);
+  assert.equal(current.difficultPasses, 447);
+  assert.equal(current.nutmegs, 0);
+  assert.equal(current.yellowCards, 0);
+  assert.equal(current.redCards, null);
+  for (const metric of ["prgp", "ftp", "prgc", "drb", "progressivePasses", "takeOns"]) {
+    assert.ok(!(metric in current));
+  }
+  const unknown = playerDisplayMetrics({ ...raw, dfp: undefined, nut: undefined }, true);
+  assert.equal(unknown.difficultPasses, null);
+  assert.equal(unknown.nutmegs, null);
+  const archive = playerDisplayMetrics(raw, false);
+  assert.equal(archive.difficultPasses, null);
+  assert.equal(archive.nutmegs, null);
+});
+
+test("player match-log coverage preserves incomplete observations and official appearances", async () => {
+  const { playerDisplayMetrics } = await helpers;
+  const raw = { m: 89, games: 2, matchLog: [{ mins: 89, yc: null }], matchLogCoverage: { status: "partial", observed: 1, expected: 2 } };
+  const player = playerDisplayMetrics(raw, true);
+  assert.equal(player.games, 2);
+  assert.deepEqual(player.matchLog, raw.matchLog);
+  assert.deepEqual(player.matchLogCoverage, raw.matchLogCoverage);
+});

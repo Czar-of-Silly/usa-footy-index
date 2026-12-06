@@ -16,6 +16,14 @@ test("season scoreboard selects unique completed regular-season games only", () 
   assert.throws(() => completedEspnRegularSeasonGames({ events: [{}] }, 2026, 1000), /Incomplete/);
 });
 
+test("an ESPN All-Star event mislabeled regular-season is not a league match", () => {
+  const event = (id, teams) => ({ id, season:{year:2026,slug:"regular-season"}, competitions:[{
+    status:{type:{completed:true}}, competitors:teams.map(id=>({team:{id}})),
+  }] });
+  const data={ events:[event("league",["10","20"]),event("all-star",["100","200"]),event("bad",["10","10"])] };
+  assert.deepEqual(completedEspnRegularSeasonGames(data,2026,1000,new Set(["10","20"])),["league"]);
+});
+
 test("unused bench players have stats arrays but no boxscore appearance", () => {
   const appearance = (value, attrs) => ({ ...attrs, athlete: { displayName: "Player" }, stats: [{ name: "appearances", value }] });
   const unused = appearance(0, { starter: false, subbedIn: false });

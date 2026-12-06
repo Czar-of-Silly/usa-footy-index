@@ -15,9 +15,7 @@ export function computeGrades(ps){
   if(!ps.length)return{};
   const v=(k)=>ps.map(p=>p[k]||0);
   const xg=v("xg90"),xa=v("xa90"),ga=v("tga"),df=v("dga"),pc=v("pc"),pg=v("pga");
-  const kp=v("kp90"),sca=v("sca90"),ftp=v("ftp90");
   const prs=v("prs90"),intc=v("intc90"),arl=v("arl90");
-  const drb=v("drb90"),prgc=v("prgc90");
 
   // GK-specific pools (only GKs compared to GKs)
   const gks=ps.filter(p=>p.isGK);
@@ -27,7 +25,7 @@ export function computeGrades(ps){
   const gkPc=gks.map(p=>p.pc||0);
   const gkPrs=gks.map(p=>p.prs90||0);
   const gkArl=gks.map(p=>p.arl90||0);
-  const gkPrgp=gks.map(p=>p.prgp90||0);
+  const gkArchiveFtp=gks.map(p=>p.archiveGkFtp90).filter(Number.isFinite);
   // MLS-based GK pools — only includes GKs with real MLS data so percentiles aren't polluted
   const gksWithMls=gks.filter(p=>(p.gkEff90||0)!==0);
   const gkEffPool=gksWithMls.map(p=>p.gkEff90||0);
@@ -46,7 +44,7 @@ export function computeGrades(ps){
   // league-wide. Overall stays position-weighted + position-rescaled (pass 2).
   const ofs=ps.filter(p=>!p.isGK);
   const mk=(arr,k)=>arr.map(p=>p[k]).filter(x=>typeof x==="number"&&x!==0);/*GRADEFULL*/
-  const ofXg=mk(ofs,"xg90"),ofXa=mk(ofs,"xa90"),ofGa=mk(ofs,"tga"),ofDf=mk(ofs,"dga"),ofPc=mk(ofs,"pc"),ofPg=mk(ofs,"pga"),ofKp=mk(ofs,"kp90"),ofSca=mk(ofs,"sca90"),ofFtp=mk(ofs,"ftp90"),ofPrs=mk(ofs,"prs90"),ofIntc=mk(ofs,"intc90"),ofArl=mk(ofs,"arl90"),ofDrb=mk(ofs,"drb90"),ofPrgc=mk(ofs,"prgc90"),ofOxg=mk(ofs,"oxg90"),ofChc=mk(ofs,"chc90"),ofGdr=mk(ofs,"gdrV"),ofEsc=mk(ofs,"escV"),ofPresR=mk(ofs,"presRV"),ofPassPerf=mk(ofs,"passPerfV"),ofClr=mk(ofs,"clr90"),ofFls=mk(ofs,"flSuf90"),ofArlPct=mk(ofs,"arlPctV"),ofTk=mk(ofs,"tk90"),ofTkPct=mk(ofs,"tkwPct"),ofBlk=mk(ofs,"blk90");
+  const ofXg=mk(ofs,"xg90"),ofXa=mk(ofs,"xa90"),ofGa=mk(ofs,"tga"),ofDf=mk(ofs,"dga"),ofPc=mk(ofs,"pc"),ofPg=mk(ofs,"pga"),ofKp=mk(ofs,"kp90"),ofSca=mk(ofs,"sca90"),ofFtp=mk(ofs,"ftp90"),ofDifficultPass=mk(ofs,"dpas90"),ofPrs=mk(ofs,"prs90"),ofIntc=mk(ofs,"intc90"),ofArl=mk(ofs,"arl90"),ofDrb=mk(ofs,"drb90"),ofOxg=mk(ofs,"oxg90"),ofChc=mk(ofs,"chc90"),ofGdr=mk(ofs,"gdrV"),ofEsc=mk(ofs,"escV"),ofPresR=mk(ofs,"presRV"),ofPassPerf=mk(ofs,"passPerfV"),ofClr=mk(ofs,"clr90"),ofFls=mk(ofs,"flSuf90"),ofArlPct=mk(ofs,"arlPctV"),ofTk=mk(ofs,"tk90"),ofTkPct=mk(ofs,"tkwPct"),ofBlk=mk(ofs,"blk90");
 
   // Single outfield composite collector (sub-grades ranked league-wide pass 2;
   // overall ranked within position pass 2)
@@ -67,10 +65,13 @@ export function computeGrades(ps){
       const shotStop=hasGkEff
         ?Sg(gkEffPool,p.gkEff90)*.50+Sg(gkSvMlsPool,p.svMls90)*.30+Sg(gkCs,p.csRate)*.20
         :Sg(gkSv,p.sv90)*.60+Sg(gkCs,p.csRate)*.40;
-      // Distribution (mapped to "passing"): pass completion 50%, progressive passes/90 50%
+      // Distribution (mapped to "passing"): the non-Opta current fallback uses only
+      // measured completion. Archives retain the completion/final-third-pass blend.
       const dist=hasGkEff
         ?Sg(gkPassPerfPool,p.passPerf90)*.50+Sg(gkPassesPctPool,p.passesPctMls)*.25+Sg(gkDpasPctPool,p.dpasPct)*.25
-        :Sg(gkPc,p.pc)*.50+Sg(gkPrgp,p.prgp90)*.50;
+        :(Number.isFinite(p.archiveGkFtp90)&&gkArchiveFtp.length
+          ?Sg(gkPc,p.pc)*.50+Sg(gkArchiveFtp,p.archiveGkFtp90)*.50
+          :Sg(gkPc,p.pc));
       // Command (mapped to "defense"): ball recovery/90 40%, aerials/90 40%, goals conceded/90 inverted 20%
       const gcInv=gkGa.length>1?1-Sg(gkGa,p.gaCon90):0.5; // lower GA = better (minutes-regressed)
       const command=hasGkEff
@@ -97,12 +98,17 @@ export function computeGrades(ps){
       const n90s=p.n90s||6.7;const S=(pool,val)=>pct(pool,((val||0)*n90s+mn(pool)*K90S)/(n90s+K90S));
 
       // Sub-grades: universal (ranked against all outfielders)
-      const wsum=(terms)=>{const t2=terms.filter(t=>t[0].length>0);const w=t2.reduce((s,t)=>s+t[2],0)||1;return t2.reduce((s,t)=>s+S(t[0],t[1])*t[2],0)/w;};
+      // Unsupported terms are not zero output: divide by the sum of remaining weights.
+      const wsum=(terms)=>{const t2=terms.filter(t=>t[0].length>0&&t[1]!==null);const w=t2.reduce((s,t)=>s+t[2],0)||1;return t2.reduce((s,t)=>s+S(t[0],t[1])*t[2],0)/w;};
       const att=wsum([[ofOxg,p.oxg90,.40],[ofXg,p.xg90,.20],[ofChc,p.chc90,.25],[ofXa,p.xa90,.15]]);
-      const pas=wsum([[ofPc,p.pc,.25],[ofPassPerf,p.passPerfV,.20],[ofPg,p.pga,.15],[ofFtp,p.ftp90,.15],[ofKp,p.kp90,.15],[ofPresR,p.presRV,.10]]);
+      // The same 15% passing slot uses actual Opta difficult passes for current
+      // players, or actual SofaScore final-third passes in the archive. Never mix
+      // these meanings or reuse current difficult passes in the Carrying grade.
+      const passingProgress=Number.isFinite(p.ftp90)?[ofFtp,p.ftp90,.15]:[ofDifficultPass,p.dpas90??null,.15];
+      const pas=wsum([[ofPc,p.pc,.25],[ofPassPerf,p.passPerfV,.20],[ofPg,p.pga,.15],passingProgress,[ofKp,p.kp90,.15],[ofPresR,p.presRV,.10]]);
       const def=wsum([[ofDf,p.dga,.20],[ofTk,p.tk90,.15],[ofPrs,p.prs90,.15],[ofIntc,p.intc90,.10],[ofClr,p.clr90,.10],[ofArl,p.arl90,.10],[ofArlPct,p.arlPctV,.075],[ofTkPct,p.tkwPct,.075],[ofBlk,p.blk90,.05]]);/*GRADEENGINE*/
       const cre=wsum([[ofKp,p.kp90,.40],[ofXa,p.xa90,.25],[ofChc,p.chc90,.20],[ofSca,p.sca90,.15]]);
-      const car=wsum([[ofGdr,p.gdrV,.4308],[ofEsc,p.escV,.2462],[ofDrb,p.drb90,.10],[ofFtp,p.ftp90,.1231],[ofFls,p.flSuf90,.10]]);/*prgc dropped: identical field to drb (both = nutmegs/p90, see fetch-data.js); weight folded into gdr/esc/ftp proportionally — Grading Integrity item 3*/
+      const car=wsum([[ofGdr,p.gdrV,.4308],[ofEsc,p.escV,.2462],[ofDrb,p.drb90,.10],[ofFtp,p.ftp90,.1231],[ofFls,p.flSuf90,.10]]); // Archive-only terms retain their calibrated weights.
       const gaP=S(ofGa,p.tga);
 
       // Position-weighted Overall (weights unchanged)

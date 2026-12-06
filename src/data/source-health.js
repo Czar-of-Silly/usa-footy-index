@@ -4,16 +4,22 @@ function measureEspnBoxscores(discovered, processed, scoreboardFailures) {
   return { status, discovered, processed, scoreboardFailures };
 }
 
-function completedEspnRegularSeasonGames(data, season, limit) {
+function completedEspnRegularSeasonGames(data, season, limit, clubIds) {
   const events = data?.events;
   // A capped or malformed response cannot prove the whole season was measured.
   if (!Array.isArray(events) || events.length >= limit ||
       events.some(event => event?.season?.year !== season || !event.season.slug)) {
     throw new Error("Incomplete ESPN season scoreboard response");
   }
-  return [...new Set(events.filter(event =>
-    event.season.slug === "regular-season" && event.competitions?.[0]?.status?.type?.completed && event.id
-  ).map(event => event.id))];
+  // The provider labels its All-Star Game "regular-season" too. The real
+  // league matches must involve two different MLS clubs.
+  return [...new Set(events.filter(event => {
+    const competition = event.competitions?.[0];
+    if (event.season.slug !== "regular-season" || !competition?.status?.type?.completed || !event.id) return false;
+    if (!clubIds) return true;
+    const ids = competition.competitors?.map(entry => String(entry.team?.id));
+    return ids?.length === 2 && ids[0] !== ids[1] && ids.every(id => clubIds.has(id));
+  }).map(event => event.id))];
 }
 
 function hasEspnAppearance(entry) {

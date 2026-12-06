@@ -6,14 +6,15 @@ const assert = require("node:assert/strict");
 const fs = require("fs"); const path = require("path");
 const { load, req } = require("./_engine");
 const E = load();
+const { CURRENT_SEASON } = req("src/analytics/archive.mjs");
 const ROOT = path.join(__dirname, "..");
 
 const CACHES = { 2024: "public/data/mls-cache-2024.json", 2025: "public/data/mls-cache-2025.json", 2026: "public/data/mls-cache.json" };
 function rawFor(yr) { const p = path.join(ROOT, CACHES[yr]); return fs.existsSync(p) ? JSON.parse(fs.readFileSync(p, "utf8")).players : null; }
 
 // The canonical pipeline, exactly as both src/app.jsx loaders now call it.
-function gradeSeason(raw) {
-  const validated = raw.filter(r => r && r.n && r.t && typeof r.n === "string").map(E.validatePlayer);
+function gradeSeason(raw, season) {
+  const validated = raw.filter(r => r && r.n && r.t && typeof r.n === "string").map(r => E.validatePlayer(r, { archive: season !== CURRENT_SEASON }));
   const inter = validated.map(E.preparePlayerForGrading);
   const grades = E.computeGrades(inter.filter(p => (p.raw.m || 0) >= 1));
   const byName = {}; inter.forEach(p => { const g = grades[p.id]; if (g) byName[p.raw.n] = { g, prep: p, raw: p.raw }; });
@@ -28,7 +29,7 @@ for (const yr of [2024, 2025, 2026]) {
     if (!raw) return; // cache not present in this checkout
     // Season History and the season selector now call the same function on the same input, so the
     // invariant is structural. This asserts it end-to-end on the real cache rather than trusting that.
-    const a = gradeSeason(raw), b = gradeSeason(raw);
+    const a = gradeSeason(raw, yr), b = gradeSeason(raw, yr);
     const names = Object.keys(a);
     assert.ok(names.length > 100, `${yr} produced a real player set (${names.length})`);
     for (const n of names) for (const k of SUBGRADES) assert.equal(a[n].g[k], b[n].g[k], `${yr} ${n} ${k}`);
@@ -40,7 +41,7 @@ test("the historical loader no longer keeps its own hand-written grading mapper"
   // 45 fields computeGrades reads. Functional guard — the app must call the canonical functions.
   const app = fs.readFileSync(path.join(ROOT, "src/app.jsx"), "utf8");
   const hist = app.slice(app.indexOf("async function loadHistory()"), app.indexOf("loadHistory();"));
-  assert.match(hist, /\.map\(validatePlayer\)/, "history path calls validatePlayer");
+  assert.match(hist, /validatePlayer\(r,\{archive:yr!==CURRENT_SEASON\}\)/, "history path calls validatePlayer with the selected archive season");
   assert.match(hist, /\.map\(preparePlayerForGrading\)/, "history path calls preparePlayerForGrading");
   assert.doesNotMatch(hist, /tga:\s*\(r\.gs/, "history path no longer computes its own cumulative tga");
   assert.doesNotMatch(hist, /id:\s*"h"\s*\+\s*i/, "history path no longer builds its own grading-input objects");
@@ -54,7 +55,7 @@ test("historical Goals Added is per-90, not the old cumulative total", () => {
     if (!withGA) continue;
     const prep = E.preparePlayerForGrading(E.validatePlayer(withGA), 0);
     const cumulative = (prep.raw.gs || 0) + (prep.raw.gp || 0) + (prep.raw.gdr || 0) + (prep.raw.gdf || 0) + (prep.raw.gi || 0);
-    const p90 = (prep.raw.m || 600) / 90;
+    const p90 = prep.raw.m / 90;
     assert.ok(Math.abs(prep.tga - cumulative / p90) < 1e-9, `${yr} tga is cumulative/p90`);
     assert.ok(Math.abs(prep.tga - cumulative) > 1e-9, `${yr} tga is NOT the raw cumulative total (p90=${p90.toFixed(1)})`);
   }
@@ -79,7 +80,7 @@ test("historical passPerf survives validation wherever the source actually has i
 test("historical goalkeepers are graded as goalkeepers, not as outfielders", () => {
   for (const yr of [2024, 2025, 2026]) {
     const raw = rawFor(yr); if (!raw) continue;
-    const byName = gradeSeason(raw);
+    const byName = gradeSeason(raw, yr);
     const gkNames = Object.keys(byName).filter(n => byName[n].prep.isGK);
     assert.ok(gkNames.length > 10, `${yr} has a real GK pool (${gkNames.length})`);
     // The old hand-written mapper never set isGK, so every historical keeper fell through to the
