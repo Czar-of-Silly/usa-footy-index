@@ -136,6 +136,18 @@ test("edge handler uses the deployed archive lookup and preserves crawler-facing
       assert.match(tags.get('meta[name="robots"]'), /noindex/);
       assert.equal(tags.has("head"), false);
     }
+    const messiAlias = await visit("/players/lionel-messi?utm_source=shared");
+    assert.equal(messiAlias.status, 302);
+    assert.equal(messiAlias.headers.get("location"), "/players/leo-messi?utm_source=shared");
+    assert.equal((await visit("/players/lionel-messi?season=2025")).status, 200);
+    assert.equal((await visit("/teams/clb")).status, 200);
+    assert.equal(tags.get('link[rel="canonical"]'), site + "/teams/columbus-crew");
+    assert.equal((await visit("/teams/CLB?season=2025")).status, 200);
+    assert.equal(tags.get('link[rel="canonical"]'), site + "/teams/columbus-crew?season=2025");
+    assert.equal((await visit("/matchup/columbus-crew-v-fc-cincinnati")).status, 200);
+    assert.match(tags.get('link[rel="canonical"]'), /\/matchup\/(clb-v-cin|cin-v-clb)$/);
+    assert.equal((await visit("/teams/not-a-club")).status, 404);
+    assert.equal((await visit("/players/another-messi")).status, 404);
     for (const href of ["/players/cucho-hernandez?season=2025", "/players/cucho-hernandez", "/players/not-a-player?season=2024", "/players/leo-messi?season=2025", "/players/%ZZ?season=2024"]) {
       assert.equal((await visit(href)).status, 404, href);
       assert.match(tags.get('meta[name="robots"]'), /noindex/, href);
