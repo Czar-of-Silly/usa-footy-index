@@ -3,6 +3,8 @@ import { computeForm } from "../analytics/form.mjs";
 import { posGroupOf } from "../analytics/matchup.mjs";
 import { powerRankFor } from "../analytics/power-rank.mjs";
 import { CardButton, TeamBadge } from "../components/ui.jsx";
+import { homePlayoffSlate } from "../data/home-fixtures.mjs";
+import { HomePlayoffSlate } from "./home-playoff-slate.jsx";
 import { MLS_TEAMS } from "../data/teams.mjs";
 import { T, gc } from "../theme.mjs";
 import { useState } from "../ui/runtime.jsx";
@@ -36,7 +38,7 @@ export function FollowClubCTA({onPick,isMobile}){
   </div>;
 }
 
-export function MyClubDesk({abbr,teams,standings,matches,players,logos,isMobile,onChange,onPlayer,onTeam,onMatchup,onCard}){
+export function MyClubDesk({abbr,teams,standings,matches,players,logos,isMobile,onChange,onPlayer,onTeam,onMatchup,onCard,verifiedForm,playoffGames}){
   const t=teams.find(x=>x.abbr===abbr)||MLS_TEAMS.find(x=>x.abbr===abbr);
   if(!t)return null;
   const s=standings.find(x=>x.team===abbr)||{};
@@ -47,7 +49,9 @@ export function MyClubDesk({abbr,teams,standings,matches,players,logos,isMobile,
   const now=Date.now();
   const next=matches.filter(m=>!m.completed&&m.date&&(m.home===abbr||m.away===abbr)&&Date.parse(m.date)>now-3*3600e3&&!/postpon|cancel/i.test(m.status||"")).sort((a,b)=>a.date.localeCompare(b.date))[0]||null;
   const recent=matches.filter(m=>m.completed&&m.date&&(m.home===abbr||m.away===abbr)).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,5).reverse();
-  const res=recent.map(m=>{const gf=m.home===abbr?+(m.homeScore||0):+(m.awayScore||0),ga=m.home===abbr?+(m.awayScore||0):+(m.homeScore||0);return gf>ga?"W":gf===ga?"D":"L";});
+  const res=verifiedForm?.results??recent.map(m=>{const gf=m.home===abbr?+(m.homeScore||0):+(m.awayScore||0),ga=m.home===abbr?+(m.awayScore||0):+(m.homeScore||0);return gf>ga?"W":gf===ga?"D":"L";});
+  const playoffs=homePlayoffSlate(playoffGames,{club:abbr,now,limit:1});
+  const hasPlayoffs=!!(playoffs.upcoming.length||playoffs.latest.length);
   const squad=players.filter(p=>p.team===abbr&&!p.departed);
   const best=squad.filter(p=>p.rated!==false&&p.overall!=null).sort((a,b)=>b.overall-a.overall).slice(0,5);
   const withForm=squad.filter(p=>p.matchLog&&p.matchLog.length>=5).map(p=>{const f=computeForm(p.matchLog,p.position);return{p,d:f&&f.delta!=null?Math.round(f.delta*10)/10:null,last:f?Math.round(f.last5Avg):null};}).filter(x=>x.d!=null);
@@ -77,13 +81,13 @@ export function MyClubDesk({abbr,teams,standings,matches,players,logos,isMobile,
     </div>
     <div style={{display:"grid",gridTemplateColumns:isMobile?"1fr":"1.1fr 1fr 1fr",gap:isMobile?18:24,padding:isMobile?"14px 12px":"16px 18px"}}>
       <div>
-        {head(next?"Next match":"Fixtures")}
+        {head(next?"Next regular-season match":hasPlayoffs?"MLS Cup Playoffs":"Regular-season fixtures")}
         {next?<div>
           <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:8}}><TeamBadge abbr={opp} size={34} logo={logos[opp]}/><div><div style={{fontFamily:T.serif,fontWeight:700,fontSize:15,color:T.ink}}>{next.home===abbr?"vs ":"at "}{oppT?oppT.name:opp}</div><div style={{fontFamily:T.mono,fontSize:12,color:T.textDim}}>{fmtETTime(next.date)}{oppT&&oppT.overall!=null?` \u00b7 grade ${Math.round(oppT.overall)}`:""}</div></div></div>
           <div style={{display:"flex",gap:8,flexWrap:"wrap"}}><button onClick={()=>onMatchup(next.home,next.away)} style={{background:T.ink,border:"none",color:T.bg,padding:"6px 12px",cursor:"pointer",fontFamily:T.sans,fontWeight:600,fontSize:12,borderRadius:0}}>Match preview {"\u2192"}</button><CardButton small label="Preview card" onClick={()=>onCard(next)}/></div>
-        </div>:<div style={{fontFamily:T.serif,fontStyle:"italic",fontSize:13,color:T.textDim}}>No upcoming fixture on the schedule.</div>}
-        <div style={{marginTop:14}}><div style={{fontFamily:T.mono,fontSize:11,letterSpacing:1.2,color:T.textMute,marginBottom:6}}>{res.length?`LAST ${res.length}`:"RECENT FORM"}</div>
-          <div style={{display:"flex",gap:4,alignItems:"center"}}>{res.length?res.map((r,i)=><span key={i} title={recent[i].home+" "+recent[i].homeScore+"\u2013"+recent[i].awayScore+" "+recent[i].away} style={{display:"inline-flex",alignItems:"center",justifyContent:"center",width:22,height:22,fontFamily:T.mono,fontWeight:700,fontSize:12,color:T.bg,background:r==="W"?T.green:r==="D"?T.textDim:T.red}}>{r}</span>):<span style={{fontFamily:T.serif,fontStyle:"italic",fontSize:12,color:T.textMute}}>No results on record</span>}</div></div>
+        </div>:hasPlayoffs?<HomePlayoffSlate games={playoffGames} club={abbr} limit={1}/>:<div style={{fontFamily:T.serif,fontStyle:"italic",fontSize:13,color:T.textDim}}>No upcoming regular-season fixture on the schedule.</div>}
+        <div style={{marginTop:14}}><div style={{fontFamily:T.mono,fontSize:11,letterSpacing:1.2,color:T.textMute,marginBottom:6}}>{res.length?`REGULAR-SEASON FORM · LAST ${res.length}`:"REGULAR-SEASON FORM"}</div>
+          <div style={{display:"flex",gap:4,alignItems:"center"}}>{res.length?res.map((r,i)=><span key={i} aria-label={r==="W"?"Win":r==="D"?"Draw":"Loss"} title={!verifiedForm&&recent[i]?recent[i].home+" "+recent[i].homeScore+"–"+recent[i].awayScore+" "+recent[i].away:undefined} style={{display:"inline-flex",alignItems:"center",justifyContent:"center",width:22,height:22,fontFamily:T.mono,fontWeight:700,fontSize:12,color:T.bg,background:r==="W"?T.green:r==="D"?T.textDim:T.red}}>{r}</span>):<span style={{fontFamily:T.serif,fontStyle:"italic",fontSize:12,color:T.textMute}}>Verified regular-season form unavailable</span>}</div></div>
       </div>
       <div>
         {head("Best players")}

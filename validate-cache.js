@@ -3,6 +3,8 @@
 //   node validate-cache.js            (validates public/data/mls-cache.json)
 //   node validate-cache.js path.json  (validates another file)
 const fs = require("fs");
+const { dirname, join } = require("path");
+const { leagueMatches } = require("./src/data/playoffs.js");
 const { requireFeedSeason, dateInSeason } = require("./src/data/feed-season.js");
 const expectedSeason = requireFeedSeason();
 const path = process.argv[2] || "public/data/mls-cache.json";
@@ -62,6 +64,22 @@ for (const s of st) {
 // ── matches / fixtures
 const ms = Array.isArray(c.matches) ? c.matches : [];
 const mids = new Set();
+const league = new Set(leagueMatches(ms, c.season));
+let playoffFinals = new Map();
+// The regular snapshot still carries a legacy score strip. The separately refreshed,
+// authoritative playoff feed may already have finalized a game the strip shows as live.
+if (c.season === 2026) try {
+  const p = JSON.parse(fs.readFileSync(join(dirname(path), "playoffs-2026.json"), "utf8"));
+  if (p.season === c.season && Array.isArray(p.games)) {
+    playoffFinals = new Map(p.games.filter(g => g.completed && g.round &&
+      [g.home,g.away].includes(g.winner) && [g.homeScore,g.awayScore].every(v => Number.isInteger(v) && v >= 0)
+    ).map(g => [String(g.id), g]));
+  }
+} catch {} // absent or invalid sidecar never exempts a fixture
+function supersededPlayoff(m) {
+  const g = playoffFinals.get(String(m.id));
+  return !league.has(m) && g?.home === m.home && g?.away === m.away && Date.parse(g.date) === Date.parse(m.date);
+}
 for (const m of ms) {
   if (!isDate(m.date)) { problems.push("match " + m.id + " invalid date " + m.date); continue; }
   if (!dateInSeason(m.date, expectedSeason)) problems.push("match " + m.id + " is outside the enabled season");
@@ -77,7 +95,7 @@ for (const m of ms) {
     // (postponed, suspended, cancelled, etc.) — anything else past kickoff and still
     // "upcoming" means the completed/score fields never got filled in.
     const NON_COMPLETING_STATUS = /postpon|suspend|cancel|abandon|delay/i;
-    if (t < now - 3 * 3600e3 && !NON_COMPLETING_STATUS.test(m.status || "")) {
+    if (t < now - 3 * 3600e3 && !NON_COMPLETING_STATUS.test(m.status || "") && !supersededPlayoff(m)) {
       problems.push("fixture " + m.id + " " + m.home + "-" + m.away + " marked upcoming but dated " + m.date + " (status: " + (m.status || "none") + ")");
     }
   }

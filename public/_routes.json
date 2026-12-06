@@ -6,16 +6,16 @@
   "exclude": [
     "/data/*",
     "/headshots/*",
-    "/*.png",
-    "/*.jpg",
-    "/*.ico",
-    "/*.xml",
-    "/*.txt",
-    "/*.json",
-    "/*.js",
-    "/*.css",
-    "/*.html",
-    "/*.zip", "/*.webp", "/*.svg", "/*.gif", "/*.jpeg", "/*.woff", "/*.woff2", "/*.map",
-    "/*.webmanifest"
+    "/app.js",
+    "/fetch-data.js",
+    "/favicon.png",
+    "/index.html",
+    "/logo-dark.png",
+    "/logo.png",
+    "/masthead.webp",
+    "/og-image.png",
+    "/paper.jpg",
+    "/robots.txt",
+    "/sitemap.xml"
   ]
 }
