@@ -48,3 +48,51 @@ test("legacy cache does not feed 2026 postseason games into season form or match
   assert.equal(published.season,2026);
   assert.ok(published.games.some(g=>g.round==="semifinals" && [g.home,g.away].includes("CLB")));
 });
+
+test("Playoffs renders only the viewed archive context, with a working current results link and format previews",async()=>{
+  const fs=require("node:fs"), path=require("node:path"), vm=require("node:vm");
+  const root=path.join(__dirname,"..");
+  const { outputFiles }=await require("esbuild").build({entryPoints:[path.join(root,"src/pages/playoffs.jsx")],bundle:true,format:"cjs",write:false});
+  const module={exports:{}};
+  const data=require("../public/data/playoffs-2026.json");
+  const state=[2026,data.games,"all"];
+  let nextState=0, effects=0;
+  const React={
+    Fragment:Symbol("fragment"),
+    createElement:(tag,props,...children)=>typeof tag==="function"?tag({...props,children}):{tag,props,children},
+    useState:initial=>{const index=nextState++; if(!(index in state))state[index]=initial;
+      return [state[index],value=>{state[index]=value;}];},
+    useEffect:()=>{effects++;},
+  };
+  vm.runInNewContext(outputFiles[0].text,{module,exports:module.exports,React,window:{}});
+  const text=node=>node==null||node===false?"":Array.isArray(node)?node.map(text).join("")
+    :typeof node==="object"?text(node.children):String(node);
+  const find=(node,tag)=>!node||typeof node!=="object"?[]:Array.isArray(node)?node.flatMap(child=>find(child,tag))
+    :[...(node.tag===tag?[node]:[]),...find(node.children,tag)];
+  const render=viewingSeason=>{nextState=0;return module.exports.PlayoffsView({logos:{},viewingSeason});};
+
+  for(const year of [2025,2024]){
+    const page=render(year);
+    assert.match(text(find(page,"h1")[0]),new RegExp(year+" MLS Cup Playoffs"));
+    assert.match(text(page),new RegExp("doesn’t have verified playoff results for "+year));
+    assert.equal(find(page,"a")[0].props.href,"/playoffs");
+    assert.doesNotMatch(text(page),/Filter by club|Round One|Match scores and kickoff times/);
+  }
+  assert.equal(effects,0,"the published results component is not even mounted on an archive route");
+
+  const published=render(2026);
+  assert.match(text(published),/Filter by club/);
+  assert.match(text(published),/Match scores and kickoff times from ESPN/);
+  const choices=find(published,"button");
+  assert.equal(choices.length,3);
+  for(const choice of choices.slice(1)){
+    choice.props.onClick();
+    const preview=render(2026);
+    assert.match(text(preview),/Format preview only/);
+    assert.doesNotMatch(text(preview),/Filter by club|Match scores and kickoff times from ESPN/);
+    assert.ok(find(preview,"button").some(b=>text(b)===text(choice)&&b.props["aria-pressed"]===true));
+  }
+
+  const app=fs.readFileSync(path.join(root,"src/app.jsx"),"utf8");
+  assert.match(app,/<PlayoffsView logos=\{teamLogos\} viewingSeason=\{season\}/,"the router passes its active season into the view");
+});

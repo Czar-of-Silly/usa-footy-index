@@ -209,3 +209,14 @@ test("route generator emits only published indexes and rejects a mislabeled seas
   assert.notEqual(mismatched.status, 0);
   assert.match(mismatched.stderr, /mislabeled 2027-sprint archive rows/);
 });
+
+test("playoffs archive metadata never advertises the current bracket", () => {
+  const {metaFor} = req("functions/[[path]].js");
+  const archived = metaFor("/playoffs", null, "?season=2025");
+  assert.equal(archived.status, 200);
+  assert.match(archived.meta.title, /^2025 MLS Cup Playoffs/);
+  assert.match(archived.meta.desc, /doesn’t have verified playoff results for 2025/);
+  assert.equal(archived.meta.url, "https://usfootyindex.com/playoffs?season=2025");
+  assert.equal(archived.meta.noindex, true);
+  assert.match(metaFor("/playoffs", null).meta.desc, /best-of-three/);
+});

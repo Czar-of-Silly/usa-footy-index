@@ -1,0 +1,48 @@
+name: Refresh MLS Cup Playoff Scores
+
+on:
+  schedule:
+    # Every morning in Nov/Dec, including Mondays after Sunday matches.
+    # The script only polls within the verified 2026 postseason window.
+    - cron: '20 12 * 11,12 *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: mls-playoff-scores-main
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify and refresh playoff scores only
+        run: node scripts/refresh-playoffs.js
+      - name: Publish changed playoff data
+        run: |
+          path=public/data/playoffs-2026.json
+          if git diff --quiet -- "$path"; then
+            echo "No verified playoff score changes."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin main
+          if ! git diff --quiet HEAD origin/main -- "$path"; then
+            echo "::error::Playoff data changed on main during refresh; refusing stale output."
+            exit 1
+          fi
+          git add -- "$path"
+          git commit -m "Refresh MLS Cup playoff scores"
+          git rebase origin/main
+          git push origin HEAD:refs/heads/main
