@@ -5,6 +5,7 @@ import { matchRating } from "./analytics/form.mjs";
 import { cardMatchPreview, cardMovers, cardPowerRankings, cardTOTW, setDataGenerated } from "./cards/share-cards.jsx";
 import { PlayerModal } from "./components/player-modal.jsx";
 import { Badge, BottomSheet, CardButton, ColHead, Logo, MiniSpark, MiniSparkline, MobilePlayerCard, MobileSortBar, MobileStatCard, NavIcon, PlayerSearch, PosGlyph, Select, StatChip, TableWrap, TeamBadge, TopCards } from "./components/ui.jsx";
+import { espnBoxscoreHealth } from "./data/source-health.js";
 import { MLS_TEAMS } from "./data/teams.mjs";
 import { computeGrades, normPos } from "./grading/engine.mjs";
 import { preparePlayerForGrading, validatePlayer } from "./grading/prepare-player.mjs";
@@ -13,9 +14,10 @@ import { MatchupView } from "./pages/matchup.jsx";
 import { MatchupsView } from "./pages/matchups.jsx";
 import { MethodologyView } from "./pages/methodology.jsx";
 import { FollowClubCTA, MyClubDesk, MyClubPicker, readMyClub, writeMyClub } from "./pages/my-club.jsx";
-import { PATH_TABS, ROUTE_PATHS, SITE_TITLE, slugify } from "./routing/routes.mjs";
+import { PATH_TABS, ROUTE_PATHS, SITE_TITLE, playerSlugIndex, slugify } from "./routing/routes.mjs";
 import { DARK, LIGHT, T, gb, gc, gl, vc } from "./theme.mjs";
 import { TM_GAM, tmEvaluate, tmSuggestReturns } from "./trade/trade-rules.mjs";
+import { meanKnownAge, searchPlayers, sourceAge } from "./ui/player-display.mjs";
 import { useEffect, useMemo, useRef, useState } from "./ui/runtime.jsx";
 import { ET, fmtET, fmtETTime, fv, hm, pickWeekAgo, sv } from "./util/format.mjs";
 
@@ -193,7 +195,7 @@ function MLSAnalytics(){
       setLoadProgress(50);
       const cache=await res.json();
       setDataGenerated(cache.generated||null);
-      setCacheMeta({generated:cache.generated||null,sources:cache.dataSources||[],players:(cache.players||[]).length,season:cache.season||season});
+      setCacheMeta({generated:cache.generated||null,sources:cache.dataSources||[],espnBoxscores:cache.sourceCoverage?.espnBoxscores,players:(cache.players||[]).length,season:cache.season||season});
       // 6B preflight: rank-history, pipeline-status and articles describe the CURRENT season only.
       // Under an archive season they must not be fetched or retained — otherwise 2026 ranking movement
       // and pipeline health can surface as though they belong to 2024/2025.
@@ -222,7 +224,7 @@ function MLSAnalytics(){
       const grades=computeGrades(inter.filter(p=>(p.raw.m||0)>=1)); // [GRADEFIX] exclude 0-min players from pools
       setLoadProgress(95);
       const final=inter.map((p,i)=>{const r=p.raw,g=grades[p.id]||{overall:55,attack:55,passing:55,defense:55,creativity:55,carrying:55};const tm=MLS_TEAMS.find(t=>t.abbr===r.t)||{};const pp=r.pp||0,xpp=r.xpp||0;
-        return{id:p.id,name:r.n,team:r.t,teamName:tm.name||r.t,position:r.p||"MF",/*6B-ZERO*/overall:g.overall,attack:g.attack,passing:g.passing,defense:g.defense,creativity:g.creativity,carrying:g.carrying,mins:r.m||600,goals:r.g||0,assists:rowAssists(srcRows[i]||r,season),/*6D-ROWASSISTS*/ids:(srcRows[i]&&srcRows[i].ids)||null,identityJoin:(srcRows[i]&&srcRows[i].identityJoin)||null,/*Phase 6A: 2024/25 cache assists are Math.round(xA), not real assists — withheld rather than mislabelled. null renders as an em dash via sv(), the same convention already used for tackles/shots/clearances.*/xGoals:(r.xg||0).toFixed(1),xAssists:(r.xa||0).toFixed(1),xg90:p.xg90.toFixed(2),xa90:p.xa90.toFixed(2),totalGA:p.tga.toFixed(2),passGA:(r.gp||0).toFixed(2),passComp:pp.toFixed(1),xPassComp:xpp.toFixed(1),passAboveExp:pp>0&&xpp>0?(pp-xpp).toFixed(1):null,tackles:r.tk??null,tacklesWon:r.tkw||0,blocks:r.blk||0,departed:!!r.departed,tacklePct:(r.tk>=8?Math.round(100*(r.tkw||0)/r.tk):null),shots:r.sh??null,shotsOnTarget:r.so??null,fouls:r.fl??null,yellowCards:r.yc??null,redCards:r.rc??null,marketValue:r.mv||0,teamLogo:_logos[r.t]||null,age:r.a?((r.a||0)+((r.n||"A").split("").reduce((s,c)=>s+c.charCodeAt(0),0)%10)/10).toFixed(1):null,heightCm:r.ht||null,weightKg:r.wt||null,keyPasses:r.kp??null,sca:r.sca??null,prgPasses:r.prgp??null,ftPasses:r.ftp??null,pressures:r.prs??null,interceptions:r.intc??null,aerials:r.arl??null,dribbles:r.drb??null,prgCarries:r.prgc??null,headshot:r.headshot||null,matchLog:r.matchLog||[],salary:r.sal||0,saves:r.sv||0,cleanSheets:r.cs||0,goalsConceded:r.gaCon||0,officialXg:("oxg" in r)?+(r.oxg||0):null,chances:("chc" in r)?(r.chc||0):null,goalOpps:r.gop||0,aerialPct:("arlPct" in r)?(r.arlPct||0):null,aerialAtt:(r.arl||0)+(r.arlLost||0),clearances:("clr" in r)?(r.clr||0):null,pressureRes:("presR" in r)?+(r.presR||0):null,escapeRate:("esc" in r)?+(r.esc||0):null,distance:r.dist||0,topSpeed:+(r.spd||0),nutmegs:r.nut||0,foulsSuffered:r.flSuf||0,xSaves:+(r.xsv||0),keeperEff:+(r.gkEff||0),isDP:!!r.isDP,isU22:!!r.isU22,isInternational:!!r.isIntl,isHomegrown:!!r.isHG,isLoanedOut:!!r.isLoaned,rosterCategory:r.rosterCat,sportecId:r.sportecId,rated:(r.m||0)>0,prevTeam:r.prevTeam||null,localHeadshot:r.localHeadshot||null};});
+        return{id:p.id,name:r.n,team:r.t,teamName:tm.name||r.t,position:r.p||"MF",/*6B-ZERO*/overall:g.overall,attack:g.attack,passing:g.passing,defense:g.defense,creativity:g.creativity,carrying:g.carrying,mins:r.m||600,goals:r.g||0,assists:rowAssists(srcRows[i]||r,season),/*6D-ROWASSISTS*/ids:(srcRows[i]&&srcRows[i].ids)||null,identityJoin:(srcRows[i]&&srcRows[i].identityJoin)||null,/*Phase 6A: 2024/25 cache assists are Math.round(xA), not real assists — withheld rather than mislabelled. null renders as an em dash via sv(), the same convention already used for tackles/shots/clearances.*/xGoals:(r.xg||0).toFixed(1),xAssists:(r.xa||0).toFixed(1),xg90:p.xg90.toFixed(2),xa90:p.xa90.toFixed(2),totalGA:p.tga.toFixed(2),passGA:(r.gp||0).toFixed(2),passComp:pp.toFixed(1),xPassComp:xpp.toFixed(1),passAboveExp:pp>0&&xpp>0?(pp-xpp).toFixed(1):null,tackles:r.tk??null,tacklesWon:r.tkw||0,blocks:r.blk||0,departed:!!r.departed,tacklePct:(r.tk>=8?Math.round(100*(r.tkw||0)/r.tk):null),shots:r.sh??null,shotsOnTarget:r.so??null,fouls:r.fl??null,yellowCards:r.yc??null,redCards:r.rc??null,marketValue:r.mv||0,teamLogo:_logos[r.t]||null,age:sourceAge(r.a),heightCm:r.ht||null,weightKg:r.wt||null,keyPasses:r.kp??null,sca:r.sca??null,prgPasses:r.prgp??null,ftPasses:r.ftp??null,pressures:r.prs??null,interceptions:r.intc??null,aerials:r.arl??null,dribbles:r.drb??null,prgCarries:r.prgc??null,headshot:r.headshot||null,matchLog:r.matchLog||[],salary:r.sal||0,saves:r.sv||0,cleanSheets:r.cs||0,goalsConceded:r.gaCon||0,officialXg:("oxg" in r)?+(r.oxg||0):null,chances:("chc" in r)?(r.chc||0):null,goalOpps:r.gop||0,aerialPct:("arlPct" in r)?(r.arlPct||0):null,aerialAtt:(r.arl||0)+(r.arlLost||0),clearances:("clr" in r)?(r.clr||0):null,pressureRes:("presR" in r)?+(r.presR||0):null,escapeRate:("esc" in r)?+(r.esc||0):null,distance:r.dist||0,topSpeed:+(r.spd||0),nutmegs:r.nut||0,foulsSuffered:r.flSuf||0,xSaves:+(r.xsv||0),keeperEff:+(r.gkEff||0),isDP:!!r.isDP,isU22:!!r.isU22,isInternational:!!r.isIntl,isHomegrown:!!r.isHG,isLoanedOut:!!r.isLoaned,rosterCategory:r.rosterCat,sportecId:r.sportecId,rated:(r.m||0)>0,prevTeam:r.prevTeam||null,localHeadshot:r.localHeadshot||null};});
       setLoadProgress(100);
       setPlayers(final);
       // 6B.1 drill-through landing: reopen the same player in the destination season, but only on a
@@ -235,9 +237,7 @@ function MLSAnalytics(){
           // 6C: a URL that names another season resolves against THAT season's slug index, built
           // here exactly the way the router builds it, so a shared archive link opens the right
           // player instead of whoever happens to sit at that slug in the season still in memory.
-          const seen={};final.forEach(x=>{const k=slugify(x.name);seen[k]=(seen[k]||0)+1;});
-          const bySlug={};final.forEach(x=>{const base=slugify(x.name);const sl=seen[base]>1?base+"-"+slugify(x.team):base;if(!bySlug[sl])bySlug[sl]=x;});
-          setSel(bySlug[pend.slug]||null);/*6C-SLUGLAND*/
+          setSel(playerSlugIndex(final).fromSlug[pend.slug]||null);/*6C-SLUGLAND*/
         }else{
           const hits=final.filter(x=>x.name===pend.name);
           setSel(hits.length===1?hits[0]:null);
@@ -338,13 +338,13 @@ function MLSAnalytics(){
 
   // Derived
   const enrichedTeams=useMemo(()=>MLS_TEAMS.map(t=>{
-    const tp=players.filter(p=>p.team===t.abbr&&!p.departed);const n=tp.length||1;
+    const tp=players.filter(p=>p.team===t.abbr&&!p.departed);
     const sum=(k)=>tp.reduce((s,p)=>s+(parseFloat(p[k])||0),0);
-    const avg=(k)=>Math.round(sum(k)/n);const wAvg=(k)=>{let ws=0,wt=0;for(const p of tp){const w=parseFloat(p.mins)||0;if(w<=0)continue;ws+=(parseFloat(p[k])||0)*w;wt+=w;}return wt>0?Math.round(ws/wt):55;};
+    const wAvg=(k)=>{let ws=0,wt=0;for(const p of tp){const w=parseFloat(p.mins)||0;if(w<=0)continue;ws+=(parseFloat(p[k])||0)*w;wt+=w;}return wt>0?Math.round(ws/wt):55;};
     // 6B.1: club assist totals use a strict sum. The generic helper coerces an unknown assist to 0,
     // which turned an archive season with no assist data at all into a published "Total Assists: 0".
     // If any squad member's assists are unknown the club total is unknown (null → em dash).
-    return{...t,overall:tp.length?wAvg("overall"):55,attack:tp.length?wAvg("attack"):55,passing:tp.length?wAvg("passing"):55,defense:tp.length?wAvg("defense"):55,creativity:tp.length?wAvg("creativity"):55,carrying:tp.length?wAvg("carrying"):55,squadValue:sum("marketValue"),count:tp.length,totalGoals:sum("goals"),totalAssists:sumStrict(tp,"assists"),/*6B.1-TEAMA*/avgAge:tp.length?(sum("age")/n).toFixed(1):null,totalTackles:sum("tackles"),topScorer:tp.length?[...tp].sort((a,b)=>b.goals-a.goals)[0]:null,topRated:tp.length?[...tp].sort((a,b)=>b.overall-a.overall)[0]:null};
+    return{...t,overall:tp.length?wAvg("overall"):55,attack:tp.length?wAvg("attack"):55,passing:tp.length?wAvg("passing"):55,defense:tp.length?wAvg("defense"):55,creativity:tp.length?wAvg("creativity"):55,carrying:tp.length?wAvg("carrying"):55,squadValue:sum("marketValue"),count:tp.length,totalGoals:sum("goals"),totalAssists:sumStrict(tp,"assists"),/*6B.1-TEAMA*/avgAge:meanKnownAge(tp),totalTackles:sum("tackles"),topScorer:tp.length?[...tp].sort((a,b)=>b.goals-a.goals)[0]:null,topRated:tp.length?[...tp].sort((a,b)=>b.overall-a.overall)[0]:null};
   }).sort((a,b)=>b.overall-a.overall),[players]);
   // 6C: clubs ranked by Team Grade inside the selected season, tied grades sharing a rank. Reads
   // the season's own enrichedTeams — no cross-season pooling.
@@ -353,7 +353,7 @@ function MLSAnalytics(){
   const POS={All:null,Forward:["Forward","FW"],Midfielder:["Midfielder","MF"],Defender:["Defender","DF","DEF"],GK:["GK","Goalkeeper"]};
   const _keyMap={};
   const toggleSort=(key)=>{if(sortKey===key){setSortDir(d=>d==="desc"?"asc":"desc");}else{setSortKey(key);setSortDir(key==="age"?"asc":"desc");}};
-  const filtered=useMemo(()=>{const c=POS[posFilter];const dir=sortDir==="asc"?1:-1;return[...players].filter(p=>(!c||c.includes(p.position))&&(teamFilter==="All"||p.team===teamFilter)&&(p.mins||0)>=minMins).sort((a,b)=>{if(sortKey==="team")return dir*(a.team||"").localeCompare(b.team||"");if(sortKey==="age")return dir*(parseFloat(a.age||99)-parseFloat(b.age||99));return compareUnknownLast(a[sortKey],b[sortKey],dir);/*6B.1-SORT*/}).slice(0,100);},[players,posFilter,teamFilter,sortKey,sortDir,minMins]);
+  const filtered=useMemo(()=>{const c=POS[posFilter];const dir=sortDir==="asc"?1:-1;return[...players].filter(p=>(!c||c.includes(p.position))&&(teamFilter==="All"||p.team===teamFilter)&&(p.mins||0)>=minMins).sort((a,b)=>{if(sortKey==="team")return dir*(a.team||"").localeCompare(b.team||"");if(sortKey==="age")return compareUnknownLast(a.age,b.age,dir);return compareUnknownLast(a[sortKey],b[sortKey],dir);/*6B.1-SORT*/}).slice(0,100);},[players,posFilter,teamFilter,sortKey,sortDir,minMins]);
   const posBuckets=useMemo(()=>{const b={};players.forEach(p=>{if(!b[p.position])b[p.position]=[];b[p.position].push(p.overall);});return Object.entries(b).filter(([,g])=>g.length>=2).map(([pos,gr])=>({pos,avg:Math.round(gr.reduce((a,b)=>a+b,0)/gr.length),count:gr.length,top:Math.max(...gr),grades:gr})).sort((a,b)=>b.avg-a.avg);},[players]);
   const teamLogos=useMemo(()=>{const m={};players.forEach(p=>{if(p.teamLogo&&!m[p.team])m[p.team]=p.teamLogo;});return m;},[players]);
   const best=filtered.length?[...filtered].sort((a,b)=>b.overall-a.overall)[0]:null;
@@ -623,12 +623,7 @@ function MLSAnalytics(){
   useEffect(()=>{document.querySelectorAll(".rh:not([tabindex])").forEach(el=>{el.tabIndex=0;if(!el.getAttribute("role"))el.setAttribute("role","button");});});
 
   // ── ROUTER (Phase 3): the URL is derived from state; popstate/initial load push the URL into state ──
-  const slugIndex=useMemo(()=>{
-    const byName={};players.forEach(p=>{const k=slugify(p.name);byName[k]=(byName[k]||0)+1;});
-    const toSlug={},fromSlug={};
-    players.forEach(p=>{const base=slugify(p.name);const s=byName[base]>1?base+"-"+slugify(p.team):base;toSlug[p.id]=s;if(!fromSlug[s])fromSlug[s]=p;});
-    return{toSlug,fromSlug};
-  },[players]);
+  const slugIndex=useMemo(()=>playerSlugIndex(players),[players]);
   const teamSlug=(abbr)=>{const t=MLS_TEAMS.find(x=>x.abbr===abbr);return slugify(t?t.name:abbr);};
   const teamFromSlug=(s)=>MLS_TEAMS.find(t=>slugify(t.name)===s||t.abbr.toLowerCase()===s);
   const routeReady=useRef(false);
@@ -786,10 +781,12 @@ function MLSAnalytics(){
           {(()=>{
             const gen=cacheMeta&&cacheMeta.generated?Date.parse(cacheMeta.generated):NaN;
             const ageDays=Number.isFinite(gen)?(Date.now()-gen)/864e5:null;
-            const srcOk=cacheMeta&&Array.isArray(cacheMeta.sources)&&cacheMeta.sources.length>=3;
+            const sourceListOk=cacheMeta&&Array.isArray(cacheMeta.sources)&&cacheMeta.sources.length>=3;
+            const health=espnBoxscoreHealth(cacheMeta?.espnBoxscores);
+            const srcOk=sourceListOk&&health.status==="ok";
             const graded=players&&players.length?players.filter(p=>p.rated).length||players.length:0;
-            const txt=season!==CURRENT_SEASON?("Archive \u00b7 "+season+" season \u00b7 "+graded+" players graded"):Number.isFinite(gen)?("Updated "+fmtETTime(gen)+" \u00b7 "+graded+" players graded \u00b7 "+(srcOk?"Data sources healthy":"Sources: "+((cacheMeta&&cacheMeta.sources)||[]).join(", ")||"unknown")):"Loading the record\u2026";
-            return <span role="link" tabIndex={0} onClick={()=>goTab("methodology")} onKeyDown={e=>{if(e.key==="Enter")goTab("methodology");}} title={cacheMeta&&cacheMeta.sources?"Sources: "+cacheMeta.sources.join(", ")+" \u2014 open data status":"Open data status"} style={{color:(ageDays!=null&&ageDays>4)||!srcOk?T.red:T.textDim,cursor:"pointer",textDecoration:"underline dotted",textUnderlineOffset:3}}>{txt}</span>;
+            const txt=season!==CURRENT_SEASON?("Archive \u00b7 "+season+" season \u00b7 "+graded+" players graded"):Number.isFinite(gen)?("Updated "+fmtETTime(gen)+" \u00b7 "+graded+" players graded \u00b7 "+(srcOk?"Data sources healthy":health.status==="unknown"?"Source coverage unverified":"Limited source coverage")):"Loading the record\u2026";
+            return <span role="link" tabIndex={0} onClick={()=>goTab("methodology")} onKeyDown={e=>{if(e.key==="Enter")goTab("methodology");}} title={cacheMeta&&cacheMeta.sources?"Sources: "+cacheMeta.sources.join(", ")+" \u2014 open data status":"Open data status"} style={{color:season===CURRENT_SEASON&&((ageDays!=null&&ageDays>4)||(cacheMeta&&!srcOk))?T.red:T.textDim,cursor:"pointer",textDecoration:"underline dotted",textUnderlineOffset:3}}>{txt}</span>;
           })()}
           <span>{new Date().toLocaleDateString("en-US",{timeZone:ET,weekday:"long",month:"long",day:"numeric"})}</span>
         </div>
@@ -802,6 +799,8 @@ function MLSAnalytics(){
         const warn=[];
         if(ageDays!=null&&ageDays>4)warn.push("Data last refreshed "+Math.floor(ageDays)+" days ago; grades and the table may trail live results.");
         if(cacheMeta&&!srcOk)warn.push("One or more data sources were unavailable on the last run; some stats may be incomplete.");
+        const matchWarning=cacheMeta&&espnBoxscoreHealth(cacheMeta.espnBoxscores).warning;
+        if(matchWarning)warn.push(matchWarning);
         if(pipeStatus&&pipeStatus.steps){
           const bad=Object.entries(pipeStatus.steps).filter(([k,v])=>v&&v!=="ok").map(([k,v])=>k==="articles"&&pipeStatus.articleReasonLabel?"articles: "+pipeStatus.articleReasonLabel:k+" "+v);
           if(bad.length)warn.push("Pipeline: "+bad.join(", ")+".");
@@ -1384,7 +1383,7 @@ function MLSAnalytics(){
             return true;
           }).sort((a,b)=>{
             const dir=srDir==="asc"?1:-1;
-            if(srSort==="age")return dir*(parseFloat(a.age||99)-parseFloat(b.age||99));
+            if(srSort==="age")return compareUnknownLast(a.age,b.age,dir);
             if(srSort==="name")return dir*(a.name||"").localeCompare(b.name||"");
             return compareUnknownLast(a[srSort],b[srSort],dir);/*6B.1-SORT*/
           });
@@ -1699,7 +1698,7 @@ function MLSAnalytics(){
         })()}
 
         {/* ═══ DEFENSE ═══════════════════════════════════════════════════════ */}
-        {!loading&&tab==="defense"&&(()=>{const c=POS[posFilter];const defData=[...players].filter(p=>(!c||c.includes(p.position))&&(teamFilter==="All"||p.team===teamFilter)&&(p.mins||0)>=minMins).sort((a,b)=>{const dir=sortDir==="asc"?1:-1;if(sortKey==="age")return dir*(parseFloat(a.age||99)-parseFloat(b.age||99));const av=Number(a[sortKey])||0,bv=Number(b[sortKey])||0;return dir*(av-bv);}).slice(0,100);
+        {!loading&&tab==="defense"&&(()=>{const c=POS[posFilter];const defData=[...players].filter(p=>(!c||c.includes(p.position))&&(teamFilter==="All"||p.team===teamFilter)&&(p.mins||0)>=minMins).sort((a,b)=>{const dir=sortDir==="asc"?1:-1;if(sortKey==="age")return compareUnknownLast(a.age,b.age,dir);const av=Number(a[sortKey])||0,bv=Number(b[sortKey])||0;return dir*(av-bv);}).slice(0,100);
           return <div style={{animation:"fadeUp .4s ease"}}>
           <div style={{marginBottom:14}}>
             <div style={{fontFamily:T.display,fontWeight:700,fontSize:26,color:T.ink,letterSpacing:-.5}}>Defensive Leaders</div>
@@ -1730,7 +1729,7 @@ function MLSAnalytics(){
         </div>})()}
 
         {/* ═══ PASSING ═══════════════════════════════════════════════════════ */}
-        {!loading&&tab==="passing"&&(()=>{const c=POS[posFilter];const passData=[...players].filter(p=>+p.passComp>0&&(!c||c.includes(p.position))&&(teamFilter==="All"||p.team===teamFilter)&&(p.mins||0)>=Math.max(minMins,200)).sort((a,b)=>{const dir=sortDir==="asc"?1:-1;if(sortKey==="age")return dir*(parseFloat(a.age||99)-parseFloat(b.age||99));const av=Number(a[sortKey])||0,bv=Number(b[sortKey])||0;return dir*(av-bv);}).slice(0,100);
+        {!loading&&tab==="passing"&&(()=>{const c=POS[posFilter];const passData=[...players].filter(p=>+p.passComp>0&&(!c||c.includes(p.position))&&(teamFilter==="All"||p.team===teamFilter)&&(p.mins||0)>=Math.max(minMins,200)).sort((a,b)=>{const dir=sortDir==="asc"?1:-1;if(sortKey==="age")return compareUnknownLast(a.age,b.age,dir);const av=Number(a[sortKey])||0,bv=Number(b[sortKey])||0;return dir*(av-bv);}).slice(0,100);
           return <div style={{animation:"fadeUp .4s ease"}}>
           <div style={{marginBottom:14}}>
             <div style={{fontFamily:T.display,fontWeight:700,fontSize:26,color:T.ink,letterSpacing:-.5}}>Passing Analytics</div>
@@ -1779,7 +1778,7 @@ function MLSAnalytics(){
               const rosterTbl="1fr 40px 44px 36px 36px 48px 48px 42px 42px 50px";
               const rosterRaw=players.filter(p=>p.team===t.abbr&&!p.departed);
               const dir=rosterDir==="asc"?1:-1;
-              const roster=[...rosterRaw].sort((a,b)=>{if(rosterSort==="age")return dir*(parseFloat(a.age||99)-parseFloat(b.age||99));const av=parseFloat(a[rosterSort])||a[rosterSort]||0,bv=parseFloat(b[rosterSort])||b[rosterSort]||0;return dir*(av-bv);});
+              const roster=[...rosterRaw].sort((a,b)=>{if(rosterSort==="age")return compareUnknownLast(a.age,b.age,dir);const av=parseFloat(a[rosterSort])||a[rosterSort]||0,bv=parseFloat(b[rosterSort])||b[rosterSort]||0;return dir*(av-bv);});
 
               return <div key={t.abbr}>
                 {/* Team row */}
@@ -3013,7 +3012,7 @@ function MLSAnalytics(){
           // Player picker (inline search)
           const Picker=()=>{
             const[pq,setPq]=useState("");
-            const pRes=useMemo(()=>pq.length<2?[]:players.filter(p=>!cp.find(c=>c.id===p.id)&&(p.name?.toLowerCase().includes(pq.toLowerCase())||p.team?.toLowerCase().includes(pq.toLowerCase()))).slice(0,6),[pq,players,cp]);
+            const pRes=useMemo(()=>searchPlayers(players.filter(p=>!cp.some(c=>c.id===p.id)),pq,6),[pq,players,cp]);
             return <div style={{position:"relative"}}>
               <input value={pq} onChange={e=>setPq(e.target.value)} placeholder="Search to add player..." style={{width:"100%",padding:"14px 14px",background:T.surface,border:`1px solid ${T.border}`,borderRadius:0,color:T.text,fontSize:12,fontFamily:T.sans,outline:"none"}}/>
               {pRes.length>0&&<div style={{position:"absolute",top:"100%",left:0,right:0,background:T.surface,border:`1px solid ${T.border}`,borderTop:"none",borderBottomLeftRadius:6,borderBottomRightRadius:6,zIndex:50,boxShadow:"0 8px 24px rgba(0,0,0,.1)",maxHeight:240,overflowY:"auto"}}>
