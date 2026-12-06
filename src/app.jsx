@@ -815,7 +815,9 @@ function MLSAnalytics(){
           .resp-pos-cards{grid-template-columns:1fr!important}
           .resp-season-strip{flex-wrap:wrap!important}
           .resp-season-strip>div{flex:none!important;width:calc(33.3% - 4px)!important}
-          header .logo-wrap{padding:6px 0!important}
+          .masthead-edition{display:grid!important;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px!important;padding:6px 14px!important;font-size:10px;letter-spacing:.09em}
+          .masthead-edition>[role=link]{grid-column:1 / -1;grid-row:2;min-height:0;line-height:1.35;overflow-wrap:anywhere}
+          .masthead-edition>span:last-child{text-align:right}
           .usfi-tabs{padding:0 12px!important}
           .usfi-tabs>div{justify-content:flex-start!important;gap:6px!important;padding:8px 0!important}
           .usfi-tabs button{padding:7px 14px!important;font-size:11px!important;letter-spacing:0.5px!important}
@@ -865,7 +867,7 @@ function MLSAnalytics(){
 
       {/* ═══ MASTHEAD ══════════════════════════════════════════════════════ */}
       <div style={{borderBottom:`1px solid ${T.borderLt}`,fontFamily:T.mono,fontSize:11.5,letterSpacing:"0.14em",textTransform:"uppercase",color:T.textDim}}>
-        <div style={{maxWidth:1200,margin:"0 auto",display:"flex",justifyContent:"space-between",padding:"8px 24px",gap:12,flexWrap:"wrap"}}>
+        <div className="masthead-edition" style={{maxWidth:1200,margin:"0 auto",display:"flex",justifyContent:"space-between",padding:"8px 24px",gap:12,flexWrap:"wrap"}}>
           <span>Vol. II · {season} Season</span>
           {(()=>{
             const gen=cacheMeta&&cacheMeta.generated?Date.parse(cacheMeta.generated):NaN;
@@ -897,11 +899,11 @@ function MLSAnalytics(){
         if(!warn.length)return null;
         return <div role="status" style={{background:"#F3E4DC",borderBottom:`1px solid ${T.red}`,color:T.red,fontFamily:T.mono,fontSize:12,letterSpacing:"0.06em",padding:"6px 24px",textAlign:"center"}}>{"\u26a0 "+warn.join(" ")}</div>;
       })()}
-      <header style={{background:"transparent",padding:"0 24px",borderBottom:`2px solid ${T.ink}`}}>
-        <div style={{maxWidth:1200,margin:"0 auto",textAlign:"center",padding:"10px 0 6px"}}>
-          <div onClick={()=>goTab("front")} role="link" tabIndex={0} onKeyDown={e=>{if(e.key==="Enter")goTab("front");}} aria-label="USA Footy Index home" style={{display:"inline-block",cursor:"pointer"}}><Logo size={68} dark={dark}/></div>
+      <header className="index-masthead" style={{background:"transparent",padding:isMobile?"0 12px":"0 24px",borderBottom:`2px solid ${T.ink}`}}>
+        <div style={{maxWidth:1200,margin:"0 auto",textAlign:"center",padding:isMobile?"5px 0 6px":"10px 0 6px"}}>
+          <div onClick={()=>goTab("front")} role="link" tabIndex={0} onKeyDown={e=>{if(e.key==="Enter")goTab("front");}} aria-label="USA Footy Index home" style={{display:"inline-block",cursor:"pointer"}}><Logo compact={isMobile}/></div>
           <h1 className="sr-only">USA Footy Index {"\u2014"} MLS player grades and analytics</h1>
-          <div style={{display:"flex",justifyContent:"center",alignItems:"center",gap:8,marginTop:6,flexWrap:"wrap"}}>
+          <div style={{display:"flex",justifyContent:"center",alignItems:"center",gap:isMobile?5:8,marginTop:isMobile?4:6,flexWrap:"wrap"}}>
             <select aria-label="Season" value={season} onChange={e=>{const id=AVAILABLE_SEASONS.find(y=>String(y)===e.target.value);if(id!=null)changeSeason(id);}} style={{padding:"4px 14px",background:T.card,border:`1px solid ${T.border}`,borderRadius:0,fontSize:14,fontFamily:T.mono,fontWeight:700,color:T.ink,cursor:"pointer",appearance:"none",WebkitAppearance:"none",paddingRight:24,backgroundImage:`url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23A09A90'/%3E%3C/svg%3E")`,backgroundRepeat:"no-repeat",backgroundPosition:"right 8px center"}}>{AVAILABLE_SEASONS.map(y=><option key={y} value={y}>{seasonLabel(y)}</option>)}</select>
             {!loading&&hasSeasonPreview&&<button type="button" onClick={()=>{
               focusSeasonPreview.current=true;
@@ -913,7 +915,7 @@ function MLSAnalytics(){
             <button onClick={()=>setShowGrading(true)} style={{background:"none",border:`1px solid ${T.border}`,borderRadius:0,padding:"4px 14px",cursor:"pointer",fontFamily:T.sans,fontWeight:600,fontSize:12,color:T.accent,letterSpacing:.5,transition:"border-color .2s"}} onMouseEnter={e=>e.currentTarget.style.borderColor=T.accent} onMouseLeave={e=>e.currentTarget.style.borderColor=T.border}>How We Grade</button>
             <button onClick={()=>setShowAbout(true)} style={{background:"none",border:`1px solid ${T.border}`,borderRadius:0,padding:"4px 14px",cursor:"pointer",fontFamily:T.sans,fontWeight:600,fontSize:12,color:T.textDim,letterSpacing:.5}}>About</button>
             <button onClick={()=>goTab("methodology")} style={{background:"none",border:`1px solid ${T.border}`,borderRadius:0,padding:"4px 14px",cursor:"pointer",fontFamily:T.sans,fontWeight:600,fontSize:12,color:T.textDim,letterSpacing:.5}}>Methodology</button>
-            <MyClubPicker value={myClub} onChange={setMyClub} compact/>
+            {(!isMobile||tab!=="front"||season!==CURRENT_SEASON)&&<MyClubPicker value={myClub} onChange={setMyClub} compact/>}
             
           </div>
         </div>
@@ -1230,12 +1232,12 @@ function MLSAnalytics(){
               </div>
             </div>}
             {returning}
-            {leadTeam&&<div style={{display:"grid",gridTemplateColumns:isMobile?"1fr":"1.5fr 1fr",gap:isMobile?28:48,paddingBottom:36,borderBottom:`3px solid ${T.ink}`,alignItems:"center"}}>
-              <div>
+            {leadTeam&&<article className="home-lead-story" aria-labelledby="home-lead-headline" style={{display:"grid",gridTemplateColumns:isMobile?"minmax(0,1fr)":"minmax(0,1.5fr) minmax(0,1fr)",gap:isMobile?20:40,padding:isMobile?"14px 12px 18px":"26px 28px 30px",background:"#F1E6CB",border:`1px solid ${T.border}`,borderTop:`2px solid ${T.ink}`,boxShadow:"0 2px 0 rgba(93,68,37,.12), 0 6px 14px rgba(62,42,23,.10)",alignItems:"center"}}>
+              <div style={{minWidth:0}}>
                 <div style={kicker}>{leadArticle?leadArticle.kicker:"The Lead \u00b7 Team Grade Leader"}</div>
-                <div style={{fontFamily:T.display,fontWeight:900,fontSize:isMobile?32:46,lineHeight:1.05,letterSpacing:"-0.01em",color:T.ink,margin:"12px 0 14px",textShadow:"1.5px 1.5px 0 rgba(179,94,86,.35)"}}>
+                <h2 id="home-lead-headline" style={{fontFamily:T.display,fontWeight:900,fontSize:isMobile?30:46,lineHeight:1.08,letterSpacing:"-0.01em",color:T.ink,margin:"8px 0 12px",overflowWrap:"anywhere"}}>
                   {leadArticle?leadArticle.headline:`${tname(leadTeam.abbr)} Sit Atop the Index`}
-                </div>
+                </h2>
                 <div style={{fontFamily:T.serif,fontStyle:"italic",fontSize:17,color:T.textDim,lineHeight:1.5,marginBottom:18}}>
                   {leadArticle?leadArticle.dek:`A minutes-weighted team grade of ${leadTeam.overall} (built on ${leadTeam.count} graded players) puts ${leadTeam.abbr} first in the Index team-grade rankings. Power Rankings (points, grade and form) live on the Table tab.`}
                 </div>
@@ -1243,7 +1245,7 @@ function MLSAnalytics(){
                 <div style={{fontFamily:T.mono,fontSize:11.5,letterSpacing:"0.12em",textTransform:"uppercase",color:T.textDim,fontWeight:600,marginBottom:18}}>By the Index {"\u00b7"} Auto-generated from live data</div>
                 <div style={{display:"flex",borderTop:`1px solid ${T.ink}`,borderBottom:`1px solid ${T.borderLt}`}}>
                   {[[leadTeam.overall,"Team Grade"],[leadForm?.label??"Unavailable","Last 5 · PPG Δ",leadForm?leadForm.results.join(" · "):"Need 5 verified league results","Points per game over the last five regular-season matches minus season points per game."],["#1","Team Grade Rank"]].map(([v,l,detail,note],i)=>(
-                    <div key={l} title={note} style={{flex:1,padding:"10px 14px",borderRight:i<2?`1px solid ${T.borderLt}`:"none"}}>
+                    <div key={l} title={note} style={{flex:"1 1 0",minWidth:0,overflowWrap:"anywhere",padding:isMobile?"8px 5px":"10px 14px",borderRight:i<2?`1px solid ${T.borderLt}`:"none"}}>
                       <div style={{fontFamily:T.mono,fontSize:v==="Unavailable"?13:22,fontWeight:700,color:T.blue}}>{v}</div>
                       <div style={{fontFamily:T.mono,fontSize:10,letterSpacing:"0.16em",textTransform:"uppercase",color:T.textMute,marginTop:4}}>{l}</div>
                       {detail&&<div title={note} style={{fontFamily:T.sans,fontSize:10,color:T.textDim,marginTop:3}}>{detail}</div>}
@@ -1252,7 +1254,7 @@ function MLSAnalytics(){
                 <button onClick={()=>setTab("teams")} style={{marginTop:20,background:T.ink,color:T.bg,border:"none",padding:"12px 24px",fontFamily:T.mono,fontWeight:700,fontSize:12,letterSpacing:"0.16em",textTransform:"uppercase",cursor:"pointer"}}>Read the Numbers {"\u2192"}</button>
               </div>
               {topPlayer&&<div style={{position:"relative",justifySelf:isMobile?"center":"end",width:"100%",maxWidth:330}}>
-                <div className="stamp-strike" style={{position:"absolute",top:16,right:-10,zIndex:3,fontFamily:T.mono,fontWeight:700,color:T.accent,border:`3px solid ${T.accent}`,padding:"7px 13px 5px",textAlign:"center",background:"rgba(225,205,172,.85)"}}>
+                <div className="stamp-strike" style={{position:"absolute",top:16,right:isMobile?4:-10,zIndex:3,fontFamily:T.mono,fontWeight:700,color:T.accent,border:`3px solid ${T.accent}`,padding:"7px 13px 5px",textAlign:"center",background:"rgba(225,205,172,.85)"}}>
                   <span style={{fontSize:30,letterSpacing:"-0.02em",display:"block"}}>{topPlayer.overall}</span>
                   <span style={{fontSize:10,letterSpacing:"0.24em",display:"block",marginTop:3}}>INDEX GRADE</span>
                 </div>
@@ -1265,7 +1267,7 @@ function MLSAnalytics(){
                   </div>
                 </div>
               </div>}
-            </div>}
+            </article>}
             {/* ═══ HISTORICAL SEASON NOTICE (Phase 6A) ═══ */}
             {/* HISTORICAL_NOTICE: articles, the wire ticker, ranking history, pipeline status and the
                 fixture slate are all current-season data. When an archive season is selected we say so
