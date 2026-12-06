@@ -151,8 +151,8 @@ test("season-wide 'assists available' is not flipped on partial coverage", () =>
 // 14
 test("a candidate cache goes through the canonical validate -> prepare -> compute path", () => {
   const s = app();
-  assert.match(s, /const validated=srcRows\.map\(r=>validatePlayer\(r,\{archive:season!==CURRENT_SEASON\}\)\);/, "current loader uses shared validation and selects archive semantics explicitly");
-  assert.match(s, /const validated=srcRows\.map\(r=>validatePlayer\(r,\{archive:yr!==CURRENT_SEASON\}\)\);/, "history loader uses that same validator and option");
+  assert.match(s, /const validated=srcRows\.map\(r=>validatePlayer\(r,\{archive:usesLegacyStatsArchive\(season\)\}\)\);/, "current loader uses shared validation and selects archive semantics explicitly");
+  assert.match(s, /const validated=srcRows\.map\(r=>validatePlayer\(r,\{archive:usesLegacyStatsArchive\(yr\)\}\)\);/, "history loader uses that same validator and option");
   assert.match(s, /const inter=validated\.map\(preparePlayerForGrading\);/, "same prepare");
   assert.match(s, /const grades=computeGrades\(inter\.filter\(p=>\(p\.raw\.m\|\|0\)>=1\)\);/, "same compute, same >=1 minute gate");
   assert.equal((s.match(/computeGrades\(/g) || []).length, 2, "exactly two call sites: current season and history — no historical variant");

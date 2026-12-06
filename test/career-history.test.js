@@ -361,7 +361,7 @@ test("the career table's missing-season row spans every column except the season
 });
 test("an unavailable career assist renders through the site's em-dash helper, not the string n/a", () => {
   const src = fs.readFileSync(path.join(ROOT, "src/components/career.jsx"), "utf8");
-  assert.match(src, /\{sv\(s\.assists\)\}/, "assists go through sv()");
+  assert.match(src, /\{sv\(assists\)\}/, "assists go through sv()");
   // strip comments — the design note above the component still *mentions* the old "n/a" it replaced
   assert.doesNotMatch(src.replace(/^\s*\/\/.*$/gm, ""), /"n\/a"/, "no literal n/a is ever rendered");
   const fmt = fs.readFileSync(path.join(ROOT, "src/util/format.mjs"), "utf8");

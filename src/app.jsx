@@ -19,6 +19,7 @@ import { PATH_TABS, ROUTE_PATHS, SITE_TITLE, playerSlugIndex, slugify } from "./
 import { feedWindowContains, auxiliarySeasonMatches, divisionFor, seasonConfig } from "./season/catalog.js";
 import { DARK, LIGHT, T, gb, gc, gl, vc } from "./theme.mjs";
 import { TM_GAM, tmEvaluate, tmSuggestReturns } from "./trade/trade-rules.mjs";
+import { goalsPer90, recordedExpectedGoals, recordedGoalCount, seasonComparisonNote, usesLegacyStatsArchive } from "./ui/season-comparison.mjs";
 import { hasPlayed, meanKnownAge, playerDisplayMetrics, searchPlayers, sourceAge } from "./ui/player-display.mjs";
 import { useEffect, useMemo, useRef, useState } from "./ui/runtime.jsx";
 import { standingsView, tableRows } from "./ui/standings.mjs";
@@ -246,13 +247,13 @@ function MLSAnalytics(){
       // Validate + sanitize each raw player object
       const safe=(v,min,max,def)=>{const n=Number(v);return isNaN(n)?def:Math.max(min,Math.min(max,n));};
       const srcRows=allRaw.filter(r=>r&&r.n&&r.t&&typeof r.n==="string");/*6D-SRCROWS*/
-      const validated=srcRows.map(r=>validatePlayer(r,{archive:season!==CURRENT_SEASON}));
+      const validated=srcRows.map(r=>validatePlayer(r,{archive:usesLegacyStatsArchive(season)}));
       setLoadProgress(85);
       const inter=validated.map(preparePlayerForGrading);
       const grades=computeGrades(inter.filter(p=>(p.raw.m||0)>=1)); // [GRADEFIX] exclude 0-min players from pools
       setLoadProgress(95);
-      const final=inter.map((p,i)=>{const stats=playerDisplayMetrics(srcRows[i],season===CURRENT_SEASON);const r=p.raw,g=grades[p.id]||{overall:55,attack:55,passing:55,defense:55,creativity:55,carrying:55};const tm=MLS_TEAMS.find(t=>t.abbr===r.t)||{};const pp=r.pp||0,xpp=r.xpp||0;
-        return{id:p.id,name:r.n,team:r.t,teamName:tm.name||r.t,position:r.p||"MF",/*6B-ZERO*/overall:g.overall,attack:g.attack,passing:g.passing,defense:g.defense,creativity:g.creativity,carrying:g.carrying,...stats,goals:r.g||0,assists:rowAssists(srcRows[i]||r,season),/*6D-ROWASSISTS*/ids:(srcRows[i]&&srcRows[i].ids)||null,identityJoin:(srcRows[i]&&srcRows[i].identityJoin)||null,/*Phase 6A: 2024/25 cache assists are Math.round(xA), not real assists — withheld rather than mislabelled. null renders as an em dash via sv(), the same convention already used for tackles/shots/clearances.*/xGoals:(r.xg||0).toFixed(1),xAssists:(r.xa||0).toFixed(1),xg90:stats.mins>0?p.xg90.toFixed(2):null,xa90:stats.mins>0?p.xa90.toFixed(2):null,totalGA:stats.mins>0?p.tga.toFixed(2):null,passGA:(r.gp||0).toFixed(2),passComp:pp.toFixed(1),xPassComp:xpp.toFixed(1),passAboveExp:pp>0&&xpp>0?(pp-xpp).toFixed(1):null,tackles:r.tk??null,tacklesWon:r.tkw||0,blocks:r.blk||0,departed:!!r.departed,tacklePct:(r.tk>=8?Math.round(100*(r.tkw||0)/r.tk):null),shots:r.sh??null,shotsOnTarget:r.so??null,marketValue:r.mv||0,teamLogo:_logos[r.t]||null,age:sourceAge(r.a),heightCm:r.ht||null,weightKg:r.wt||null,keyPasses:r.kp??null,sca:r.sca??null,pressures:r.prs??null,interceptions:r.intc??null,aerials:r.arl??null,headshot:r.headshot||null,salary:r.sal||0,saves:r.sv||0,cleanSheets:r.cs||0,goalsConceded:r.gaCon||0,officialXg:("oxg" in r)?+(r.oxg||0):null,chances:("chc" in r)?(r.chc||0):null,goalOpps:r.gop||0,aerialPct:("arlPct" in r)?(r.arlPct||0):null,aerialAtt:(r.arl||0)+(r.arlLost||0),clearances:("clr" in r)?(r.clr||0):null,pressureRes:("presR" in r)?+(r.presR||0):null,escapeRate:("esc" in r)?+(r.esc||0):null,distance:r.dist||0,topSpeed:+(r.spd||0),foulsSuffered:r.flSuf||0,xSaves:+(r.xsv||0),keeperEff:+(r.gkEff||0),isDP:!!r.isDP,isU22:!!r.isU22,isInternational:!!r.isIntl,isHomegrown:!!r.isHG,isLoanedOut:!!r.isLoaned,rosterCategory:r.rosterCat,sportecId:r.sportecId,rated:hasPlayed(stats),prevTeam:r.prevTeam||null,localHeadshot:r.localHeadshot||null};});
+      const final=inter.map((p,i)=>{const stats=playerDisplayMetrics(srcRows[i],!usesLegacyStatsArchive(season));const r=p.raw,g=grades[p.id]||{overall:55,attack:55,passing:55,defense:55,creativity:55,carrying:55};const tm=MLS_TEAMS.find(t=>t.abbr===r.t)||{};const pp=r.pp||0,xpp=r.xpp||0;
+        return{id:p.id,name:r.n,team:r.t,teamName:tm.name||r.t,position:r.p||"MF",/*6B-ZERO*/overall:g.overall,attack:g.attack,passing:g.passing,defense:g.defense,creativity:g.creativity,carrying:g.carrying,...stats,...recordedExpectedGoals(srcRows[i]),goals:r.g||0,recordedGoals:recordedGoalCount(srcRows[i]?.g),assists:rowAssists(srcRows[i]||r,season),/*6D-ROWASSISTS*/ids:(srcRows[i]&&srcRows[i].ids)||null,identityJoin:(srcRows[i]&&srcRows[i].identityJoin)||null,/*Phase 6A: 2024/25 cache assists are Math.round(xA), not real assists — withheld rather than mislabelled. null renders as an em dash via sv(), the same convention already used for tackles/shots/clearances.*/xGoals:(r.xg||0).toFixed(1),xAssists:(r.xa||0).toFixed(1),xg90:stats.mins>0?p.xg90.toFixed(2):null,xa90:stats.mins>0?p.xa90.toFixed(2):null,totalGA:stats.mins>0?p.tga.toFixed(2):null,passGA:(r.gp||0).toFixed(2),passComp:pp.toFixed(1),xPassComp:xpp.toFixed(1),passAboveExp:pp>0&&xpp>0?(pp-xpp).toFixed(1):null,tackles:r.tk??null,tacklesWon:r.tkw||0,blocks:r.blk||0,departed:!!r.departed,tacklePct:(r.tk>=8?Math.round(100*(r.tkw||0)/r.tk):null),shots:r.sh??null,shotsOnTarget:r.so??null,marketValue:r.mv||0,teamLogo:_logos[r.t]||null,age:sourceAge(r.a),heightCm:r.ht||null,weightKg:r.wt||null,keyPasses:r.kp??null,sca:r.sca??null,pressures:r.prs??null,interceptions:r.intc??null,aerials:r.arl??null,headshot:r.headshot||null,salary:r.sal||0,saves:r.sv||0,cleanSheets:r.cs||0,goalsConceded:r.gaCon||0,officialXg:("oxg" in r)?+(r.oxg||0):null,chances:("chc" in r)?(r.chc||0):null,goalOpps:r.gop||0,aerialPct:("arlPct" in r)?(r.arlPct||0):null,aerialAtt:(r.arl||0)+(r.arlLost||0),clearances:("clr" in r)?(r.clr||0):null,pressureRes:("presR" in r)?+(r.presR||0):null,escapeRate:("esc" in r)?+(r.esc||0):null,distance:r.dist||0,topSpeed:+(r.spd||0),foulsSuffered:r.flSuf||0,xSaves:+(r.xsv||0),keeperEff:+(r.gkEff||0),isDP:!!r.isDP,isU22:!!r.isU22,isInternational:!!r.isIntl,isHomegrown:!!r.isHG,isLoanedOut:!!r.isLoaned,rosterCategory:r.rosterCat,sportecId:r.sportecId,rated:hasPlayed(stats),prevTeam:r.prevTeam||null,localHeadshot:r.localHeadshot||null};});
       setLoadProgress(100);
       setPlayers(final);
       // 6B.1 drill-through landing: reopen the same player in the destination season, but only on a
@@ -302,7 +303,7 @@ function MLSAnalytics(){
           // gdrV; and cumulative Goals Added instead of per-90). Season History and the season
           // selector therefore disagreed for ~99% of players. One path now, so they cannot diverge.
           const srcRows=raw.filter(r=>r&&r.n&&r.t&&typeof r.n==="string");/*6D-SRCROWS*/
-          const validated=srcRows.map(r=>validatePlayer(r,{archive:yr!==CURRENT_SEASON}));
+          const validated=srcRows.map(r=>validatePlayer(r,{archive:usesLegacyStatsArchive(yr)}));
           const inter=validated.map(preparePlayerForGrading);
           const grades=computeGrades(inter.filter(p=>(p.raw.m||0)>=1)); // [GRADEFIX] exclude 0-min players
           // 6B: within-season positional rank, computed once per season here rather than recomputed
@@ -317,7 +318,7 @@ function MLSAnalytics(){
           inter.forEach((p,i)=>{const r=p.raw,g=grades[p.id];if(!g)return;
             const rk=rankById[p.id]||null;
             const src=srcRows[i]||{};/*6D-SRC*/
-            rows.push({id:p.id,name:r.n,ids:src.ids||null,identityJoin:src.identityJoin||null,/*6D-IDS*/n:r.n,overall:g.overall,attack:g.attack,passing:g.passing,defense:g.defense,creativity:g.creativity,carrying:g.carrying,isGK:!!g.isGK,goals:r.g,assists:rowAssists(src,yr),mins:r.m,team:r.t,marketValue:r.mv,posRank:rk?rk.rank:null,posGroup:rk?rk.pos:null,posOf:rk?rk.of:null,prov:(r.m||0)<450,assistsKnown:rowAssistsKnown(src,yr)});
+            rows.push({id:p.id,name:r.n,ids:src.ids||null,identityJoin:src.identityJoin||null,/*6D-IDS*/n:r.n,overall:g.overall,attack:g.attack,passing:g.passing,defense:g.defense,creativity:g.creativity,carrying:g.carrying,isGK:!!g.isGK,goals:recordedGoalCount(src.g),assists:rowAssists(src,yr),mins:r.m,team:r.t,marketValue:r.mv,posRank:rk?rk.rank:null,posGroup:rk?rk.pos:null,posOf:rk?rk.of:null,prov:(r.m||0)<450,assistsKnown:rowAssistsKnown(src,yr)});
           });
           // Exact-name index that KEEPS the duplicate count, so an ambiguous name can be refused
           // instead of silently resolving to whichever row happened to be written last.
@@ -2091,8 +2092,10 @@ function MLSAnalytics(){
               :isArchiveSeason?("Arrows: power rank vs the "+season+" points table \u00b7 week-over-week movement is a current-season measure")
               :"Arrows: vs points table (week-over-week appears once ranking history accrues)";
             const powerBasis=powerReduced
-              ?"Composite score: 62.5% points + 37.5% team grade \u2014 the "+season+" archive carries no fixture list, so the recent-form term is omitted rather than filled in"
-              :"Composite score: 50% points + 30% team grade + 20% recent form";
+              ? (usesLegacyStatsArchive(season) && powerRanked.every(t=>t.powerReduced)
+                ? "Composite score: 62.5% points + 37.5% team grade \u2014 the "+viewingSeasonLabel+" archive carries no fixture list, so recent form is omitted"
+                : "Composite score: 50% points + 30% team grade + 20% recent form. Clubs without available recent results use 62.5% points + 37.5% team grade.")
+              : "Composite score: 50% points + 30% team grade + 20% recent form";
             return <div style={{marginBottom:20,background:T.surface,border:`1px solid ${T.border}`,borderRadius:0,overflow:"hidden"}}>
               <div style={{padding:"14px 18px",borderBottom:`1px solid ${T.borderLt}`,display:"flex",justifyContent:"space-between",alignItems:"center"}}>
                 <div>
@@ -2336,7 +2339,7 @@ function MLSAnalytics(){
               not a banner on every module. Ranks WITHIN a season are valid; grades ACROSS seasons
               are not comparable, because the inputs differ. */}
           {isArchiveSeason&&<div role="note" style={{marginBottom:16,padding:"10px 14px",border:`1px dashed ${T.border}`,borderLeft:`3px solid ${T.accent}`,background:T.surface,fontFamily:T.sans,fontSize:12,color:T.textDim,lineHeight:1.55}}>
-            <b style={{color:T.ink}}>Archive · {season}.</b> These grades reflect the data available in {season} and are not directly comparable to the current full-coverage model — {season} has no Opta advanced metrics, no goalkeeper metrics and no authoritative assists. Ranks and order <i>within</i> {season} are valid; a grade gap <i>between</i> seasons is a difference in measurement, not in play. <button onClick={()=>goTab("methodology")} style={{background:"none",border:"none",padding:0,color:T.accent,cursor:"pointer",fontFamily:T.sans,fontWeight:600,fontSize:12,textDecoration:"underline"}}>How the grades work</button>
+            <b style={{color:T.ink}}>Archive · {viewingSeasonLabel}.</b> Grades are relative to the players and data in that season, not a direct measure of improvement or decline. {usesLegacyStatsArchive(season)&&<>This older archive has no Opta advanced or goalkeeper metrics, and authoritative assists are unavailable. </>}{activeFormat?.kind==="sprint"&&<>{seasonComparisonNote(season)} </>} <button onClick={()=>goTab("methodology")} style={{background:"none",border:"none",padding:0,color:T.accent,cursor:"pointer",fontFamily:T.sans,fontWeight:600,fontSize:12,textDecoration:"underline"}}>How the grades work</button>
           </div>}
 
           {/* Season at a Glance — the archive entry point. Every figure is read off structures the
@@ -3034,13 +3037,13 @@ function MLSAnalytics(){
           const compSubLabel={attack:compKeepersOnly?"Shot-Stop":"Attack",passing:compKeepersOnly?"Distribution":"Passing",defense:compKeepersOnly?"Command":"Defense",creativity:compKeepersOnly?"Sweeping":"Creativity",carrying:compKeepersOnly?"Handling":"Carrying"};/*6C-COMPGK*/
           const compBar=(label,key,max,unit)=>{
             /*6B.1-COMPARE: an unavailable metric renders as an em dash with no bar, never as 0.*/
-            const vals=cp.map(p=>(p[key]==null||p[key]===""||isNaN(parseFloat(p[key])))?null:parseFloat(p[key]));const mx=Math.max(max,...vals.filter(v=>v!=null))||1;
+            const vals=cp.map(p=>{const v=typeof key==="function"?key(p):p[key];return(v==null||v===""||isNaN(parseFloat(v)))?null:parseFloat(v);});const mx=Math.max(max,...vals.filter(v=>v!=null))||1;
             return <div style={{marginBottom:10}}>
               <div style={{fontSize:11.5,color:T.textDim,fontWeight:600,fontFamily:T.sans,marginBottom:5}}>{label}</div>
               {cp.map((p,i)=><div key={p.id} style={{display:"flex",alignItems:"center",gap:8,marginBottom:3}}>
                 <div style={{width:6,height:6,borderRadius:"50%",background:compColors[i],flexShrink:0}}/>
                 <div style={{flex:1,height:5,background:T.borderLt,borderRadius:0,overflow:"hidden"}}>
-                  <div style={{width:vals[i]==null?0:`${Math.min(100,Math.max(1,(vals[i]/mx)*100))}%`,height:"100%",background:compColors[i],borderRadius:0,opacity:.7,transition:"width .5s ease"}}/>
+                  <div style={{width:vals[i]==null||vals[i]===0?0:`${Math.min(100,Math.max(1,(vals[i]/mx)*100))}%`,height:"100%",background:compColors[i],borderRadius:0,opacity:.7,transition:"width .5s ease"}}/>
                 </div>
                 <span style={{fontFamily:T.mono,fontWeight:600,fontSize:12,color:vals[i]==null?T.textMute:T.ink,width:40,textAlign:"right"}}>{vals[i]==null?"\u2014":(String(vals[i])+(unit||""))}</span>
               </div>)}
@@ -3062,8 +3065,9 @@ function MLSAnalytics(){
           };
 
           return <div style={{animation:"fadeUp .4s ease"}}>
-            <div style={{fontFamily:T.display,fontWeight:700,fontSize:26,color:T.ink,letterSpacing:-.5,marginBottom:4}}>{season} Player Comparison{isArchiveSeason&&<span style={{marginLeft:10,fontSize:10,fontFamily:T.sans,fontWeight:700,color:T.textMute,background:`${T.textMute}15`,padding:"3px 7px",letterSpacing:1,verticalAlign:"middle"}}>ARCHIVE</span>}</div>
-            <div style={{fontSize:12,color:T.textMute,fontFamily:T.sans,marginBottom:12}}>Select up to 3 players for a side-by-side breakdown of grades, stats, physical attributes, and value. Everyone here is compared <b>within {season}</b> — grades from different seasons rest on different inputs, so the site does not put them in one table.</div>
+            <div style={{fontFamily:T.display,fontWeight:700,fontSize:26,color:T.ink,letterSpacing:-.5,marginBottom:4}}>{viewingSeasonLabel} Player Comparison{isArchiveSeason&&<span style={{marginLeft:10,fontSize:10,fontFamily:T.sans,fontWeight:700,color:T.textMute,background:`${T.textMute}15`,padding:"3px 7px",letterSpacing:1,verticalAlign:"middle"}}>ARCHIVE</span>}</div>
+            <div style={{fontSize:12,color:T.textMute,fontFamily:T.sans,marginBottom:12}}>Select up to 3 players for a side-by-side breakdown of grades, stats, physical attributes, and value. Everyone here is compared <b>within {viewingSeasonLabel}</b>. Grades are relative to that season’s player pool, so this view does not put grades from different seasons in one table.</div>
+            {seasonComparisonNote(season)&&<p style={{fontFamily:T.sans,fontSize:12,color:T.textDim,margin:"-4px 0 12px"}}>{seasonComparisonNote(season)}</p>}
             {/* 6C: switching season clears the selection rather than guessing an equivalent player
                 in the destination season. The reason is stated where the players used to be. */}
             {compareNotice&&<div role="status" style={{marginBottom:16,padding:"10px 14px",border:`1px dashed ${T.accent}`,background:T.surface,fontFamily:T.sans,fontSize:12,color:T.text,lineHeight:1.55}}>{compareNotice}</div>}
@@ -3134,7 +3138,7 @@ function MLSAnalytics(){
                 <div className="resp-modal-stats" style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:20}}>
                   <div>
                     <div style={{fontSize:11.5,color:T.ink,fontWeight:700,letterSpacing:2,marginBottom:12,fontFamily:T.sans,borderBottom:`1px solid ${T.borderLt}`,paddingBottom:6}}>ATTACKING</div>
-                    {compBar("Goals","goals",20)}{compBar("Assists","assists",15)}{compBar("xG","xGoals",15)}{compBar("xA","xAssists",10)}{compBar("Shots","shots",60)}{compBar("On Target","shotsOnTarget",30)}
+                    {compBar("Goals","recordedGoals",20)}{compBar("Goals / 90",p=>goalsPer90(p.recordedGoals,p.mins),1)}{compBar("Assists","assists",15)}{compBar("xG","recordedXGoals",15)}{compBar("xA","recordedXAssists",10)}{compBar("Shots","shots",60)}{compBar("On Target","shotsOnTarget",30)}
                   </div>
                   <div>
                     <div style={{fontSize:11.5,color:T.ink,fontWeight:700,letterSpacing:2,marginBottom:12,fontFamily:T.sans,borderBottom:`1px solid ${T.borderLt}`,paddingBottom:6}}>CREATIVITY & CARRYING</div>
