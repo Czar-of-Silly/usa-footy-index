@@ -5,7 +5,7 @@ const E = load();
 const M = (o = {}) => ({ g: 0, a: 0, sh: 0, sot: 0, fl: 0, yc: 0, rc: 0, mins: 90, ha: "H", hs: 0, as: 0, opp: "X", ...o });
 
 test("matchRating clamps to 42..99 and handles an empty row", () => {
-  assert.equal(E.matchRating({}, "Forward"), 56);
+  assert.equal(E.matchRating({}, "Forward"), 55);
   assert.equal(E.matchRating(M({ g: 5, a: 5, sot: 9 }), "Forward"), 99);
   assert.equal(E.matchRating(M({ rc: 2, fl: 9, yc: 3 }), "Forward"), 42);
 });

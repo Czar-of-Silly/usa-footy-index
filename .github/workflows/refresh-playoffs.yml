@@ -2,9 +2,10 @@ name: Refresh MLS Cup Playoff Scores
 
 on:
   schedule:
-    # Every morning in Nov/Dec, including Mondays after Sunday matches.
+    # Morning verification plus post-match runs during the published playoff window.
     # The script only polls within the verified 2026 postseason window.
-    - cron: '20 12 * 11,12 *'
+    - cron: '20 12,20,23 * 11,12 *'
+    - cron: '20 2,4,6 * 11,12 *'
   workflow_dispatch:
 
 permissions:

@@ -21,6 +21,8 @@ export function PlayerModal({player:p,onClose,onCompare,isInCompare,allSeasons,c
   const ae=Number(p.passAboveExp);
   const pct=pctRanks||{};
   const logSummary=matchLogSummary(p,{archive:viewingSeason!==currentSeason});
+  const conflicted=p.matchGoalCoverage?.status==="conflict";
+  const formLog=conflicted?[]:p.matchLog??[];
   const logTone=logSummary.kind==="complete"?T.green:logSummary.kind==="partial"||logSummary.kind==="missing"?T.accent:T.textDim;
   const availableStat=(key, legacy)=>Object.prototype.hasOwnProperty.call(p,key)?p[key]:legacy;
   const statValue=(value,suffix="")=>value==null?<span aria-label="Unavailable" title="Unavailable">—</span>:`${value}${suffix}`;
@@ -132,11 +134,19 @@ export function PlayerModal({player:p,onClose,onCompare,isInCompare,allSeasons,c
       {/* ── FORM SPARKLINE ──
           6B.1: the tiny Season History sparkline that used to sit beside this has been replaced by
           the fuller, gap-preserving chart inside Career at a glance, next to the coverage warning. */}
+      {p.clubStints?.length>0&&(p.clubStints.length>1||p.departed||p.clubStints[0].club!==p.team)&&<section aria-label="Regular-season club splits" style={{padding:"12px 28px",borderTop:`1px solid ${T.borderLt}`,fontSize:12,color:T.textDim}}>
+        <strong style={{color:T.ink}}>Regular-season club splits</strong>
+        <div style={{display:"flex",gap:"6px 18px",flexWrap:"wrap",marginTop:6}}>
+          {p.clubStints.map(row=><span key={row.club}>{row.club}: {sv(row.g)} G · {sv(row.a)} A¹</span>)}
+        </div>
+        <div style={{marginTop:6}}>Player totals and grades cover the full MLS season.</div>
+      </section>}
+
       {formCurve?.length>0&&<div className="resp-col" style={{padding:"16px 32px",display:"flex",borderBottom:`1px solid ${T.borderLt}`}}>
         <div style={{flex:"1 1 0",minWidth:0}}>
           <div style={{display:"flex",flexWrap:"wrap",gap:8,justifyContent:"space-between",marginBottom:8}}>
             <div style={{fontSize:11,color:T.textMute,fontWeight:600,letterSpacing:1,fontFamily:T.sans}}>
-              {formCurve.length===1?"One recorded match":"Match-by-match form"} · ESPN box scores
+              {formCurve.length===1?"One recorded match":"Match-by-match form"} · verified box scores
             </div>
             <div style={{fontSize:11,fontFamily:T.mono,fontWeight:700,color:gc(formCurve.at(-1).grade)}}>
               Latest: {formCurve.at(-1).grade}
@@ -252,8 +262,8 @@ export function PlayerModal({player:p,onClose,onCompare,isInCompare,allSeasons,c
       {!p.rated&&!(p.mins>0)&&<CareerAtAGlance player={p} history={history} allSeasons={allSeasons} currentSeason={currentSeason} viewingSeason={viewingSeason} gkCoverage={gkCoverage} onDrill={onDrillSeason?(y)=>onDrillSeason(y,p.name):null} canDrill={canDrillSeason}/>}
 
       {/* ── FORM ── */}
-      {p.matchLog&&p.matchLog.length>=2&&(()=>{
-        const f=computeForm(p.matchLog,p.position);if(!f)return null;
+      {formLog.length>=2&&(()=>{
+        const f=computeForm(formLog,p.position);if(!f)return null;
         const dl=f.delta==null?null:Math.round(f.delta*10)/10;
         const tile=(label,val,sub,color)=><div style={{background:T.card,border:`1px solid ${T.borderLt}`,padding:"10px 12px",minWidth:0}}>
           <div style={{fontFamily:T.display,fontWeight:900,fontSize:24,lineHeight:1,color:color||T.ink,letterSpacing:-.5}}>{val}</div>
@@ -271,11 +281,11 @@ export function PlayerModal({player:p,onClose,onCompare,isInCompare,allSeasons,c
             {tile("Season avg",f.seasonAvg!=null?Math.round(f.seasonAvg):"\u2014",f.count+" games")}
             {tile("Movement",dl==null?"\u2014":(dl>0?"+":"")+dl,f.basis==="prev"?"vs previous five":"vs season average",dl==null?null:dl>0?T.green:dl<0?T.red:T.textDim)}
             {tile("G / A",`${p.matchLog.slice(-5).some(m=>m.g==null)?"—":f.g} / ${p.matchLog.slice(-5).some(m=>m.a==null)?"—":f.a}`,"last recorded five")}
-            {tile("Minutes",f.mins,"last five")}
+            {tile("Minutes",sv(f.mins),f.mins==null?"complete minutes unavailable":"last five")}
             {tile("Record",f.res.includes(null)?"—":f.w+"-"+f.d+"-"+f.l,"W-D-L, last five")}
           </div>
-          <FormTrend matchLog={p.matchLog} pos={p.position}/>
-          <div style={{fontFamily:T.serif,fontStyle:"italic",fontSize:12,color:T.textDim,marginTop:6,lineHeight:1.5}}>Match ratings are a production proxy built from each game's box score (goals, assists, shots, discipline, minutes; the recorded team score as a clean-sheet and goals-conceded proxy for defenders and keepers). Missing box-score inputs do not contribute to the rating. They are not the full Index grade, which is percentile-based across the season.</div>
+          <FormTrend matchLog={formLog} pos={p.position}/>
+          <div style={{fontFamily:T.serif,fontStyle:"italic",fontSize:12,color:T.textDim,marginTop:6,lineHeight:1.5}}>Match ratings are a production proxy built from each game's box score (goals, assists, shots, discipline, minutes; the recorded team score as a clean-sheet and goals-conceded proxy for defenders and keepers). Only verified MLS match minutes count. Missing box-score inputs do not contribute to the rating. They are not the full Index grade, which is percentile-based across the season.</div>
         </div>;
       })()}
 
@@ -286,28 +296,30 @@ export function PlayerModal({player:p,onClose,onCompare,isInCompare,allSeasons,c
           {logSummary.logged>0&&<div style={{fontSize:11,color:T.textDim,fontFamily:T.sans}}>Most recent first</div>}
         </div>
         <div style={{fontSize:12,color:T.textDim,fontFamily:T.sans,marginBottom:8}}>
-          <b>{logSummary.title}</b> {logSummary.logged>0?"A dash is unavailable, not zero.":logSummary.detail}
+          <b>{logSummary.title}</b> {logSummary.logged>0?"A dash is unavailable, not zero. Match minutes are official MLS figures where verified.":logSummary.detail}
         </div>
+        {conflicted&&<p style={{fontSize:12,color:T.textDim}}>Match-log goals do not reconcile with the verified season total. Form ratings are withheld for this player.</p>}
         {logSummary.logged>0&&<div tabIndex={0} role="region" aria-label="Match log rows; scroll for more columns" style={{maxHeight:200,overflowY:"auto",overflowX:"auto",borderRadius:0,border:`1px solid ${T.borderLt}`,WebkitOverflowScrolling:"touch"}}>
-          <div style={{display:"grid",gridTemplateColumns:"64px 40px 36px 36px 30px 30px 36px 1fr",fontSize:11,color:T.textMute,fontWeight:600,letterSpacing:.5,fontFamily:T.sans,textTransform:"uppercase",padding:"6px 10px",background:T.card,borderBottom:`1px solid ${T.border}`,position:"sticky",top:0}}>
-            <div>Date</div><div>Opp</div><div style={{textAlign:"center"}}>H/A</div><div style={{textAlign:"center"}}>Min</div><div style={{textAlign:"center"}}>G</div><div style={{textAlign:"center"}}>A</div><div style={{textAlign:"center"}}>Rtg</div><div style={{textAlign:"center"}}>Result</div>
+          <div style={{display:"grid",gridTemplateColumns:"56px 36px 36px 34px 34px 26px 26px 33px minmax(56px,1fr)",fontSize:11,color:T.textMute,fontWeight:600,letterSpacing:.5,fontFamily:T.sans,textTransform:"uppercase",padding:"6px 10px",background:T.card,borderBottom:`1px solid ${T.border}`,position:"sticky",top:0}}>
+            <div>Date</div><div>Club</div><div>Opp</div><div style={{textAlign:"center"}}>H/A</div><div style={{textAlign:"center"}}>Min</div><div style={{textAlign:"center"}}>G</div><div style={{textAlign:"center"}}>A</div><div style={{textAlign:"center"}}>Rtg</div><div style={{textAlign:"center"}}>Result</div>
           </div>
           {[...p.matchLog].reverse().map((m,i)=>{
             const dt=m.date?new Date(m.date):null;
             const dateStr=dt?`${dt.getMonth()+1}/${dt.getDate()}`:"—";
-            const rating=matchRating(m,p.position);
+            const rating=conflicted?null:matchRating(m,p.position);
             const isWin=m.ha==="H"?(m.hs||0)>(m.as||0):(m.as||0)>(m.hs||0);
             const isDraw=(m.hs||0)===(m.as||0);
             const resultColor=isWin?T.green:isDraw?T.textDim:T.red;
             const resultText=m.hs==null||m.as==null?null:m.ha==="H"?`${m.hs}-${m.as}`:`${m.as}-${m.hs}`;
-            return <div key={i} style={{display:"grid",gridTemplateColumns:"64px 40px 36px 36px 30px 30px 36px 1fr",padding:"6px 10px",fontSize:12,borderBottom:`1px solid ${T.borderLt}`,background:i%2===0?"transparent":T.card}}>
+            return <div key={i} style={{display:"grid",gridTemplateColumns:"56px 36px 36px 34px 34px 26px 26px 33px minmax(56px,1fr)",padding:"6px 10px",fontSize:12,borderBottom:`1px solid ${T.borderLt}`,background:i%2===0?"transparent":T.card}}>
               <div style={{fontFamily:T.mono,color:T.textDim,fontSize:11.5}}>{dateStr}</div>
+              <div style={{fontFamily:T.sans,fontWeight:600,color:T.ink,fontSize:11.5}}>{m.club??"—"}</div>
               <div style={{fontFamily:T.sans,fontWeight:600,color:T.ink,fontSize:11.5}}>{m.opp}</div>
               <div style={{textAlign:"center",fontSize:11,color:T.textMute}}>{m.ha}</div>
               <div style={{textAlign:"center",fontFamily:T.mono,color:T.textDim}}>{statValue(m.mins,"′")}</div>
               <div style={{textAlign:"center",fontFamily:T.serif,fontWeight:700,color:m.g>0?T.green:T.textMute}}>{statValue(m.g)}</div>
               <div style={{textAlign:"center",fontFamily:T.serif,fontWeight:700,color:m.a>0?T.blue:T.textMute}}>{statValue(m.a)}</div>
-              <div style={{textAlign:"center",fontFamily:T.mono,fontWeight:700,color:gc(rating),fontSize:12}}>{rating}</div>
+              <div style={{textAlign:"center",fontFamily:T.mono,fontWeight:700,color:rating==null?T.textDim:gc(rating),fontSize:12}}>{sv(rating)}</div>
               <div style={{textAlign:"center",fontFamily:T.mono,fontWeight:600,fontSize:11.5,color:resultColor}}>{resultText?`${resultText} ${isWin?"W":isDraw?"D":"L"}`:"—"}</div>
             </div>;
           })}
@@ -384,15 +396,15 @@ export function PlayerModal({player:p,onClose,onCompare,isInCompare,allSeasons,c
             x.fillStyle=RED;x.font="bold 9px Inter,sans-serif";x.fillText("AREAS TO IMPROVE",W/2,572);
             sorted2.slice(-2).forEach((s,i)=>{x.fillStyle=gcC(s.v);x.font="bold 14px Inter,sans-serif";x.fillText(`${s.l}: ${s.v}`,W/2,595+i*24);x.fillStyle=DIM;x.font="11px Inter,sans-serif";x.fillText(glC(s.v),W/2+70,595+i*24);});
             x.fillStyle=BORDER;x.fillRect(30,650,W-60,1);
-            if(p.matchLog&&p.matchLog.length>=2){
+            if(formLog.length>=2){
               x.fillStyle=MUTE;x.font="bold 9px Inter,sans-serif";x.fillText("MATCH FORM",30,678);
-              const last10=p.matchLog.slice(-10);
+              const last10=formLog.slice(-10);
               const rates=last10.map(m2=>matchRating(m2,p.position));
               const mn2=Math.min(...rates),mx2=Math.max(...rates),rng2=mx2-mn2||1;const sparkH=50,sparkY=695;
               const barW2=(W-60)/rates.length-4;
               rates.forEach((v,i)=>{const barH=((v-mn2)/rng2)*sparkH+6;const bx=30+i*(barW2+4);const by=sparkY+sparkH-barH;x.fillStyle=gcC(v);x.beginPath();x.roundRect(bx,by,barW2,barH,2);x.fill();x.fillStyle=INK;x.font="bold 9px Inter,sans-serif";x.textAlign="center";x.fillText(v,bx+barW2/2,by-4);if(last10[i].opp){x.fillStyle=MUTE;x.font="7px Inter,sans-serif";x.fillText(last10[i].opp,bx+barW2/2,sparkY+sparkH+12);}});x.textAlign="left";
             }
-            const simY2=p.matchLog&&p.matchLog.length>=2?760:660;
+            const simY2=formLog.length>=2?760:660;
             x.fillStyle=BORDER;x.fillRect(30,simY2,W-60,1);
             if(similarPlayers&&similarPlayers.length>0){
               x.fillStyle=MUTE;x.font="bold 9px Inter,sans-serif";x.fillText("SIMILAR PLAYERS",30,simY2+24);

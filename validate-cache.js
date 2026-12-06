@@ -79,6 +79,51 @@ for (const s of st) {
   if (Number.isInteger(s.w) && s.w + s.d + s.l > expectedSeason.regularSeasonMatches) problems.push(s.team + " played " + (s.w + s.d + s.l) + " games");
 }
 
+// Scoped club and match evidence is present on current-format snapshots only.
+if (c.clubSeasonStats != null) {
+  const ledger = c.clubSeasonStats;
+  const observed = Object.entries(ledger.clubs || {});
+  const validCount = x => x === null || (Number.isInteger(x) && x >= 0);
+  if (ledger.season !== c.season || observed.length !== teams.size || observed.some(([t]) => !teams.has(t)))
+    problems.push("Club scoring does not cover the configured season and clubs");
+  for (const [club, rows] of observed) {
+    const table = st.find(row => row.team === club);
+    if (!Array.isArray(rows) || new Set(rows.map(row => row?.id)).size !== rows.length ||
+        rows.some(row => !/^MLS-OBJ-[A-Z0-9]+$/.test(row?.id ?? "") || ![row.g,row.a,row.games].every(validCount))) {
+      problems.push("Malformed or duplicate club scoring row: " + club);
+      continue;
+    }
+    if (table && (rows.reduce((s,r)=>s+(r.g??0),0)>table.gf || rows.reduce((s,r)=>s+(r.a??0),0)>table.gf))
+      problems.push("Player scoring exceeds table goals for " + club);
+  }
+  const matchIds = new Map(), espnIds = new Map();
+  for (const p of ps) {
+    if (!p) continue;
+    if ((p.m > 0 && !["ASA","MLS"].includes(p.minutesSource)) || p.available !== (p.m > 0))
+      problems.push("Season minutes are not sourced for " + p.n);
+    const eventIds=new Set();
+    for (const m of p.matchLog || []) {
+      if (!m || (m.mins !== null && (m.source !== "MLS" || !Number.isInteger(m.mins) || m.mins < 0 || m.mins > 130 ||
+          !/^MLS-MAT-[A-Z0-9]+$/.test(m.matchId || "") || !/^\d+$/.test(m.eventId || "") ||
+          !teams.has(m.club) || !teams.has(m.opp) || m.club === m.opp || !["H","A"].includes(m.ha)))) {
+        problems.push("Match minutes are not sourced for " + p.n);
+        continue;
+      }
+      if (m.eventId) {
+        if (eventIds.has(m.eventId)) problems.push("Duplicate player match for " + p.n);
+        eventIds.add(m.eventId);
+      }
+      if (m.matchId) {
+        if ((matchIds.has(m.matchId) && matchIds.get(m.matchId)!==m.eventId) ||
+            (espnIds.has(m.eventId) && espnIds.get(m.eventId)!==m.matchId))
+          problems.push("Conflicting MLS fixture identity: " + m.matchId);
+        matchIds.set(m.matchId,m.eventId);
+        espnIds.set(m.eventId,m.matchId);
+      }
+    }
+  }
+}
+
 // ── matches / fixtures
 const ms = Array.isArray(c.matches) ? c.matches : [];
 const mids = new Set();

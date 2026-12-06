@@ -48,7 +48,7 @@ const grades = engine.computeGrades(ps);
 const teamGrade = {};
 for (const s of cache.standings) {
   let ws = 0, wt = 0;
-  for (const p of ps) { if (p.raw.t !== s.team || p.raw.departed) continue; const g = grades[p.id]; if (!g || !Number.isFinite(g.overall)) continue; ws += g.overall * p.raw.m; wt += p.raw.m; }
+  for (const p of ps) { if (p.raw.t !== s.team || p.raw.departed || p.raw.missingRuns) continue; const g = grades[p.id]; if (!g || !Number.isFinite(g.overall)) continue; ws += g.overall * p.raw.m; wt += p.raw.m; }
   teamGrade[s.team] = wt > 0 ? Math.round(ws / wt) : 55;
 }
 

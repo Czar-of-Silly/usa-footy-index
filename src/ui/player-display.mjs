@@ -33,14 +33,15 @@ export function playerDisplayMetrics(row, currentSeason) {
   // The legacy archive importer wrote zero for discipline without sourcing it.
   const sourcedDiscipline = currentSeason || row.matchLogCoverage != null;
   return {
-    mins: knownCount(row.m),
+    mins: currentSeason && row.minutesSource === null ? null : knownCount(row.m),
     difficultPasses: currentSeason ? knownCount(row.dfp) : null,
     nutmegs: currentSeason ? knownCount(row.nut) : null,
     fouls: sourcedDiscipline ? knownCount(row.fl) : null,
     yellowCards: sourcedDiscipline ? knownCount(row.yc) : null,
     redCards: sourcedDiscipline ? knownCount(row.rc) : null,
-    matchLog: Array.isArray(row.matchLog) ? row.matchLog : [],
+    matchLog: Array.isArray(row.matchLog) ? row.matchLog.map(m => currentSeason && m?.source !== "MLS" && m?.mins != null ? {...m,mins:null} : m) : [],
     matchLogCoverage: row.matchLogCoverage ?? null,
+    matchGoalCoverage: row.matchGoalCoverage ?? null,
     games: currentSeason ? knownCount(row.games) : null,
   };
 }

@@ -76,11 +76,20 @@ export async function onRequestPost(context) {
     }
     const teamRows = {};
     for (const row of ctx.players || []) {
-      if (!teamHits.includes(row[1])) continue;
+      if (!teamHits.includes(row[1]) || (ctx.rosterNamesByClub?.[row[1]] && !ctx.rosterNamesByClub[row[1]].includes(row[0]))) continue;
       (teamRows[row[1]] = teamRows[row[1]] || []).push(row);
     }
     for (const t of Object.keys(teamRows)) {
       teamRows[t] = teamRows[t].sort((a, b) => (b[7] || 0) - (a[7] || 0)).slice(0, 30);
+    }
+
+    const namedPlayers = new Set(matched.map(row=>row[0]));
+    const clubScoring = {};
+    for(const [club,record] of Object.entries(ctx.clubScoring||{})){
+      const namesHere=(record.stints||[]).filter(row=>namedPlayers.has(row[0]));
+      if(teamHits.includes(club)||namesHere.length)
+        clubScoring[club]={goals:record.goals,primaryAssists:record.primaryAssists,topScorers:record.topScorers,
+          playerStints:teamHits.includes(club)?record.stints:namesHere};
     }
 
     const packed = {
@@ -93,12 +102,13 @@ export async function onRequestPost(context) {
       topRatedByPosition: ctx.topRatedByPosition,
       topScorers: ctx.topScorers, topAssists: ctx.topAssists, topTacklers: ctx.topTacklers,
       playersMentionedInQuestion: matched,
-      teamsMentionedInQuestion: teamRows
+      teamsMentionedInQuestion: teamRows,
+      clubScoring
     };
 
     const prompt = `You are the desk assistant for USA Footy Index, an MLS analytics broadsheet. Answer the reader's question using ONLY the data record below. Voice: plain, confident newspaper desk. Two to five sentences, no lists, no em dashes, no exclamation marks, no emoji.
 
-If the record doesn't contain what's needed, say so plainly and suggest what the Index does track. Never invent stats, transfers, injuries, or players. Grades are on the Index's 0-99 scale. Standings and player season stats are regular season only. Playoff results are separate; when a shootout is recorded, give the match score and shootout winner (not a tie). When giving season assist figures or leaders, explicitly call these primary assists. The data excludes secondary assists; do not present these as MLS headline totals.
+If the record doesn't contain what's needed, say so plainly and suggest what the Index does track. Never invent stats, transfers, injuries, or players. Grades are on the Index's 0-99 scale. Standings and player season stats are regular season only. Playoff results are separate; when a shootout is recorded, give the match score and shootout winner (not a tie). When giving season assist figures or leaders, explicitly call these primary assists. The data excludes secondary assists; do not present these as MLS headline totals. Player rows describe a player’s full MLS season, not their output for the listed club. For goals and primary assists at a specific club, use clubScoring and its playerStints [name, club goals, club primary assists, club appearances]. Club stints include former players, so they are not roster membership. Do not add full-season player rows to produce club totals.
 
 DATA RECORD:
 ${JSON.stringify(packed)}
