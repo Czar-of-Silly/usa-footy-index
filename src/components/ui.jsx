@@ -3,6 +3,7 @@ import { matchRating } from "../analytics/form.mjs";
 import { tcm } from "../data/teams.mjs";
 import { T, gb, gc, gl } from "../theme.mjs";
 import { useEffect, useMemo, useRef, useState } from "../ui/runtime.jsx";
+import { searchPlayers } from "../ui/player-display.mjs";
 import { dv } from "../util/format.mjs";
 
 export function PosGlyph({pos,h=28,line,dot}){const L=line||T.ink,D=dot||T.accent,W=Math.round(h*40/56),cy=({Forward:11,Midfielder:28,Defender:41,Goalkeeper:49}[pos]||28);return <svg width={W} height={h} viewBox="0 0 40 56" role="img" aria-label={pos+" position"} style={{display:"block",flexShrink:0}}><g fill="none" stroke={L} strokeWidth={1.6} opacity={0.6}><rect x="3" y="3" width="34" height="50" rx="2"/><line x1="3" y1="28" x2="37" y2="28"/><circle cx="20" cy="28" r="5"/><rect x="12" y="3" width="16" height="8"/><rect x="12" y="45" width="16" height="8"/></g><circle cx="20" cy={cy} r="4.5" fill={D}/></svg>;}
@@ -231,7 +232,7 @@ export function TopCards({players,metric,metricLabel,onSelect}){
 export function PlayerSearch({players,onSelect,wide,autoFocus}){
   const[q,setQ]=useState("");const[open,setOpen]=useState(false);const ref=useRef(null);
   useEffect(()=>{const h=e=>{if(ref.current&&!ref.current.contains(e.target))setOpen(false);};document.addEventListener("mousedown",h);return()=>document.removeEventListener("mousedown",h);},[]);
-  const res=useMemo(()=>q.length<2?[]:players.filter(p=>p.name?.toLowerCase().includes(q.toLowerCase())||p.team?.toLowerCase().includes(q.toLowerCase())||p.teamName?.toLowerCase().includes(q.toLowerCase())).slice(0,wide?12:8),[q,players]);
+  const res=useMemo(()=>searchPlayers(players,q,wide?12:8),[q,players,wide]);
   return <div ref={ref} style={{position:"relative",width:"100%",maxWidth:wide?"none":240}}>
     <input value={q} aria-label="Search players and teams" autoFocus={!!autoFocus} onChange={e=>{setQ(e.target.value);setOpen(true);}} placeholder={wide?"Search players or teams\u2026":"Search players..."} onFocus={()=>setOpen(true)} style={{width:"100%",padding:wide?"12px 14px":"8px 12px",background:T.surface,border:`1px solid ${T.border}`,borderRadius:0,color:T.text,fontSize:13,fontFamily:T.sans,outline:"none"}}/>
     {open&&res.length>0&&<div style={{position:wide?"static":"absolute",top:"100%",left:0,right:0,background:T.surface,border:`1px solid ${T.border}`,borderTop:"none",borderBottomLeftRadius:6,borderBottomRightRadius:6,zIndex:500,maxHeight:320,overflowY:"auto",boxShadow:"0 12px 32px rgba(0,0,0,.12)"}}>
