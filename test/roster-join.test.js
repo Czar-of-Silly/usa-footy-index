@@ -60,15 +60,14 @@ test("duplicate roster names are ambiguous, and the count is what decides", () =
 });
 
 // ── 4 ───────────────────────────────────────────────────────────────────────
-test("duplicate names on the SOURCE side remain ambiguous too", () => {
-  // fetch-data.js refuses these upstream: a name ASA itself maps to two player_ids never enters the
-  // map, so the lookup finds nothing rather than one of them.
-  const s = fetchData();
-  assert.match(s, /if\(\(asaIdsByName\[n\]\|\|\[\]\)\.length>1\)\{asaDupNames\.add\(n\);continue;\}/, "an ASA name held by two ids is skipped");
-  assert.match(s, /asaDupNames\.has\(rp\.name\)\?"ASA holds more than one player with this name"/, "and the row records why it has no id");
-  // the lookup side then simply has no entry
-  const find = RJ.createFinder([rp("Ambiguous", "S1")], {});
-  assert.equal(find({ name: "Ambiguous", _mls: { sportecId: "S1" } }, 0, {}), null);
+test("duplicate source names remain ambiguous without independent evidence", () => {
+  const roster = [{ name: "Ambiguous", _mls: { sportecId: "S1" } }];
+  const directory = [
+    { player_name: "Ambiguous", player_id: "a", birth_date: "1999-01-02" },
+    { player_name: "Ambiguous", player_id: "b", birth_date: "2000-01-02" },
+  ];
+  assert.equal(RJ.matchAsaPlayers(roster, directory).size, 0);
+  assert.match(fetchData(), /identityNote: !asaId \? "no verified ASA identity"/);
 });
 
 // ── 5 ───────────────────────────────────────────────────────────────────────
@@ -195,7 +194,7 @@ for (const [owner, borrower, label] of [
 // ── wiring ──────────────────────────────────────────────────────────────────
 test("fetch-data.js uses the shared finder, and no name-keyed lookup survives", () => {
   const s = fetchData();
-  assert.match(s, /const \{ createFinder \} = require\("\.\/src\/data\/roster-join\.js"\);/);
+  assert.match(s, /const \{ createFinder, matchAsaPlayers \} = require\("\.\/src\/data\/roster-join\.js"\);/);
   assert.match(s, /find = createFinder\(mlsRoster, \{ nameOf: r => r && r\.name, log: m => console\.warn\(m\) \}\);/);
   // built after the roster is loaded — an empty roster would silently disable the duplicate rule
   assert.ok(s.indexOf("Loaded ${mlsRoster.length} MLS-rostered players") < s.indexOf("find = createFinder(mlsRoster"),
@@ -208,4 +207,59 @@ test("fetch-data.js uses the shared finder, and no name-keyed lookup survives", 
   // and the earlier hardening is still in place
   assert.doesNotMatch(s, /k\.split\(" "\)\.pop\(\) === last/, "no surname fallback");
   assert.match(s, /const \{ createGet, collectPaged \} = require\("\.\/src\/data\/http\.js"\);/, "fetch reliability untouched");
+});
+
+const rosterBirth = (name, id, dateOfBirth, extra = {}) =>
+  ({ name, _mls: { sportecId: id, dateOfBirth, ...extra } });
+const asaBirth = (player_name, player_id, birth_date) => ({ player_name, player_id, birth_date });
+
+test("ASA matching uses a verified alias or full-name spelling and full DOB", () => {
+  const messi = rosterBirth("Leo Messi", "MLS-OBJ-000396", "1987-06-24");
+  const bouanga = rosterBirth("Denis  Bouanga", "B", "1994-11-11");
+  const fake = rosterBirth("Denis Bouanga", "F", "1994-11-12");
+  const directory = [asaBirth("Lionel Messi", "vzqowm7qap", "1987-06-24"), asaBirth("Dénis Bouanga", "b", "1994-11-11")];
+  const hits = RJ.matchAsaPlayers([messi, bouanga, fake], directory);
+  assert.equal(hits.get(messi), "vzqowm7qap");
+  assert.equal(hits.get(bouanga), "b");
+  assert.equal(hits.has(fake), false);
+  assert.equal(RJ.matchAsaPlayers([messi], [asaBirth("Lionel Messi", "vzqowm7qap", "1987-06-25")]).size, 0);
+  assert.equal(RJ.matchAsaPlayers([fake], [asaBirth("Denis Bouanga", "b", "1994-11-11")]).size, 0);
+});
+
+test("ASA matching disambiguates a shared name by DOB without lending stats to the other player", () => {
+  const first = rosterBirth("Tiago", "First", "2005-04-08");
+  const second = rosterBirth("Tiago", "Second", "2005-04-23");
+  const only = asaBirth("Tiago", "A", "2005-04-08");
+  const hits = RJ.matchAsaPlayers([first, second], [only]);
+  assert.equal(hits.get(first), "A");
+  assert.equal(hits.has(second), false);
+  assert.equal(RJ.matchAsaPlayers([first, second], [asaBirth("Tiago", "A", null)]).size, 0);
+  assert.equal(RJ.matchAsaPlayers([first], [only, asaBirth("Tiago", "B", "2005-04-08")]).size, 0);
+});
+
+test("ASA matches are independent of roster order and reject cross-person ID collisions", () => {
+  const a = rosterBirth("André Player", "A", "2000-02-02");
+  const b = rosterBirth("Andre Player", "B", "2000-02-02");
+  const dir = [asaBirth("Andre Player", "p", "2000-02-02")];
+  for (const order of [[a,b], [b,a]]) assert.equal(RJ.matchAsaPlayers(order, dir).size, 0);
+  assert.equal(RJ.matchAsaPlayers([a, {...a}], dir).size, 2, "same identity across stints");
+  assert.equal(RJ.matchAsaPlayers([a], [asaBirth("André Player", "legacy", null)]).get(a), "legacy");
+});
+
+test("all ASA grading inputs use the same resolved source ID", () => {
+  const s = fetchData();
+  assert.match(s, /const asaId = asaMatches.get\(rp\)/);
+  for (const map of ["asaXG", "asaGA", "asaPass"]) assert.ok(s.includes(map+"[asaId]"));
+  assert.doesNotMatch(s, /find\(rp, rpIndex, asa(?:XG|GA|Pass)\)/);
+});
+
+test("known ASA directory exceptions stay pinned to the verified ID and dates", () => {
+  const jake = rosterBirth("Jake Davis", "MLS-OBJ-0000NB", "2002-01-03");
+  const tapia = rosterBirth("Gonzalo Tapia", "MLS-OBJ-000B7U", "2002-02-18");
+  const directory = [asaBirth("Jake Davis", "2lqR7aKLQr", "2002-01-03"),
+    asaBirth("Jake Davis", "zeQZXXm15K", "2002-01-03"), asaBirth("Gonzalo Tapia", "0x5gLogrq7", "2002-02-16")];
+  const hits = RJ.matchAsaPlayers([jake, tapia], directory);
+  assert.equal(hits.get(jake), "zeQZXXm15K");
+  assert.equal(hits.get(tapia), "0x5gLogrq7");
+  assert.equal(RJ.matchAsaPlayers([tapia], [asaBirth("Gonzalo Tapia", "0x5gLogrq7", "2002-02-17")]).size, 0);
 });
