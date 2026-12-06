@@ -26,6 +26,8 @@ function loadPrep() {
 }
 
 const fs = require("fs");
+const { publishedClubForm } = require("./src/data/team-form.js");
+const { leagueMatches } = require("./src/data/playoffs.js");
 const SITE = "https://usfootyindex.com";
 
 async function main() {
@@ -71,19 +73,22 @@ for (const [slug, p] of Object.entries(fromSlug)) {
 // team grades (minutes-weighted, departed excluded) + power rank (same 50/30/20 as the Table tab)
 const teamGrade = {}, teams = {};
 const standings = cache.standings || [];
+const matches = leagueMatches(cache.matches, currentSeason);
+const formFile = "public/data/team-form-" + currentSeason + ".json";
+const formData = fs.existsSync(formFile) ? JSON.parse(fs.readFileSync(formFile, "utf8")) : null;
 for (const s of standings) { let ws = 0, wt = 0; for (const p of rated) { if (p.raw.t !== s.team || p.raw.departed) continue; const g = grades[p.id]; if (!g || !Number.isFinite(g.overall)) continue; ws += g.overall * p.raw.m; wt += p.raw.m; } teamGrade[s.team] = wt > 0 ? Math.round(ws / wt) : null; }
 const maxPts = Math.max(...standings.map(s => s.pts || 0), 1);
-const power = standings.map(s => { const tm = (cache.matches || []).filter(m => m.completed && (m.home === s.team || m.away === s.team)).sort((a, b) => (b.date || "").localeCompare(a.date || "")).slice(0, 5); let fp = 0; for (const m of tm) { const hs = +(m.homeScore || 0), as = +(m.awayScore || 0); const home = m.home === s.team; fp += (home ? hs > as : as > hs) ? 3 : hs === as ? 1 : 0; } const f = tm.length ? (fp / (tm.length * 3)) * 100 : 50; return { team: s.team, score: Math.round(((s.pts || 0) / maxPts) * 100 * .5 + (teamGrade[s.team] || 50) * .3 + f * .2) }; }).sort((a, b) => b.score - a.score);
+const power = standings.map(s => { const tm = matches.filter(m => m.completed && (m.home === s.team || m.away === s.team)).sort((a, b) => (b.date || "").localeCompare(a.date || "")).slice(0, 5); let fp = 0; for (const m of tm) { const hs = +(m.homeScore || 0), as = +(m.awayScore || 0); const home = m.home === s.team; fp += (home ? hs > as : as > hs) ? 3 : hs === as ? 1 : 0; } const form = publishedClubForm(formData, currentSeason, s); const f = form ? form.recent / 15 * 100 : tm.length ? (fp / (tm.length * 3)) * 100 : null; const baseline = ((s.pts || 0) / maxPts) * 100 * .5 + (teamGrade[s.team] || 50) * .3; return { team: s.team, score: Math.round(f === null ? baseline / .8 : baseline + f * .2) }; }).sort((a, b) => b.score - a.score);
 const powerRank = {}; power.forEach((t, i) => { powerRank[t.team] = i + 1; });
 for (const s of standings) { const name = teamName[s.team] || s.name; teams[slugify(name)] = { abbr: s.team, name, conf: s.conf, g: teamGrade[s.team], pts: s.pts, rank: powerRank[s.team], logo: s.logo || null }; }
 for (const t of MLS_TEAMS) { const slug = slugify(t.name); if (!teams[slug]) teams[slug] = { abbr: t.abbr, name: t.name, conf: t.conf || null, g: null, pts: null, rank: null, logo: null }; }
 
-const fixtures = (cache.matches || []).filter(m => !m.completed && m.home && m.away && m.date && Date.parse(m.date) > Date.now() - 3 * 3600e3).sort((a, b) => a.date.localeCompare(b.date)).map(m => ({ id: m.id, home: m.home, away: m.away, date: m.date, status: m.status || "" }));
+const fixtures = matches.filter(m => !m.completed && m.home && m.away && m.date && Date.parse(m.date) > Date.now() - 3 * 3600e3).sort((a, b) => a.date.localeCompare(b.date)).map(m => ({ id: m.id, home: m.home, away: m.away, date: m.date, status: m.status || "" }));
 fs.writeFileSync("public/data/" + currentRoutes, JSON.stringify({ generated: cache.generated, season: cache.season, players, teams, fixtures }));
 
 // sitemap: sections + teams + rated players
 const lastmod = (cache.generated || new Date().toISOString()).slice(0, 10);
-const urls = [["/", "daily", "1.0"], ["/players", "daily", "0.9"], ["/teams", "daily", "0.9"], ["/power-rankings", "daily", "0.9"], ["/leaders", "daily", "0.8"], ["/values", "weekly", "0.7"], ["/positions", "weekly", "0.7"], ["/compare", "weekly", "0.6"], ["/trade-machine", "weekly", "0.6"], ["/ask", "weekly", "0.6"], ["/season-ratings", "weekly", "0.6"], ["/defense", "weekly", "0.6"], ["/passing", "weekly", "0.6"], ["/methodology", "weekly", "0.7"], ["/matchups", "daily", "0.8"]];
+const urls = [["/", "daily", "1.0"], ["/players", "daily", "0.9"], ["/teams", "daily", "0.9"], ["/power-rankings", "daily", "0.9"], ["/leaders", "daily", "0.8"], ["/values", "weekly", "0.7"], ["/positions", "weekly", "0.7"], ["/compare", "weekly", "0.6"], ["/trade-machine", "weekly", "0.6"], ["/ask", "weekly", "0.6"], ["/season-ratings", "weekly", "0.6"], ["/defense", "weekly", "0.6"], ["/passing", "weekly", "0.6"], ["/methodology", "weekly", "0.7"], ["/matchups", "daily", "0.8"], ["/playoffs", "daily", "0.8"]];
 for (const slug of Object.keys(teams)) urls.push(["/teams/" + slug, "daily", "0.8"]);
 for (const f of fixtures) urls.push(["/matchup/" + f.home.toLowerCase() + "-v-" + f.away.toLowerCase(), "daily", "0.7"]);
 for (const [slug, p] of Object.entries(players)) if (p.m > 0) urls.push(["/players/" + slug, "weekly", "0.6"]);

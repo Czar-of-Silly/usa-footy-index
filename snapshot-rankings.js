@@ -57,12 +57,19 @@ const table = [...cache.standings].sort((a, b) => (b.pts || 0) - (a.pts || 0) ||
 const tableRank = {}; table.forEach((s, i) => { tableRank[s.team] = i + 1; });
 
 // power = 50% normalized pts + 30% grade + 20% last-5 form (identical to the Table tab)
+const { leagueMatches } = require("./src/data/playoffs.js");
+const { publishedClubForm } = require("./src/data/team-form.js");
+const matches = leagueMatches(cache.matches, cache.season);
+let formData = null;
+try { formData = JSON.parse(fs.readFileSync("public/data/team-form-" + cache.season + ".json","utf8")); } catch {}
 const maxPts = Math.max(...cache.standings.map(s => s.pts || 0), 1);
 const power = cache.standings.map(s => {
-  const tm = cache.matches.filter(m => m.completed && (m.home === s.team || m.away === s.team)).sort((a, b) => (b.date || "").localeCompare(a.date || "")).slice(0, 5);
+  const tm = matches.filter(m => m.completed && (m.home === s.team || m.away === s.team)).sort((a, b) => (b.date || "").localeCompare(a.date || "")).slice(0, 5);
   let fp = 0; for (const m of tm) { const hs = +(m.homeScore || 0), as = +(m.awayScore || 0); const home = m.home === s.team; fp += (home ? hs > as : as > hs) ? 3 : hs === as ? 1 : 0; }
-  const formScore = tm.length ? (fp / (tm.length * 3)) * 100 : 50;
-  return { team: s.team, score: Math.round(((s.pts || 0) / maxPts) * 100 * .5 + (teamGrade[s.team] || 50) * .3 + formScore * .2) };
+  const form = publishedClubForm(formData, cache.season, s);
+  const formScore = form ? form.recent / 15 * 100 : tm.length ? (fp / (tm.length * 3)) * 100 : null;
+  const baseline = ((s.pts || 0) / maxPts) * 100 * .5 + (teamGrade[s.team] || 50) * .3;
+  return { team: s.team, score: Math.round(formScore === null ? baseline / .8 : baseline + formScore * .2) };
 }).sort((a, b) => b.score - a.score);
 const powerRank = {}; power.forEach((t, i) => { powerRank[t.team] = i + 1; });
 

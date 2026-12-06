@@ -19,7 +19,7 @@ export function playerSlugIndex(players, name = p => p.name, team = p => p.team,
   return { toSlug, fromSlug };
 }
 
-export const ROUTE_PATHS={front:"/",ask:"/ask",players:"/players",season:"/season-ratings",defense:"/defense",passing:"/passing",teams:"/teams",rankings:"/power-rankings",leaders:"/leaders",valuations:"/values",positions:"/positions",compare:"/compare",trade:"/trade-machine",matchup:"/matchup",matchups:"/matchups",methodology:"/methodology"};
+export const ROUTE_PATHS={front:"/",ask:"/ask",players:"/players",season:"/season-ratings",defense:"/defense",passing:"/passing",teams:"/teams",rankings:"/power-rankings",leaders:"/leaders",valuations:"/values",positions:"/positions",compare:"/compare",trade:"/trade-machine",matchup:"/matchup",matchups:"/matchups",playoffs:"/playoffs",methodology:"/methodology"};
 
 export const PATH_TABS=Object.fromEntries(Object.entries(ROUTE_PATHS).map(([k,v])=>[v,k]));
 

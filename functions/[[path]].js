@@ -25,6 +25,7 @@ const SECTIONS = {
   "/season": "/season-ratings",
   "/defense": ["MLS Defensive Grades", "Defensive grades, tackles, aerials, pressures and clearances for every MLS player."],
   "/passing": ["MLS Passing Grades", "Passing grades, completion vs expected, progressive and final-third passing for every MLS player."],
+  "/playoffs": ["MLS Cup Playoffs", "MLS postseason results by round, best-of-three series and playoff format previews for the 2027 Sprint and 2027–28 seasons."],
   "/matchups": ["MLS Matchups \u2014 Every Fixture, Previewed", "Every upcoming MLS fixture with team grade, points, last-five form, key player battles and a clearly labelled Index lean."],
   "/methodology": ["Methodology & Data Status \u2014 How the Index Works", "How USA Footy Index grades MLS players: per-90 rates, shrinkage, percentile ranks, position weights, the 42\u201399 scale, team grade vs table vs power rank, sources, update schedule and limitations."],
   "/data-status": "/methodology", "/about-the-index": "/methodology",
