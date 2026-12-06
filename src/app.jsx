@@ -20,7 +20,7 @@ import { MatchupsView } from "./pages/matchups.jsx";
 import { MethodologyView } from "./pages/methodology.jsx";
 import { hasSeasonPreview, SeasonPreview } from "./pages/season-preview.jsx";
 import { FollowClubCTA, MyClubDesk, MyClubPicker, readMyClub, writeMyClub } from "./pages/my-club.jsx";
-import { PATH_TABS, ROUTE_PATHS, SITE_TITLE, hasExtraDetailSegments, playerSlugIndex, slugify } from "./routing/routes.mjs";
+import { ROUTE_PATHS, SITE_TITLE, decodeRouteSegment, hasExtraDetailSegments, playerSlugIndex, sectionForPath, slugify } from "./routing/routes.mjs";
 import { feedWindowContains, auxiliarySeasonMatches, divisionFor, seasonConfig } from "./season/catalog.js";
 import { DARK, LIGHT, T, gb, gc, gl, vc } from "./theme.mjs";
 import { TM_GAM, tmEvaluate, tmSuggestReturns } from "./trade/trade-rules.mjs";
@@ -287,7 +287,9 @@ function MLSAnalytics(){
           // 6C: a URL that names another season resolves against THAT season's slug index, built
           // here exactly the way the router builds it, so a shared archive link opens the right
           // player instead of whoever happens to sit at that slug in the season still in memory.
-          setSel(playerSlugIndex(final).fromSlug[pend.slug]||null);/*6C-SLUGLAND*/
+          const routePlayer=playerSlugIndex(final).fromSlug[pend.slug]||null;
+          setSel(routePlayer);
+          if(!routePlayer)setTab("not-found");/*6C-SLUGLAND*/
         }else{
           const hits=final.filter(x=>x.name===pend.name);
           setSel(hits.length===1?hits[0]:null);
@@ -684,6 +686,7 @@ function MLSAnalytics(){
   applyRouteRef.current=(loc)=>{
     const path=(loc.pathname||"/").replace(/\/+$/,"")||"/";const q=new URLSearchParams(loc.search||"");
     const seg=path.split("/").filter(Boolean);
+    const slug=decodeRouteSegment(seg[1]);
     // 6C: the season travels in the URL, so Back/Forward and a refresh restore it. A URL for a
     // different season cannot be resolved against the season currently in memory — the player
     // index belongs to the loaded cache — so the selection is deferred until that cache arrives.
@@ -702,13 +705,13 @@ function MLSAnalytics(){
     const crossSeason=wantSeason!==season;
     if(crossSeason)setSeason(wantSeason);
     let t="front";
-    if(hasExtraDetailSegments(path)){t="not-found";drillPending.current=null;setSel(null);setExpandTeam(null);setTeamLevel(0);}
-    else if(seg[0]==="players"&&seg[1]){t="players";const slug=decodeURIComponent(seg[1]);
+    if(hasExtraDetailSegments(path)||(seg[1]&&slug===null)){t="not-found";drillPending.current=null;setSel(null);setExpandTeam(null);setTeamLevel(0);}
+    else if(seg[0]==="players"&&seg[1]){t="players";
       if(crossSeason){drillPending.current={year:wantSeason,slug};setSel(null);}
-      else setSel(slugIndex.fromSlug[slug]||null);}
-    else if(seg[0]==="teams"&&seg[1]){t="teams";const tm=teamFromSlug(decodeURIComponent(seg[1]));if(tm){setExpandTeam(tm.abbr);setTeamLevel(1);}setSel(null);}
-    else if(seg[0]==="matchup"&&seg[1]){const parts=decodeURIComponent(seg[1]).split("-v-");const a=parts[0]?teamFromSlug(parts[0].toLowerCase()):null,b=parts[1]?teamFromSlug(parts[1].toLowerCase()):null;if(a&&b){t="matchup";setMatchup({home:a.abbr,away:b.abbr});}else t="front";setSel(null);}
-    else{t=PATH_TABS[path]||(seg[0]?PATH_TABS["/"+seg[0]]:null)||"front";setSel(null);if(t==="teams"){setExpandTeam(null);setTeamLevel(0);}}
+      else {const match=slugIndex.fromSlug[slug];setSel(match||null);if(!match)t="not-found";}}
+    else if(seg[0]==="teams"&&seg[1]){t="teams";const tm=teamFromSlug(slug);setExpandTeam(tm?.abbr||null);setTeamLevel(tm?1:0);if(!tm)t="not-found";setSel(null);}
+    else if(seg[0]==="matchup"&&seg[1]){const parts=slug.split("-v-");const a=parts[0]?teamFromSlug(parts[0].toLowerCase()):null,b=parts[1]?teamFromSlug(parts[1].toLowerCase()):null;if(a&&b){t="matchup";setMatchup({home:a.abbr,away:b.abbr});}else t="not-found";setSel(null);}
+    else{t=sectionForPath(path);setSel(null);if(t==="teams"){setExpandTeam(null);setTeamLevel(0);}}
     if(t==="compare"){const raw=q.get("players");if(raw&&!crossSeason){const ps=raw.split(",").map(s=>slugIndex.fromSlug[s.trim()]).filter(p=>p?.rated).slice(0,3);setComparePlayers(ps);}}
     if(t!==tab){const s=sortMemo.current[t]||TAB_SORT[t];if(s){setSortKey(s[0]);setSortDir(s[1]);}setTab(t);}
     setMoreOpen(false);setSearchOpen(false);
@@ -804,7 +807,9 @@ function MLSAnalytics(){
           .usfi-tabs{padding:0 12px!important}
           .usfi-tabs>div{justify-content:flex-start!important;gap:6px!important;padding:8px 0!important}
           .usfi-tabs button{padding:7px 14px!important;font-size:11px!important;letter-spacing:0.5px!important}
-          main{padding:16px 12px calc(96px + env(safe-area-inset-bottom))!important}
+          main{padding:16px 12px 24px!important}
+          footer{padding-bottom:calc(82px + env(safe-area-inset-bottom))!important}
+          .usfi-bottom-nav{grid-template-columns:repeat(5,minmax(0,1fr))!important}
           .table-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
           .table-inner{min-width:auto!important}
           select{font-size:12px!important;padding:6px 24px 6px 8px!important}
@@ -817,7 +822,7 @@ function MLSAnalytics(){
           .resp-footer-cols{flex-direction:column!important;gap:16px!important}
         }
         @media(max-width:480px){
-          .resp-grid3{grid-template-columns:1fr!important}
+          .resp-grid3{grid-template-columns:minmax(0,1fr)!important}
           .resp-grid4{grid-template-columns:1fr 1fr!important}
           .resp-h2h{grid-template-columns:1fr!important}
           .resp-season-strip>div{width:calc(50% - 4px)!important}
@@ -827,6 +832,20 @@ function MLSAnalytics(){
           .top-cards>div{min-width:100%!important}
           nav button{padding:6px 12px!important;font-size:9px!important;letter-spacing:0.3px!important}
           .resp-modal-stats{grid-template-columns:1fr!important}
+          .player-modal-heading{padding:56px 16px 16px!important}
+          .player-modal-identity{display:grid!important;grid-template-columns:auto minmax(0,1fr)!important;gap:10px!important}
+          .player-modal-identity>img{width:46px!important;height:46px!important}
+          .player-modal-identity>div:last-child{grid-column:2;justify-self:start}
+          .player-modal-name{font-size:26px!important;overflow-wrap:anywhere}
+          .player-modal-grades{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+          .player-modal-grades>div{padding:12px 4px!important;overflow-wrap:anywhere}
+          .player-modal-percentiles{width:100%}
+          .player-percentile-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+          .player-modal-actions{flex-direction:column;align-items:flex-start!important;gap:8px}
+          .player-modal-actions>div:last-child{flex-wrap:wrap}
+          .player-modal [aria-label="Close player profile"],.usfi-sheet [aria-label="Close"]{min-width:44px;min-height:44px}
+          .player-modal [aria-label="Share this player"]{right:62px!important;min-height:44px}
+          .usfi-sheet input,.cmp-player-search{font-size:16px!important}
         }
         nav>div::-webkit-scrollbar{display:none}
         .results-strip::-webkit-scrollbar{display:none}
@@ -1094,8 +1113,8 @@ function MLSAnalytics(){
         </div>
       </BottomSheet>
 
-      <BottomSheet open={isMobile&&searchOpen} onClose={()=>setSearchOpen(false)} title="Search the Index">
-        <PlayerSearch players={players} wide autoFocus onSelect={p=>{setSearchOpen(false);setSel(p);}}/>
+      <BottomSheet open={isMobile&&searchOpen} onClose={()=>setSearchOpen(false)} title="Search the Index" preferInput>
+        <PlayerSearch players={players} wide onSelect={p=>{setSearchOpen(false);setSel(p);}}/>
         <div style={{fontFamily:T.serif,fontStyle:"italic",fontSize:12,color:T.textDim,marginTop:10}}>Type a player name, club name, or club code (e.g. NSH).</div>
       </BottomSheet>
 
@@ -1108,22 +1127,22 @@ function MLSAnalytics(){
 
         {!loading&&<h2 className="sr-only">{(TABS.find(x=>x.id===tab)||{}).l||(tab==="matchup"?"Match Preview":tab==="methodology"?"Methodology":"Section")}</h2>}
         {/* Loading */}
-        {loading&&<div style={{padding:"64px 0",textAlign:"center",animation:"fadeUp .5s ease"}}>
+        {loading&&<div role="status" aria-label="Loading season data" style={{padding:"64px 0",textAlign:"center",animation:"fadeUp .5s ease",overflow:"hidden"}}>
           <style>{`
             @keyframes usfiStamp{0%{opacity:0;transform:scale(2.2) rotate(-8deg)}55%{opacity:1;transform:scale(.92) rotate(1.5deg)}75%{transform:scale(1.05) rotate(-.5deg)}100%{opacity:1;transform:scale(1) rotate(0deg)}}
             @keyframes usfiCaret{0%,45%{opacity:1}50%,100%{opacity:0}}
             @keyframes usfiInk{0%{opacity:.55}50%{opacity:1}100%{opacity:.55}}
           `}</style>
-          <div style={{display:"inline-block",animation:"usfiStamp .7s cubic-bezier(.22,1.4,.36,1) both",filter:"sepia(.25) contrast(1.05)",marginBottom:14}}><Logo size={88}/></div>
+          <div style={{display:"inline-block",maxWidth:"100%",animation:"usfiStamp .7s cubic-bezier(.22,1.4,.36,1) both",filter:"sepia(.25) contrast(1.05)",marginBottom:14}}><Logo size={88}/></div>
           <div style={{fontFamily:T.mono,fontSize:11,letterSpacing:"0.3em",textTransform:"uppercase",color:T.accent,fontWeight:700,marginBottom:10}}>USA Footy Index</div>
           <div style={{fontFamily:T.display,fontWeight:900,fontSize:26,color:T.ink,letterSpacing:-.5,marginBottom:6}}>Composing Today&apos;s Edition</div>
           <div style={{fontFamily:T.serif,fontStyle:"italic",fontSize:13,color:T.textDim,marginBottom:22}}>{loadMsg}<span style={{animation:"usfiCaret 1.1s steps(1) infinite",marginLeft:2}}>▌</span></div>
-          <div style={{position:"relative",width:320,margin:"0 auto"}}>
+          <div style={{position:"relative",width:"min(320px,100%)",margin:"0 auto"}}>
             <div style={{width:"100%",height:2,background:T.borderLt}}/>
             <div style={{position:"absolute",top:0,left:0,width:`${loadProgress}%`,height:2,background:loadProgress>=100?T.green:T.ink,transition:"width .4s ease",animation:"usfiInk 2.4s ease-in-out infinite"}}/>
             <div style={{position:"absolute",top:-4,left:`calc(${loadProgress}% - 5px)`,width:10,height:10,transform:"rotate(45deg)",background:loadProgress>=100?T.green:T.ink,transition:"left .4s ease"}}/>
           </div>
-          <div style={{display:"flex",justifyContent:"space-between",width:320,margin:"14px auto 0"}}>
+          <div style={{display:"flex",justifyContent:"space-between",gap:8,width:"min(320px,100%)",margin:"14px auto 0"}}>
             <span style={{fontSize:11.5,color:T.textMute,fontFamily:T.mono,letterSpacing:"0.15em"}}>{loadProgress}%</span>
             <span style={{fontSize:11.5,color:T.textMute,fontFamily:T.serif,fontStyle:"italic"}}>
               {loadProgress<40?"Setting the type...":loadProgress<80?"Wiring the box scores...":loadProgress<95?"Inking the plates...":"Running the presses..."}
@@ -1298,7 +1317,7 @@ function MLSAnalytics(){
                   <span style={{fontFamily:T.display,fontWeight:700,fontSize:21,color:T.ink}}>Top of the Index</span>
                   <span onClick={()=>setTab("players")} style={{fontFamily:T.mono,fontSize:11.5,letterSpacing:"0.16em",textTransform:"uppercase",color:T.accent,fontWeight:700,cursor:"pointer"}}>All Grades {"\u2192"}</span>
                 </div>
-                <div style={{display:"grid",gridTemplateColumns:isMobile?"1fr":"1fr 1fr 1fr",gap:24,marginBottom:30}}>
+                <div style={{display:"grid",gridTemplateColumns:isMobile?"minmax(0,1fr)":"repeat(3,minmax(0,1fr))",gap:24,marginBottom:30}}>
                   {top3.map((p,i)=>(
                     <div key={p.id} onClick={()=>setSel(p)} style={{cursor:"pointer",border:`1px solid ${T.border}`,padding:16,display:"flex",gap:14,alignItems:"center",background:T.surface}}>
                       <div style={{fontFamily:T.display,fontWeight:900,fontSize:34,color:T.borderLt,lineHeight:1,minWidth:30}}>{i+1}</div>
@@ -1666,7 +1685,7 @@ function MLSAnalytics(){
               // Build position groups from filtered data
               const filteredByPos={};srFiltered.forEach(p=>{if(!filteredByPos[p.posGroup])filteredByPos[p.posGroup]=[];filteredByPos[p.posGroup].push(p);});
               Object.values(filteredByPos).forEach(arr=>arr.sort((a,b)=>b.seasonGrade-a.seasonGrade));
-              return <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(320px,1fr))",gap:16}}>
+              return <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(100%,320px),1fr))",gap:16}}>
               {Object.entries(filteredByPos).sort(([a],[b])=>({FW:0,MF:1,DF:2,GK:3}[a]||4)-({FW:0,MF:1,DF:2,GK:3}[b]||4)).map(([pos,posPlayers])=>{
                 const posLabel={FW:"Forwards",MF:"Midfielders",DF:"Defenders",GK:"Goalkeepers"}[pos]||pos;
                 const posAvg=Math.round(posPlayers.reduce((s,p)=>s+p.seasonGrade,0)/posPlayers.length);
@@ -1740,7 +1759,7 @@ function MLSAnalytics(){
                     <span style={{fontFamily:T.display,fontWeight:700,fontSize:18,color:tier.color}}>{tier.label}</span>
                     <span style={{fontSize:12,color:T.textMute,fontFamily:T.sans}}>{tier.players.length} player{tier.players.length!==1?"s":""}</span>
                   </div>
-                  <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(260px,1fr))",gap:8}}>
+                  <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(min(100%,260px),1fr))",gap:8}}>
                     {tier.players.map(p=>(
                       <div key={p.id} onClick={()=>setSel(p)} className="rh" style={{display:"flex",alignItems:"center",gap:10,padding:"10px 14px",background:T.surface,border:`1px solid ${T.border}`,borderRadius:0,cursor:"pointer"}}>
                         <TeamBadge abbr={p.team} size={28} logo={p.teamLogo}/>
@@ -1884,7 +1903,7 @@ function MLSAnalytics(){
                   </div>
 
                   {/* Key stats row */}
-                  <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(92px,1fr))",gap:8}}>
+                  <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(100%,92px),1fr))",gap:8}}>
                     {[
                       {l:`Grade rank ${viewingSeasonLabel}`,v:teamRank.ranks[t.abbr]?`#${teamRank.ranks[t.abbr].rank}`:"—",c:T.ink,t:teamRank.ranks[t.abbr]?`#${teamRank.ranks[t.abbr].rank} of ${teamRank.ranks[t.abbr].of} graded clubs by Team Grade in ${season}`:null},/*6C-TEAMRANKTILE*/
                       {l:"Total Goals",v:t.totalGoals,c:T.ink},
@@ -2075,7 +2094,7 @@ function MLSAnalytics(){
             if(!completed.length)return null;
             return <div style={{marginBottom:20,background:T.surface,border:`1px solid ${T.border}`,borderRadius:0,padding:"16px 20px"}}>
               <div style={{fontSize:11.5,color:T.textMute,fontWeight:600,letterSpacing:1.5,fontFamily:T.sans,textTransform:"uppercase",marginBottom:12}}>Recent Results</div>
-              <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(220px,1fr))",gap:8}}>
+              <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(min(100%,220px),1fr))",gap:8}}>
                 {completed.slice(0,16).map((m,i)=>{
                   const hs=+(m.homeScore||0),as=+(m.awayScore||0);
                   const dt=m.date?new Date(m.date):null;
@@ -2148,7 +2167,7 @@ function MLSAnalytics(){
                 </div>
                 <CardButton label="Share card" onClick={()=>cardPowerRankings({rows:powerRanked,moveLabel:snapWk?"movement since "+fmtET(snapWk.date):"arrows vs points table",logos:teamLogos})}/>
               </div>
-              <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(280px,1fr))",gap:0}}>
+              <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(min(100%,280px),1fr))",gap:0}}>
                 {powerRanked.slice(0,12).map((t,i)=>(
                   <div key={t.abbr} style={{display:"flex",alignItems:"center",gap:10,padding:"10px 16px",borderBottom:`1px solid ${T.borderLt}`,borderRight:`1px solid ${T.borderLt}`,background:i<3?T.card:"transparent"}}>
                     <span style={{fontFamily:T.display,fontWeight:900,fontSize:i<3?22:16,color:i<3?T.gold:i<6?T.green:T.textDim,width:24,textAlign:"center"}}>{t.powerRank}</span>
@@ -2400,7 +2419,7 @@ function MLSAnalytics(){
             const nm=(p)=>p?p.name:"—";
             return <div style={{marginBottom:20}}>
               <div style={{fontFamily:T.mono,fontSize:11,fontWeight:700,letterSpacing:"0.2em",textTransform:"uppercase",color:T.accent,marginBottom:8}}>{viewingSeasonLabel} season at a glance</div>
-              <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(150px,1fr))",gap:8}}>
+              <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(100%,150px),1fr))",gap:8}}>
                 {cell("Players graded",ov.gradedPlayers.toLocaleString(),"minutes played > 0")}
                 {cell("Clubs graded",ov.clubs,"with a graded squad")}
                 {cell("Top Overall",nm(ov.topOverall),ov.topOverall?`${ov.topOverall.overall} · ${ov.topOverall.team}`:null)}
@@ -2450,7 +2469,7 @@ function MLSAnalytics(){
           })()}
 
           {/* ═══ OVERVIEW: Stat Leader Categories ═══ */}
-          {leadersView==="overview"&&<div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(320px,1fr))",gap:14}}>
+          {leadersView==="overview"&&<div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(100%,320px),1fr))",gap:14}}>
             {leaders.map(cat=>(
               <div key={cat.k} style={{background:T.surface,border:`1px solid ${T.border}`,borderRadius:0,overflow:"hidden"}}>
                 <div style={{padding:"14px 18px",borderBottom:`1px solid ${T.borderLt}`,borderLeft:`3px solid ${T.accent}`,display:"flex",alignItems:"center",gap:10}}>
@@ -2603,7 +2622,7 @@ function MLSAnalytics(){
               </div>}
               <div style={{padding:"14px 22px",borderTop:`1px solid ${T.borderLt}`}}>
                 <div style={{fontSize:10,color:T.textMute,fontWeight:600,letterSpacing:1,fontFamily:T.sans,marginBottom:8}}>TOP PERFORMERS · MW{weekIdx+1}</div>
-                <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(200px,1fr))",gap:6}}>
+                <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(min(100%,200px),1fr))",gap:6}}>
                   {topUnique.map((l,i)=>(
                     <div key={l.player.id} onClick={()=>setSel(l.player)} className="rh" style={{display:"flex",alignItems:"center",gap:8,padding:"8px 10px",borderRadius:0,cursor:"pointer",border:`1px solid ${T.borderLt}`}}>
                       <span style={{fontFamily:T.display,fontWeight:900,fontSize:14,color:i===0?T.gold:i<3?T.green:T.textMute,width:16}}>{i+1}</span>
@@ -2881,7 +2900,7 @@ function MLSAnalytics(){
           </div>
 
           {/* Detailed position cards */}
-          <div className="resp-pos-cards" style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(480px,1fr))",gap:16}}>
+          <div className="resp-pos-cards" style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(100%,480px),1fr))",gap:16}}>
             {posEntries.map(pe=>(
               <div key={pe.pos} style={{background:T.surface,border:`1px solid ${T.border}`,borderRadius:0,overflow:"hidden"}}>
                 {/* Card header */}
@@ -3101,11 +3120,11 @@ function MLSAnalytics(){
             const[pq,setPq]=useState("");
             const pRes=useMemo(()=>searchPlayers(ratedPlayers.filter(p=>!cp.some(c=>c.id===p.id)),pq,6),[pq,ratedPlayers,cp]);
             return <div style={{position:"relative"}}>
-              <input value={pq} onChange={e=>setPq(e.target.value)} placeholder="Search to add player..." style={{width:"100%",padding:"14px 14px",background:T.surface,border:`1px solid ${T.border}`,borderRadius:0,color:T.text,fontSize:12,fontFamily:T.sans,outline:"none"}}/>
+              <input aria-label="Search to add a player to comparison" className="cmp-player-search" value={pq} onChange={e=>setPq(e.target.value)} placeholder="Search to add player..." style={{width:"100%",padding:"14px 14px",background:T.surface,border:`1px solid ${T.border}`,borderRadius:0,color:T.text,fontSize:12,fontFamily:T.sans,outline:"none"}}/>
               {pRes.length>0&&<div style={{position:"absolute",top:"100%",left:0,right:0,background:T.surface,border:`1px solid ${T.border}`,borderTop:"none",borderBottomLeftRadius:6,borderBottomRightRadius:6,zIndex:50,boxShadow:"0 8px 24px rgba(0,0,0,.1)",maxHeight:240,overflowY:"auto"}}>
-                {pRes.map((p,i)=><div key={p.id} onClick={()=>{addCompare(p);setPq("");}} style={{display:"flex",alignItems:"center",gap:8,padding:"8px 12px",borderTop:i?`1px solid ${T.borderLt}`:"none",cursor:"pointer",transition:"background .1s"}} onMouseEnter={e=>e.currentTarget.style.background=T.card} onMouseLeave={e=>e.currentTarget.style.background="transparent"}>
+                {pRes.map((p,i)=><button type="button" key={p.id} onClick={()=>{addCompare(p);setPq("");}} style={{display:"flex",width:"100%",textAlign:"left",alignItems:"center",gap:8,padding:"8px 12px",border:0,background:T.surface,borderTop:i?`1px solid ${T.borderLt}`:"none",cursor:"pointer",transition:"background .1s"}} onMouseEnter={e=>e.currentTarget.style.background=T.card} onMouseLeave={e=>e.currentTarget.style.background="transparent"}>
                   <TeamBadge abbr={p.team} size={18} logo={p.teamLogo}/><div style={{flex:1}}><div style={{fontFamily:T.serif,fontWeight:600,fontSize:12,color:T.ink}}>{p.name}</div><div style={{fontSize:14,color:T.textDim}}>{p.position} · {p.team}</div></div><Badge grade={p.overall} rated={p.rated} size="sm"/>
-                </div>)}
+                </button>)}
               </div>}
             </div>;
           };
@@ -3120,10 +3139,10 @@ function MLSAnalytics(){
             {isArchiveSeason&&cp.length>0&&<div style={{marginBottom:16,padding:"8px 12px",border:`1px dashed ${T.border}`,fontFamily:T.sans,fontSize:11.5,color:T.textDim,lineHeight:1.5}}>Metrics the {season} sources never carried show as {"\u2014"} with no bar. They are unavailable, not zero.{compKeepersOnly?" Sub-grades are named on goalkeeper terms because every player here is a keeper.":compHasKeeper?" One of these players is a goalkeeper: for them the five sub-grades mean Shot-Stop, Distribution, Command, Sweeping and Handling, not the outfield names shown.":""}</div>}
 
             {/* Player slots */}
-            <div className="resp-grid3" style={{display:"grid",gridTemplateColumns:cp.length<3?"1fr 1fr 1fr":"1fr 1fr 1fr",gap:12,marginBottom:24}}>
+            <div className="resp-grid3" style={{display:"grid",gridTemplateColumns:"repeat(3,minmax(0,1fr))",gap:12,marginBottom:24}}>
               {cp.map((p,i)=>(
                 <div key={p.id} style={{background:T.surface,border:`2px solid ${compColors[i]}30`,borderRadius:0,padding:"16px",position:"relative"}}>
-                  <button onClick={()=>removeCompare(p.id)} style={{position:"absolute",top:8,right:8,background:"none",border:`1px solid ${T.border}`,borderRadius:0,color:T.textMute,width:20,height:20,cursor:"pointer",fontSize:12,display:"flex",alignItems:"center",justifyContent:"center",lineHeight:1}}>×</button>
+                  <button type="button" aria-label={"Remove "+p.name+" from comparison"} onClick={()=>removeCompare(p.id)} style={{position:"absolute",top:8,right:8,background:"none",border:`1px solid ${T.border}`,borderRadius:0,color:T.textMute,width:20,height:20,cursor:"pointer",fontSize:12,display:"flex",alignItems:"center",justifyContent:"center",lineHeight:1}}>×</button>
                   <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:12}}>
                     <div style={{width:8,height:8,borderRadius:"50%",background:compColors[i]}}/>
                     {(p.localHeadshot||p.headshot)?<img src={p.localHeadshot||p.headshot} alt={p.name} style={{width:48,height:48,borderRadius:"50%",objectFit:"cover",border:`2px solid ${compColors[i]}40`,flexShrink:0}} onError={e=>{e.target.style.display="none"}}/>:<TeamBadge abbr={p.team} size={28} logo={p.teamLogo}/>}
@@ -3208,12 +3227,12 @@ function MLSAnalytics(){
                 {/* Physical comparison */}
                 <div style={{marginTop:20,borderTop:`1px solid ${T.borderLt}`,paddingTop:16}}>
                   <div style={{fontSize:11.5,color:T.ink,fontWeight:700,letterSpacing:2,marginBottom:12,fontFamily:T.sans}}>PHYSICAL & VALUE</div>
-                  <div style={{display:"grid",gridTemplateColumns:`repeat(${cp.length},1fr)`,gap:12}}>
+                  <div style={{display:"grid",gridTemplateColumns:isMobile?"minmax(0,1fr)":`repeat(${cp.length},minmax(0,1fr))`,gap:12}}>
                     {cp.map((p,i)=>(
                       <div key={p.id} style={{textAlign:"center"}}>
                         <div style={{width:10,height:10,borderRadius:"50%",background:compColors[i],margin:"0 auto 8px"}}/>
                         <div style={{fontFamily:T.serif,fontWeight:700,fontSize:16,color:T.ink}}>{p.name.split(" ").slice(-1)[0]}</div>
-                        <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:6,marginTop:8}}>
+                        <div style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:6,marginTop:8}}>
                           <div style={{padding:"6px",background:T.card,borderRadius:0}}>
                             <div style={{fontFamily:T.mono,fontSize:13,fontWeight:700,color:T.ink}}>{p.age||"—"}</div>
                             <div style={{fontSize:10,color:T.textMute,letterSpacing:.8}}>AGE</div>

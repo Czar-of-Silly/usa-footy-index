@@ -44,5 +44,14 @@ PATH_TABS["/data-status"]="methodology";
 
 PATH_TABS["/about-the-index"]="methodology";
 
+export function sectionForPath(path) {
+  return Object.hasOwn(PATH_TABS,path)?PATH_TABS[path]:"not-found";
+}
+
+export function decodeRouteSegment(value) {
+  try { return typeof value==="string"?decodeURIComponent(value):null; }
+  catch { return null; }
+}
+
 export const SITE_TITLE="USA Footy Index \u2014 MLS Player Analytics & Grades for Every Player";
 
