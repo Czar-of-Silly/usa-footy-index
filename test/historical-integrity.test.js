@@ -41,7 +41,7 @@ test("the historical loader no longer keeps its own hand-written grading mapper"
   // 45 fields computeGrades reads. Functional guard — the app must call the canonical functions.
   const app = fs.readFileSync(path.join(ROOT, "src/app.jsx"), "utf8");
   const hist = app.slice(app.indexOf("async function loadHistory()"), app.indexOf("loadHistory();"));
-  assert.match(hist, /validatePlayer\(r,\{archive:yr!==CURRENT_SEASON\}\)/, "history path calls validatePlayer with the selected archive season");
+  assert.match(hist, /validatePlayer\(r,\{archive:usesLegacyStatsArchive\(yr\)\}\)/, "history path calls validatePlayer with the selected archive season");
   assert.match(hist, /\.map\(preparePlayerForGrading\)/, "history path calls preparePlayerForGrading");
   assert.doesNotMatch(hist, /tga:\s*\(r\.gs/, "history path no longer computes its own cumulative tga");
   assert.doesNotMatch(hist, /id:\s*"h"\s*\+\s*i/, "history path no longer builds its own grading-input objects");

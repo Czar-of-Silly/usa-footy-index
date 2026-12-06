@@ -27,13 +27,15 @@ export function meanKnownAge(players) {
 const knownCount = value => typeof value === "number" && Number.isInteger(value) && value >= 0 ? value : null;
 
 export function playerDisplayMetrics(row, currentSeason) {
+  // The legacy archive importer wrote zero for discipline without sourcing it.
+  const sourcedDiscipline = currentSeason || row.matchLogCoverage != null;
   return {
     mins: knownCount(row.m),
     difficultPasses: currentSeason ? knownCount(row.dfp) : null,
     nutmegs: currentSeason ? knownCount(row.nut) : null,
-    fouls: knownCount(row.fl),
-    yellowCards: knownCount(row.yc),
-    redCards: knownCount(row.rc),
+    fouls: sourcedDiscipline ? knownCount(row.fl) : null,
+    yellowCards: sourcedDiscipline ? knownCount(row.yc) : null,
+    redCards: sourcedDiscipline ? knownCount(row.rc) : null,
     matchLog: Array.isArray(row.matchLog) ? row.matchLog : [],
     matchLogCoverage: row.matchLogCoverage ?? null,
     games: currentSeason ? knownCount(row.games) : null,
@@ -42,4 +44,36 @@ export function playerDisplayMetrics(row, currentSeason) {
 
 export function hasPlayed(player, minMinutes = 0) {
   return Number.isFinite(player.mins) && player.mins > 0 && player.mins >= minMinutes;
+}
+
+// Count the rows users can actually inspect. The expected count comes only from
+// a verified coverage envelope, never from minutes or a fallback appearances field.
+export function matchLogSummary(player, { archive = false } = {}) {
+  const logged = Array.isArray(player.matchLog) ? player.matchLog.length : 0;
+  const coverage = player.matchLogCoverage;
+  const expected = knownCount(coverage?.expected);
+  if (!logged && archive && !coverage) return {
+    kind: "archive", logged, title: "Match logs not available in this archive",
+    detail: "Season totals can still be available. This archive entry does not include match-by-match box scores.",
+  };
+  if (expected === 0 && logged === 0) return {
+    kind: "none", logged, title: "No appearances to log",
+    detail: "The season record confirms zero appearances.",
+  };
+  if (expected != null && logged <= expected) {
+    const complete = logged === expected;
+    return {
+      kind: complete ? "complete" : logged ? "partial" : "missing", logged,
+      title: `${logged} of ${expected} matches logged`,
+      detail: complete ? "There is a box score for every verified appearance."
+        : logged ? "Only the recorded appearances contribute to match form."
+        : "Appearances are verified, but no match box scores are available.",
+    };
+  }
+  return {
+    kind: "unknown", logged,
+    title: logged === 1 ? "1 match logged" : logged ? `${logged} matches logged` : "No match logs available",
+    detail: expected != null ? "The reported appearances do not match the available logs, so coverage cannot be confirmed."
+      : "Total appearances could not be verified.",
+  };
 }

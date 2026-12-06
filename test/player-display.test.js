@@ -64,3 +64,34 @@ test("player match-log coverage preserves incomplete observations and official a
   assert.deepEqual(player.matchLog, raw.matchLog);
   assert.deepEqual(player.matchLogCoverage, raw.matchLogCoverage);
 });
+
+test("match completeness uses visible rows and a verified appearance denominator", async () => {
+  const { matchLogSummary } = await helpers;
+  const rows = n => Array.from({ length: n }, () => ({}));
+  const player = (logged, expected) => ({ matchLog: rows(logged), matchLogCoverage: { observed: logged, expected } });
+  assert.equal(matchLogSummary(player(31, 31)).title, "31 of 31 matches logged");
+  assert.equal(matchLogSummary(player(7, 12)).kind, "partial");
+  assert.equal(matchLogSummary(player(7, 12)).title, "7 of 12 matches logged");
+  assert.equal(matchLogSummary(player(0, 16)).kind, "missing");
+  assert.equal(matchLogSummary(player(0, 16)).title, "0 of 16 matches logged");
+  assert.equal(matchLogSummary(player(0, 0)).kind, "none");
+  assert.equal(matchLogSummary(player(3, null)).title, "3 matches logged");
+  assert.match(matchLogSummary(player(3, null)).detail, /could not be verified/);
+  assert.equal(matchLogSummary(player(1, null)).title, "1 match logged");
+  assert.equal(matchLogSummary(player(0, null)).kind, "unknown");
+  assert.equal(matchLogSummary(player(3, 2)).kind, "unknown");
+  assert.equal(matchLogSummary({ games: 31, matchLog: rows(7) }).title, "7 matches logged");
+  assert.equal(matchLogSummary({ matchLog: rows(7), matchLogCoverage: { observed: 31, expected: 31 } }).title, "7 of 31 matches logged");
+  assert.equal(matchLogSummary({ matchLog: [] }, { archive: true }).kind, "archive");
+});
+
+test("legacy archive discipline zeros are not source-reported counts", async () => {
+  const { playerDisplayMetrics } = await helpers;
+  const legacy = { fl: 0, yc: 0, rc: 0 };
+  assert.deepEqual(
+    [playerDisplayMetrics(legacy, false).fouls, playerDisplayMetrics(legacy, false).yellowCards, playerDisplayMetrics(legacy, false).redCards],
+    [null, null, null],
+  );
+  const sourced = playerDisplayMetrics({ ...legacy, matchLogCoverage: { expected: null } }, false);
+  assert.deepEqual([sourced.fouls, sourced.yellowCards, sourced.redCards], [0, 0, 0]);
+});

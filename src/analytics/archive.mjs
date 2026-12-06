@@ -385,6 +385,24 @@ export function careerSubgradeLabels(isGK) { return isGK ? KEEPER_SUBS : OUTFIEL
 
 export const POS_GROUP_LABEL = { FW: "forwards", MF: "midfielders", DF: "defenders", GK: "goalkeepers" };
 
+// These are the club's scheduled regular-season matches, not the player's
+// appearances or the number of matches this cache has captured so far.
+export function seasonScheduleContext(season) {
+  const config = seasonConfig(season);
+  const matches = config?.regularSeasonMatches;
+  if (!Number.isInteger(matches) || matches <= 0) return null;
+  const short = config.kind === "sprint";
+  return {
+    matches, short, text: `${matches} scheduled ${short ? "Sprint" : "regular-season"} matches`,
+  };
+}
+
+export function careerScoringRates(row) {
+  const rate = total => Number.isSafeInteger(total) && total >= 0 &&
+    Number.isFinite(row?.mins) && row.mins > 0 ? (total / row.mins) * 90 : null;
+  return { goals90: rate(row?.goals), assists90: row?.assistsKnown === false ? null : rate(row?.assists) };
+}
+
 // Best RECORDED values across the seasons the Index actually holds. Deliberately not a trend:
 // coverage differs between the archive and the current season, so "best recorded" is the strongest
 // claim the data supports. Ties keep the earliest season, so the summary is deterministic.
@@ -448,9 +466,11 @@ export function historySeries(allSeasons, seasons) {
 }
 
 // "2025 · LAFC · Grade 81 · #18 of 74 defenders · 2,103 minutes"
-export function seasonDescription(s) {
+export function seasonDescription(s, includeSchedule = false) {
   if (!s) return "";
   const bits = [seasonLabel(s.year)];
+  const schedule = includeSchedule ? seasonScheduleContext(s.year) : null;
+  if (schedule) bits.push(schedule.text);
   if (s.team) bits.push(s.team);
   if (s.overall != null) bits.push("Grade " + s.overall);
   if (s.posRank != null) bits.push("#" + s.posRank + (s.posOf != null ? " of " + s.posOf : "") + " " + (POS_GROUP_LABEL[s.posGroup] || ""));
@@ -463,11 +483,12 @@ export function seasonDescription(s) {
 export const IDENTITY_NOTE = "Seasons are matched by exact player name. A name that is spelled differently between sources, or shared by two players in the same season, is left unmatched rather than joined to the wrong player.";
 
 export function comparabilityWarning(archiveYears, currentSeason) {
-  const ys = (archiveYears || []).slice().sort(compareSeasons);
+  // The source limitations below are documented for these older imports only.
+  const ys = (archiveYears || []).filter(y => seasonConfig(y)?.id === 2024 || seasonConfig(y)?.id === 2025).sort(compareSeasons);
   if (!ys.length) return null;
   return {
     headline: "Grades are not directly comparable across seasons.",
-    detail: `${ys.join(" and ")} ${ys.length === 1 ? "is an archive season" : "are archive seasons"} built from a smaller set of inputs than ${currentSeason} — no Opta advanced metrics and no goalkeeper metrics — so a grade there reflects a different measurement basis, not simply a different level of play.`,
+    detail: `${ys.map(seasonLabel).join(" and ")} ${ys.length === 1 ? "is an archive season" : "are archive seasons"} built from a smaller set of inputs than ${seasonLabel(currentSeason)} — no Opta advanced metrics and no goalkeeper metrics — so a grade there reflects a different measurement basis, not simply a different level of play.`,
     identity: IDENTITY_NOTE,
   };
 }
