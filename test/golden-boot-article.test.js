@@ -51,11 +51,9 @@ test("article generator refreshes Golden Boot even without an API key and remove
   const result = JSON.parse(fs.readFileSync(out, "utf8"));
   assert.equal(result.filter(isGoalRace).length, 1);
   assert.equal(result[0].headline, "Leo Messi leads with 26 goals");
-  assert.deepEqual(result[1], standings);
-  assert.equal(JSON.parse(fs.readFileSync(path.join(dir, "article-gen-status.json"))).reason, "no-key");
-  execFileSync(process.execPath, [script], { cwd, env: { ...env, TEST_MODE: "1" } });
-  const withDraft = JSON.parse(fs.readFileSync(out, "utf8"));
-  assert.equal(withDraft.filter(isGoalRace).length, 1);
-  assert.equal(withDraft[0].created, result[0].created);
-  assert.equal(withDraft[1].headline, "Test Editorial Brief");
+  assert.equal(result.length, 1);
+  assert.equal(result[0].editorialSource,"verified-data");
+  const status=JSON.parse(fs.readFileSync(path.join(dir,"article-gen-status.json")));
+  assert.equal(status.reason,"verified-facts");
+  assert.equal(status.review,"no-key");
 });

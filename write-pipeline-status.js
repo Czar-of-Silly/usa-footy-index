@@ -24,7 +24,7 @@ try {
   // "no-key" and "api-error" are real problems even if a step "succeeded" by exit code
   if (gs.reason === "no-key" || gs.reason === "api-error" || gs.reason === "bad-json" || gs.reason === "not-array") steps.articles = gs.reason;
 } catch {}
-const REASON_LABEL = { "no-key": "ANTHROPIC_API_KEY secret missing or empty", "api-error": "Anthropic API call failed", "bad-json": "model returned non-JSON", "not-array": "model returned wrong shape", "unchanged": "facts unchanged since last run", "wrote": "generated normally" };
+const REASON_LABEL = { "no-key": "ANTHROPIC_API_KEY secret missing or empty", "api-error": "Anthropic API call failed", "bad-json": "model returned non-JSON", "not-array": "model returned wrong shape", "unchanged": "facts unchanged since last run", "wrote": "generated normally", "verified-facts": "verified-data briefs" };
 const sourceCoverage = cache.sourceCoverage || {};
 const espnHealth = espnBoxscoreHealth(sourceCoverage.espnBoxscores);
 const status = { sourceCoverage, generated: cache.generated, writtenAt: new Date().toISOString(), players: (cache.players || []).length, sources: cache.dataSources || [], steps, articleReason, articleReasonLabel: articleReason ? (REASON_LABEL[articleReason] || articleReason) : null };

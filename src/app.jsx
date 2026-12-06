@@ -254,7 +254,7 @@ function MLSAnalytics(){
       if(seasonConfig(season)?.providers) {
         fetch(`/data/team-form-${season}.json`).then(r=>r.ok?r.json():null).then(data=>{if(!cancelled)setTeamFormData(data);}).catch(()=>{});
       }
-      if(season===CURRENT_SEASON){/*6B-ARTGATE*/fetch("./data/articles.json").then(r=>r.ok?r.json():[]).then(a=>{if(!cancelled)setArticles(Array.isArray(a)?a.filter(x=>x?.status==="approved"&&auxiliarySeasonMatches(x,season)):[]);}).catch(()=>{if(!cancelled)setArticles([]);});}else setArticles([]);
+      if(season===CURRENT_SEASON){/*6B-ARTGATE*/fetch("./data/articles.json").then(r=>r.ok?r.json():[]).then(a=>{if(!cancelled)setArticles(Array.isArray(a)?a.filter(x=>x?.status==="approved"&&x.editorialSource==="verified-data"&&auxiliarySeasonMatches(x,season)):[]);}).catch(()=>{if(!cancelled)setArticles([]);});}else setArticles([]);
       allRaw=cache.players||[];
       if(!allRaw.length)throw new Error("No players in cache. Run: npm run fetch");
     }catch(e){
