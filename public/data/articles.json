@@ -1,5 +1,14 @@
 [
  {
+  "key": "golden-boot",
+  "kicker": "Stat Race · Golden Boot",
+  "headline": "Leo Messi leads with 26 goals",
+  "dek": "Leo Messi has 26 goals, 4 clear of Petar Musa.",
+  "body": "Leo Messi has 26 goals, 4 clear of Petar Musa. The top totals in the season's MLS scoring table: Leo Messi (Inter Miami CF): 26; Petar Musa (FC Dallas): 22; Sam Surridge (Nashville SC): 21.",
+  "status": "approved",
+  "created": "2026-12-06T00:57:24.891Z"
+ },
+ {
   "kicker": "Match Reports · Dec. 3",
   "headline": "San Jose, St. Louis, New England all win at home",
   "dek": "Three home sides collected three points apiece on a clean sweep of Wednesday's MLS card.",
@@ -12,14 +21,6 @@
   "headline": "Galaxy shed two, Servania exits D.C. as free agent",
   "dek": "Three players leave the MLS roster record, with the Galaxy losing a goalkeeper and a midfielder in the same cycle.",
   "body": "Brandon Servania departs D.C. United after logging 2,206 minutes in 2026. The midfielder is now a free agent, his contract having expired. LA Galaxy's options on goalkeeper Novak Micovic and midfielder Pablo Ruiz were both declined. Micovic managed 558 minutes behind starter JT Marcinkowski this season. Ruiz, acquired from Real Salt Lake in September, finished the year with 936 minutes in Galaxy colors. No confirmed destinations have been announced for any of the three players.",
-  "created": "2026-12-06T00:59:16.402Z",
-  "status": "approved"
- },
- {
-  "kicker": "Stat Race · Golden Boot",
-  "headline": "Messi leads Musa and Surridge by four goals",
-  "dek": "Inter Miami's No. 10 holds a commanding margin at the top of the scoring charts heading into the final stretch.",
-  "body": "Leo Messi sits on 26 goals for Inter Miami CF, four clear of FC Dallas striker Petar Musa at 22. Nashville SC's Sam Surridge is a further goal back at 21, keeping the race three-player tight behind Messi. In assists, Evander of FC Cincinnati, Cristian Espinoza of Nashville SC, and Albert Rusnák of Seattle Sounders FC are level at 13 apiece, setting up a three-way tie that could break any direction before the season closes.",
   "created": "2026-12-06T00:59:16.402Z",
   "status": "approved"
  },
@@ -48,14 +49,6 @@
   "status": "pending"
  },
  {
-  "kicker": "Stat Race · Golden Boot",
-  "headline": "Messi Leads Musa by Four, Surridge One Back",
-  "dek": "Inter Miami's forward holds a clear edge at the top, but Dallas and Nashville keep the race alive.",
-  "body": "Leo Messi of Inter Miami CF leads the Golden Boot race with 26 goals. FC Dallas forward Petar Musa sits second at 22. Sam Surridge of Nashville SC is one behind at 21. In assists, three players are knotted at 13: Evander (FC Cincinnati), Cristian Espinoza (Nashville SC), and Albert Rusnák (Seattle Sounders FC). The assist table is as tight as the league gets.",
-  "created": "2026-12-06T00:13:33.826Z",
-  "status": "pending"
- },
- {
   "kicker": "Standings · Conference Leaders",
   "headline": "Nashville's Defense Anchors the East; Vancouver Leads West",
   "dek": "The Heron hold a commanding Eastern lead on 77 points, while Vancouver's attack fuels a tighter Western race.",
@@ -68,14 +61,6 @@
   "headline": "Revolution, St. Louis, San Jose win on three-game night",
   "dek": "New England edged Philadelphia, St. Louis shut out LAFC, and San Jose routed Houston in Wednesday's MLS card.",
   "body": "New England Revolution defeated Philadelphia Union 2-1 at home. St. Louis CITY SC held LAFC to a 1-0 result, the only shutout of the night. San Jose Earthquakes were the most emphatic, beating Houston Dynamo FC 3-1. The three results settled across both conferences, adding pressure to clubs still calculating postseason arithmetic with the table set.",
-  "created": "2026-12-05T23:20:55.429Z",
-  "status": "approved"
- },
- {
-  "kicker": "Golden Boot · Race",
-  "headline": "Musa leads at 22, Surridge and White close behind",
-  "dek": "FC Dallas's Croatian striker holds a one-goal advantage over Nashville's Sam Surridge with Brian White of Vancouver one further back.",
-  "body": "Petar Musa of FC Dallas sits top of the Golden Boot standings on 22 goals. Sam Surridge of Nashville SC trails by one on 21, while Brian White of Vancouver Whitecaps is at 20. In the assists race, Seattle Sounders FC's Albert Rusnák leads on 13. Evander of FC Cincinnati and Marco Reus of LA Galaxy share second on 12. Silvan Hefti of D.C. United tops the tackle chart on 85, one ahead of Orlando City SC's Iván Angulo on 81, with Inter Miami CF's Yannick Bright third on 80.",
   "created": "2026-12-05T23:20:55.429Z",
   "status": "approved"
  },

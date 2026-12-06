@@ -163,3 +163,13 @@ test("scope guard: pct(), grOf/grOfP, rank-mapping, Overall G+ weights and the p
   const app = fs.readFileSync(path.join(ROOT, "src/app.jsx"), "utf8");
   assert.match(app, /\(p\.raw\.m\|\|0\)>=1\)\)/, "grading pool minute threshold still >=1 (not raised to 450)");
 });
+
+test("valid full-season minutes survive validation and drive per-90 rates", () => {
+  const r = E.validatePlayer({ n: "Full season", t: "CLB", p: "Defender", m: 3494, tk: 68 });
+  assert.equal(r.m, 3494);
+  const p = E.preparePlayerForGrading(r, 0);
+  assert.equal(p.n90s, 3494 / 90);
+  assert.equal(p.tk90, 68 / (3494 / 90));
+  assert.equal(E.validatePlayer({ m: 99999 }).m, 4320, "out-of-range minutes are still bounded");
+  assert.equal(E.validatePlayer({ m: 0 }).m, 0, "no appearances still means zero minutes");
+});

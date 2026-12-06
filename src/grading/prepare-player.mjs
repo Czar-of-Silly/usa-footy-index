@@ -1,15 +1,14 @@
-// grading/prepare-player.mjs — extracted verbatim from the former inline app (Phase 5.3). Do not edit behaviour here without tests.
+// grading/prepare-player.mjs — canonical inputs for display and grading.
 import { normPos } from "./engine.mjs";
 
 // ─── CANONICAL PLAYER PREPARATION (Phase 5.3) ─────────────────────────
-// Lifted verbatim from the main loader. validatePlayer clamps/normalises a raw cache row; preparePlayerForGrading
-// turns it into the engine's per-90 input. NOTE (Grading Integrity): build-ask-context.js, snapshot-rankings.js
-// and build-routes.js still use their own un-clamped mapping, and the in-app history loader uses a reduced one.
+// The browser, routes, Ask, and ranking snapshots share this preparation path.
 export const safeNum=(v,min,max,def)=>{const n=Number(v);return isNaN(n)?def:Math.max(min,Math.min(max,n));};
 
 export function validatePlayer(r){const safe=safeNum;return ({
         n:String(r.n).slice(0,40),t:String(r.t).slice(0,5),p:normPos(r.p),a:safe(r.a,15,45,25),ht:safe(r.ht,155,205,null),wt:safe(r.wt,55,110,null),
-        m:safe(r.m,0,3000,600),g:safe(r.g,0,40,0),as:safe(r.as,0,30,0),xg:safe(r.xg,0,20,0),xa:safe(r.xa,0,15,0),
+        // Match the cache validator’s season ceiling, including provider-counted stoppage time.
+        m:safe(r.m,0,40*90*1.2,600),g:safe(r.g,0,40,0),as:safe(r.as,0,30,0),xg:safe(r.xg,0,20,0),xa:safe(r.xa,0,15,0),
         pp:safe(r.pp,30,99,75),xpp:safe(r.xpp,30,99,75),gs:safe(r.gs,-3,5,0),gp:safe(r.gp,-3,5,0),gdr:safe(r.gdr,-3,5,0),gdf:safe(r.gdf,-3,5,0),gi:safe(r.gi,-3,5,0),
         mv:safe(r.mv,0,50e6,500000),tk:safe(r.tk,0,80,0),tkw:safe(r.tkw,0,80,0),departed:r.departed===true,blk:safe(r.blk,0,60,0),sh:safe(r.sh,0,120,0),so:safe(r.so,0,60,0),fl:safe(r.fl,0,50,0),yc:safe(r.yc,0,15,0),rc:safe(r.rc,0,3,0),
         kp:safe(r.kp,0,80,0),sca:safe(r.sca,0,120,0),prgp:safe(r.prgp,0,200,0),ftp:safe(r.ftp,0,100,0),prs:safe(r.prs,0,500,0),intc:safe(r.intc,0,60,0),arl:safe(r.arl,0,80,0),drb:safe(r.drb,0,80,0),prgc:safe(r.prgc,0,100,0),/*3B-FIELDS*/oxg:safe(r.oxg,0,30,0),chc:safe(r.chc,0,150,0),gop:safe(r.gop,0,150,0),arlPct:safe(r.arlPct,0,100,0),arlLost:safe(r.arlLost,0,120,0),clr:safe(r.clr,0,250,0),presR:safe(r.presR,-5,5,0),esc:safe(r.esc,0,5,0),dist:safe(r.dist,0,400,0),spd:safe(r.spd,0,45,0),nut:safe(r.nut,0,60,0),flSuf:safe(r.flSuf,0,200,0),xsv:safe(r.xsv,0,250,0),gkEff:safe(r.gkEff,-25,25,0),passPerf:safe(r.passPerf,-50,50,0),headshot:r.headshot||null,
