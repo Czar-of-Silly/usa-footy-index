@@ -17,5 +17,5 @@ export function assistLeaders(players) {
 export function assistWire({ value, leaders }) {
   if (!leaders.length) return null;
   const names = leaders.map(p => p.name.toUpperCase()).join(" / ");
-  return leaders.length === 1 ? `ASSISTS: ${names} ${value}` : `ASSISTS: ${leaders.length}-WAY TIE AT ${value} · ${names}`;
+  return leaders.length === 1 ? `PRIMARY ASSISTS: ${names} ${value}` : `PRIMARY ASSISTS: ${leaders.length}-WAY TIE AT ${value} · ${names}`;
 }

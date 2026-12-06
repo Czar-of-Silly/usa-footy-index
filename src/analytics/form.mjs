@@ -35,3 +35,10 @@ export function computeForm(matchLog,pos){
   return{ratings,last5Avg,seasonAvg,delta,basis,g:l5.reduce((s,m)=>s+(m.g||0),0),a:l5.reduce((s,m)=>s+(m.a||0),0),mins:l5.reduce((s,m)=>s+(m.mins||0),0),w:res.filter(x=>x==="W").length,d:res.filter(x=>x==="D").length,l:res.filter(x=>x==="L").length,res,count:log.length};
 }
 
+
+// The Season Rating arrow describes changes in match scores, not season-total G+.
+export function recordedFormTrend(matchLog,pos){
+  if(!Array.isArray(matchLog)||matchLog.length<8)return null;
+  const delta=computeForm(matchLog,pos)?.delta;
+  return delta==null?null:delta>=1?"up":delta<=-1?"down":"steady";
+}

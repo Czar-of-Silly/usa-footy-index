@@ -117,7 +117,7 @@ export function MobilePlayerCard({p,i,onOpen}){
       </div>
       <div style={{display:"flex",gap:12,marginTop:6,fontFamily:T.mono,fontSize:11.5,color:T.textDim,flexWrap:"wrap"}}>
         <span><b style={{color:T.text}}>{dv(p.goals)}</b> G</span>
-        <span><b style={{color:T.text}}>{dv(p.assists)}</b> A</span>
+        <span><b style={{color:T.text}}>{dv(p.assists)}</b> A¹</span>
         <span><b style={{color:+p.totalGA>=0?T.green:T.red}}>{+p.totalGA>=0?"+":""}{dv(p.totalGA)}</b> G+</span>
         <span><b style={{color:T.text}}>{dv(p.xg90)}</b> xG/90</span>
       </div>

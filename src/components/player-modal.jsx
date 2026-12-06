@@ -7,7 +7,7 @@ import { Badge, CardButton, PctBadge, TeamBadge } from "./ui.jsx";
 import { T, gc, gl, vc } from "../theme.mjs";
 import { useEffect, useState } from "../ui/runtime.jsx";
 import { useModalFocus } from "../ui/modal-focus.jsx";
-import { matchLogSummary } from "../ui/player-display.mjs";
+import { formatHeight, formatPct, matchLogSummary } from "../ui/player-display.mjs";
 import { dv, fv, sv } from "../util/format.mjs";
 
 // ─── PLAYER MODAL ────────────────────────────────────────────────────────────
@@ -43,13 +43,13 @@ export function PlayerModal({player:p,onClose,onCompare,isInCompare,allSeasons,c
       <div className="player-modal-heading" style={{padding:"28px 48px 24px 32px",borderBottom:`1px solid ${T.border}`}}>
         <div className="player-modal-identity" style={{display:"flex",alignItems:"center",gap:16}}>
           {(p.localHeadshot||p.headshot)&&!hsError?<img src={p.localHeadshot||p.headshot} alt={p.name} style={{width:76,height:76,borderRadius:"50%",objectFit:"cover",border:`2px solid ${T.border}`,flexShrink:0}} onError={()=>setHsError(true)}/>:<TeamBadge abbr={p.team} size={52} logo={p.teamLogo}/>}
-          <div style={{flex:1}}>
+          <div className="player-modal-bio" style={{flex:1,minWidth:0}}>
             <div className="player-modal-name" style={{fontFamily:T.display,fontWeight:700,fontSize:34,color:T.ink,letterSpacing:-.5,lineHeight:1}}>{p.name}</div>
             <div style={{display:"flex",gap:12,marginTop:2,fontSize:13,color:T.textDim,fontFamily:T.sans,flexWrap:"wrap"}}>
               <span style={{fontWeight:600}}>{p.position}</span>{p.rated&&p.mins<450&&<span title="Provisional — under 450 minutes played" style={{fontSize:10,fontFamily:T.sans,fontWeight:700,color:T.textMute,background:`${T.textMute}15`,padding:"1px 5px",borderRadius:0,letterSpacing:.5,flexShrink:0,marginLeft:6}}>PROV</span>}
               <span style={{color:T.border}}>|</span><span>{p.teamName}{p.prevTeam&&<span style={{fontSize:11.5,color:T.accent,fontWeight:600}}> (prev: {p.prevTeam})</span>}</span>
               <span style={{color:T.border}}>|</span><span>{p.age?`${p.age} yrs`:"—"}</span>
-              <span style={{color:T.border}}>|</span><span>{p.heightCm?`${Math.floor(p.heightCm/2.54/12)}'${Math.round(p.heightCm/2.54%12)}"`:"—"}</span>
+              <span style={{color:T.border}}>|</span><span>{formatHeight(p.heightCm)}</span>
               <span style={{color:T.border}}>|</span><span>{p.weightKg?`${Math.round(p.weightKg*2.20462262)} lbs`:"—"}</span>
               <span style={{color:T.border}}>|</span><span>{p.mins==null?"Minutes unavailable":`${p.mins.toLocaleString()} min`}</span>
             </div>
@@ -113,7 +113,7 @@ export function PlayerModal({player:p,onClose,onCompare,isInCompare,allSeasons,c
         <div className="player-modal-percentiles" style={{flex:1,minWidth:0}}>
           <div style={{fontSize:11,color:T.textMute,fontWeight:600,letterSpacing:1.5,fontFamily:T.sans,textTransform:"uppercase",marginBottom:10}}>Percentile Ranks vs All Players</div>
           <div className="player-percentile-grid" style={{display:"grid",gridTemplateColumns:"repeat(3,minmax(0,1fr))",gap:"6px 16px"}}>
-            {[{l:"Overall",k:"overall"},{l:"Attack",k:"attack"},{l:"Passing",k:"passing"},{l:"Defense",k:"defense"},{l:"Creativity",k:"creativity"},{l:"Carrying",k:"carrying"},{l:"Goals",k:"goals"},{l:"Assists",k:"assists"},{l:"Clearances",k:"clearances"},{l:"Key Passes",k:"keyPasses"},{l:"Nutmegs",k:"nutmegs"},{l:"Pressures",k:"pressures"}].map(s=>{
+            {[{l:"Overall",k:"overall"},{l:"Attack",k:"attack"},{l:"Passing",k:"passing"},{l:"Defense",k:"defense"},{l:"Creativity",k:"creativity"},{l:"Carrying",k:"carrying"},{l:"Goals",k:"goals"},{l:"Primary assists",k:"assists"},{l:"Clearances",k:"clearances"},{l:"Key Passes",k:"keyPasses"},{l:"Nutmegs",k:"nutmegs"},{l:"Pressures",k:"pressures"}].map(s=>{
               const v=pct[s.k];const c=v>=90?"#B68D40":v>=75?T.green:v>=50?T.blue:v>=25?T.textDim:T.red;
               return <div key={s.k} style={{display:"flex",alignItems:"center",gap:6}}>
                 <span style={{fontSize:11,color:T.textDim,width:60,fontFamily:T.sans}}>{s.l}</span>
@@ -130,37 +130,24 @@ export function PlayerModal({player:p,onClose,onCompare,isInCompare,allSeasons,c
       {/* ── FORM SPARKLINE ──
           6B.1: the tiny Season History sparkline that used to sit beside this has been replaced by
           the fuller, gap-preserving chart inside Career at a glance, next to the coverage warning. */}
-      {formCurve&&<div className="resp-col" style={{padding:"16px 32px",display:"flex",gap:20,borderBottom:`1px solid ${T.borderLt}`,alignItems:"stretch"}}>
-        {formCurve&&formCurve.length>1&&<div style={{flex:2,minWidth:0}}>
-          <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:8}}>
-            <div>
-              <div style={{fontSize:11,color:T.textMute,fontWeight:600,letterSpacing:1.5,fontFamily:T.sans,textTransform:"uppercase"}}>
-                {formCurve[0]?.opp?"Match-by-Match Form":"Season Form Curve"}
-              </div>
-              <div style={{fontSize:10,color:T.textMute,fontFamily:T.sans,marginTop:2}}>
-                {formCurve[0]?.opp?`${formCurve.length} appearances · Real ESPN boxscore data`:`Estimated across ${formCurve.length} match windows`}
-              </div>
+      {formCurve?.length>0&&<div className="resp-col" style={{padding:"16px 32px",display:"flex",borderBottom:`1px solid ${T.borderLt}`}}>
+        <div style={{flex:"1 1 0",minWidth:0}}>
+          <div style={{display:"flex",flexWrap:"wrap",gap:8,justifyContent:"space-between",marginBottom:8}}>
+            <div style={{fontSize:11,color:T.textMute,fontWeight:600,letterSpacing:1,fontFamily:T.sans}}>
+              {formCurve.length===1?"One recorded match":"Match-by-match form"} · ESPN box scores
             </div>
-            {formCurve[0]?.opp&&<div style={{fontSize:11,fontFamily:T.mono,fontWeight:700,color:gc(formCurve[formCurve.length-1]?.grade||55)}}>
-              Latest: {formCurve[formCurve.length-1]?.grade}
-            </div>}
+            <div style={{fontSize:11,fontFamily:T.mono,fontWeight:700,color:gc(formCurve.at(-1).grade)}}>
+              Latest: {formCurve.at(-1).grade}
+            </div>
           </div>
           <FormSparkline data={formCurve} height={56}/>
-          {/* Match detail row when real data */}
-          {formCurve[0]?.opp&&<div style={{display:"flex",gap:2,marginTop:6,overflowX:"auto",paddingBottom:4}}>
-            {formCurve.map((m,i)=>(
-              <div key={i} style={{minWidth:38,textAlign:"center",padding:"4px 3px",background:i===formCurve.length-1?`${gc(m.grade)}10`:T.card,borderRadius:0,border:i===formCurve.length-1?`1px solid ${gc(m.grade)}30`:`1px solid ${T.borderLt}`,flexShrink:0,cursor:"default"}} title={`${m.ha} vs ${m.opp} · ${m.mins}min · ${m.g}G ${m.a}A`}>
-                <div style={{fontFamily:T.mono,fontSize:11.5,fontWeight:700,color:gc(m.grade),lineHeight:1}}>{m.grade}</div>
-                <div style={{fontSize:10,color:T.textMute,marginTop:2,fontFamily:T.sans}}>{m.opp}</div>
-                <div style={{fontSize:10,color:m.g>0?T.green:T.textMute,fontFamily:T.mono}}>{m.g>0?`${m.g}G`:m.a>0?`${m.a}A`:"·"}</div>
-              </div>
-            ))}
-          </div>}
-          {!formCurve[0]?.opp&&<div style={{display:"flex",justifyContent:"space-between",marginTop:4}}>
-            <span style={{fontSize:10,color:T.textMute,fontFamily:T.sans}}>Start</span>
-            <span style={{fontSize:10,color:T.textMute,fontFamily:T.sans}}>Current</span>
-          </div>}
-        </div>}
+          <div style={{display:"flex",gap:2,marginTop:6,overflowX:"auto",paddingBottom:4}}>
+            {formCurve.map((m,i)=><div key={i} style={{minWidth:38,textAlign:"center",padding:"4px 3px",background:T.card,border:`1px solid ${T.borderLt}`,flexShrink:0}} title={`${m.ha} vs ${m.opp} · ${m.mins??"—"} min`}>
+              <div style={{fontFamily:T.mono,fontSize:11.5,fontWeight:700,color:gc(m.grade)}}>{m.grade}</div>
+              <div style={{fontSize:10,color:T.textMute,fontFamily:T.sans}}>{m.opp}</div>
+            </div>)}
+          </div>
+        </div>
       </div>}
       <CareerAtAGlance player={p} history={history} allSeasons={allSeasons} currentSeason={currentSeason} viewingSeason={viewingSeason} gkCoverage={gkCoverage} onDrill={onDrillSeason?(y)=>onDrillSeason(y,p.name):null} canDrill={canDrillSeason}/>
 
@@ -173,14 +160,14 @@ export function PlayerModal({player:p,onClose,onCompare,isInCompare,allSeasons,c
             <span style={{fontFamily:T.serif,fontWeight:700,fontSize:15,color:gc(p.attack)}}>{p.attack} <span style={{fontSize:11,fontWeight:600,letterSpacing:.5,opacity:.8}}>{gl(p.attack)}</span></span>
           </div>
           {bar("Saves",p.saves,40,true)}{bar("Clean Sheets",p.cleanSheets,10,true)}{bar("Goals Against",p.goalsConceded,20,false)}
-          {p.saves>0&&p.goalsConceded>=0&&<div style={{display:"flex",justifyContent:"space-between",marginBottom:5,marginTop:6}}><span style={{fontSize:12,color:T.textDim}}>Save %</span><span style={{fontFamily:T.mono,fontWeight:700,fontSize:14,color:T.green}}>{p.saves>0?Math.round((p.saves/(p.saves+p.goalsConceded))*100):0}%</span></div>}
+          {(p.saves!=null&&p.saves+(p.goalsConceded??0)>0)&&p.goalsConceded!=null&&<div style={{display:"flex",justifyContent:"space-between",marginBottom:5,marginTop:6}}><span style={{fontSize:12,color:T.textDim}}>Save %</span><span style={{fontFamily:T.mono,fontWeight:700,fontSize:14,color:T.green}}>{Math.round((p.saves/(p.saves+p.goalsConceded))*100)}%</span></div>}
         </div>
         <div>
           <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",borderBottom:`1px solid ${T.borderLt}`,paddingBottom:6,marginBottom:12}}>
             <span style={{fontSize:11.5,color:T.ink,fontWeight:700,letterSpacing:2,fontFamily:T.sans}}>DISTRIBUTION</span>
             <span style={{fontFamily:T.serif,fontWeight:700,fontSize:15,color:gc(p.passing)}}>{p.passing} <span style={{fontSize:11,fontWeight:600,letterSpacing:.5,opacity:.8}}>{gl(p.passing)}</span></span>
           </div>
-          {bar("Comp %",p.passComp,100,true)}{bar("Difficult passes",p.difficultPasses,120,true,"difficultPasses")}
+          {bar(p.passSource==="MLS (Opta)"?"Comp % · Opta":"Comp %",p.passComp?.toFixed(1),100,true)}{bar("Difficult passes",p.difficultPasses,120,true,"difficultPasses")}
           {p.passAboveExp!=null&&<div style={{display:"flex",justifyContent:"space-between",marginBottom:5}}><span style={{fontSize:12,color:T.textDim}}>vs Expected</span><span style={{fontFamily:T.mono,fontWeight:700,fontSize:14,color:ae>=0?T.green:T.red}}>{ae>=0?"+":""}{p.passAboveExp}%</span></div>}
         </div>
         <div>
@@ -195,7 +182,7 @@ export function PlayerModal({player:p,onClose,onCompare,isInCompare,allSeasons,c
             <span style={{fontSize:11.5,color:T.ink,fontWeight:700,letterSpacing:2,fontFamily:T.sans}}>OVERVIEW</span>
             <span style={{fontFamily:T.serif,fontWeight:700,fontSize:15,color:gc(p.overall)}}>{(+p.overall).toFixed(1)} <span style={{fontSize:11,fontWeight:600,letterSpacing:.5,opacity:.8}}>{gl(p.overall)}</span></span>
           </div>
-          {[["Saves",p.saves||0],["Clean Sheets",p.cleanSheets||0],["Goals Against",p.goalsConceded||0],["Appearances",p.games],["Minutes",p.mins?.toLocaleString()],["Value",<span style={{color:vc(p.marketValue),fontWeight:600}}>{fv(p.marketValue)}</span>],["Salary",<span style={{fontWeight:600}}>{p.salary?`$${(p.salary/1000).toFixed(0)}K`:"—"}</span>]].map(([l,v])=>(
+          {[["Saves",p.saves],["Clean Sheets",p.cleanSheets],["Goals Against",p.goalsConceded],["Appearances",p.games],["Minutes",p.mins?.toLocaleString()],["Market estimate",<span style={{color:vc(p.marketValue),fontWeight:600}}>{fv(p.marketValue)}{p.marketValueAsOf?" · "+p.marketValueAsOf:""}</span>],[p.salaryLabel,<span style={{fontWeight:600}}>{p.salary?`$${(p.salary/1000).toFixed(0)}K`:"—"}</span>]].map(([l,v])=>(
             <div key={l} style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:5}}>
               <span style={{fontSize:12,color:T.textDim,fontFamily:T.sans}}>{l}</span>
               <span style={{fontFamily:T.serif,fontWeight:600,fontSize:14,color:T.text}}>{dv(v)}</span>
@@ -210,7 +197,7 @@ export function PlayerModal({player:p,onClose,onCompare,isInCompare,allSeasons,c
             <span style={{fontSize:11.5,color:T.ink,fontWeight:700,letterSpacing:2,fontFamily:T.sans}}>ATTACKING</span>
             <span style={{fontFamily:T.serif,fontWeight:700,fontSize:15,color:gc(p.attack)}}>{p.attack} <span style={{fontSize:11,fontWeight:600,letterSpacing:.5,opacity:.8}}>{gl(p.attack)}</span></span>
           </div>
-          {bar("Goals",availableStat("recordedGoals",p.goals),20,true,"goals")}{bar("Assists",p.assists,15,true,"assists")}{bar("xG",availableStat("recordedXGoals",p.xGoals),2.5,false)}{bar("xA",availableStat("recordedXAssists",p.xAssists),2.5,false)}{bar("Shots",p.shots,60,false)}{bar("On Target",p.shotsOnTarget,30,false)}{bar("Official xG",availableStat("recordedOfficialXg",p.officialXg),12,false)}
+          {bar("Goals",availableStat("recordedGoals",p.goals),20,true,"goals")}{bar("Primary assists",p.assists,15,true,"assists")}{bar("xG",availableStat("recordedXGoals",p.xGoals),2.5,false)}{bar("xA",availableStat("recordedXAssists",p.xAssists),2.5,false)}{bar("Shots",p.shots,60,false)}{bar("On Target",p.shotsOnTarget,30,false)}{bar("Official xG",availableStat("recordedOfficialXg",p.officialXg),12,false)}
         </div>
         <div>
           <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",borderBottom:`1px solid ${T.borderLt}`,paddingBottom:6,marginBottom:12}}>
@@ -224,7 +211,7 @@ export function PlayerModal({player:p,onClose,onCompare,isInCompare,allSeasons,c
             <span style={{fontSize:11.5,color:T.ink,fontWeight:700,letterSpacing:2,fontFamily:T.sans}}>PASSING</span>
             <span style={{fontFamily:T.serif,fontWeight:700,fontSize:15,color:gc(p.passing)}}>{p.passing} <span style={{fontSize:11,fontWeight:600,letterSpacing:.5,opacity:.8}}>{gl(p.passing)}</span></span>
           </div>
-          {bar("Comp %",p.passComp,100,true)}{bar("xComp %",p.xPassComp,100,false)}{bar("Difficult passes",p.difficultPasses,120,true,"difficultPasses")}
+          {bar(p.passSource==="MLS (Opta)"?"Comp % · Opta":"Comp %",p.passComp?.toFixed(1),100,true)}{bar("xComp %",p.xPassComp?.toFixed(1),100,false)}{bar("Difficult passes",p.difficultPasses,120,true,"difficultPasses")}
           <div style={{display:"flex",justifyContent:"space-between",marginBottom:5}}><span style={{fontSize:12,color:T.textDim}}>vs Expected</span><span style={{fontFamily:T.mono,fontWeight:700,fontSize:14,color:p.passAboveExp!=null?(ae>=0?T.green:T.red):T.textMute}}>{p.passAboveExp!=null?`${ae>=0?"+":""}${p.passAboveExp}%`:"—"}</span></div>
         </div>
         <div>
@@ -250,7 +237,7 @@ export function PlayerModal({player:p,onClose,onCompare,isInCompare,allSeasons,c
             <span style={{fontSize:11.5,color:T.ink,fontWeight:700,letterSpacing:2,fontFamily:T.sans}}>OVERVIEW</span>
             <span style={{fontFamily:T.serif,fontWeight:700,fontSize:15,color:gc(p.overall)}}>{(+p.overall).toFixed(1)} <span style={{fontSize:11,fontWeight:600,letterSpacing:.5,opacity:.8}}>{gl(p.overall)}</span></span>
           </div>
-          {[["Goals Added",<span style={{color:+p.totalGA>=0?T.green:T.red,fontWeight:700}}>{+p.totalGA>=0?"+":""}{p.totalGA}</span>],["xG/90",p.xg90],["xA/90",p.xa90],["Height",p.heightCm?`${Math.floor(p.heightCm/2.54/12)}'${Math.round(p.heightCm/2.54%12)}" (${p.heightCm}cm)`:"—"],["Weight",p.weightKg?`${Math.round(p.weightKg*2.20462262)} lbs (${+p.weightKg.toFixed(1)} kg)${p.weightSource?" · "+p.weightSource:""}`:"—"],["Value",<span style={{color:vc(p.marketValue),fontWeight:600}}>{fv(p.marketValue)}</span>],["Salary",<span style={{fontWeight:600}}>{p.salary?`$${(p.salary/1000).toFixed(0)}K`:"—"}</span>],["Minutes",p.mins?.toLocaleString()]].map(([l,v])=>(
+          {[["Goals Added",<span style={{color:+p.totalGA>=0?T.green:T.red,fontWeight:700}}>{+p.totalGA>=0?"+":""}{p.totalGA}</span>],["xG/90",p.xg90],["xA/90",p.xa90],["Height",p.heightCm?`${formatHeight(p.heightCm)} (${p.heightCm} cm)`:"—"],["Weight",p.weightKg?`${Math.round(p.weightKg*2.20462262)} lbs (${+p.weightKg.toFixed(1)} kg)${p.weightSource?" · "+p.weightSource:""}`:"—"],["Market estimate",<span style={{color:vc(p.marketValue),fontWeight:600}}>{fv(p.marketValue)}{p.marketValueAsOf?" · "+p.marketValueAsOf:""}</span>],[p.salaryLabel,<span style={{fontWeight:600}}>{p.salary?`$${(p.salary/1000).toFixed(0)}K`:"—"}</span>],["Minutes",p.mins?.toLocaleString()]].map(([l,v])=>(
             <div key={l} style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:5}}>
               <span style={{fontSize:12,color:T.textDim,fontFamily:T.sans}}>{l}</span>
               <span style={{fontFamily:T.serif,fontWeight:600,fontSize:14,color:T.text}}>{dv(v)}</span>
@@ -380,7 +367,7 @@ export function PlayerModal({player:p,onClose,onCompare,isInCompare,allSeasons,c
             cats.forEach((cat,i)=>{const cx=30+i*gapW+gapW/2;x.fillStyle=gcC(cat.v);x.font="bold 24px 'Source Serif 4',Georgia,serif";x.textAlign="center";x.fillText(cat.v,cx,212);x.fillStyle=MUTE;x.font="bold 8px Inter,sans-serif";x.fillText(cat.l,cx,226);});x.textAlign="left";
             x.fillStyle=BORDER;x.fillRect(30,240,W-60,1);
             x.fillStyle=MUTE;x.font="bold 9px Inter,sans-serif";x.fillText("KEY STATS",30,268);
-            const stats=[["Goals",p.goals],["Assists",p.assists],["xG",p.xGoals],["xA",p.xAssists],["Goals Added",p.totalGA],["Pass %",p.passComp+"%"],["Tackles",p.tackles||"—"],["Shots/On Target",p.shots!=null?p.shots+"/"+p.shotsOnTarget:"—"],["Market Value",p.marketValue>0?"$"+(p.marketValue/1e6).toFixed(1)+"M":"—"]];
+            const stats=[["Goals",p.goals],["Primary assists",p.assists],["xG",p.xGoals],["xA",p.xAssists],["Goals Added",p.totalGA],["Pass %",formatPct(p.passComp)],["Tackles",p.tackles||"—"],["Shots/On Target",p.shots!=null?p.shots+"/"+p.shotsOnTarget:"—"],["Market Value",p.marketValue>0?"$"+(p.marketValue/1e6).toFixed(1)+"M":"—"]];
             stats.forEach((s,i)=>{const sy=290+i*28;x.fillStyle=DIM;x.font="12px Inter,sans-serif";x.fillText(s[0],30,sy);x.fillStyle=INK;x.font="bold 14px 'Source Serif 4',Georgia,serif";x.textAlign="right";x.fillText(String(dv(s[1])),310,sy);/*6B.1: unavailable values print an em dash, never the string "null"*/x.textAlign="left";x.fillStyle=BORDER;x.fillRect(30,sy+8,290,0.5);});
             const radarX=520,radarY=395,radarR=115;
             const rCats=[p.attack,p.passing,p.defense,p.creativity,p.carrying,p.overall];const rLabels=["ATT","PAS","DEF","CRE","CAR","OVR"];

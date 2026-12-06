@@ -87,14 +87,14 @@ jobs:
           season=$(node -p 'require("./src/data/feed-season.js").requireFeedSeason().id')
           cp public/data/mls-cache.json "public/data/mls-cache-${season}.json"
 
-      # Fail closed: a broken cache never gets committed or deployed.
+      - name: Refresh and apply verified market estimates
+        id: mv
+        run: node fetch-market-values.js
+        timeout-minutes: 4
+
+      # Fail closed: validate after all snapshot enrichment.
       - name: Validate cache
         run: node validate-cache.js
-
-      - name: Fetch market values (Transfermarkt dataset, weekly refresh)
-        id: mv
-        continue-on-error: true
-        run: node fetch-market-values.js
 
       # Front-page articles: Claude drafts quick hits from the fresh cache.
       # Skips silently when the ANTHROPIC_API_KEY secret is missing; never

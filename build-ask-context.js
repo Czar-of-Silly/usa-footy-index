@@ -8,7 +8,7 @@
  *
  *   - standings (both conferences)
  *   - leaders: top scorers, assists, tacklers; top 10 by Overall per position
- *   - full player index: [name, team, pos, overall, goals, assists, tackles, mins]
+ *   - full player index: [name, team, pos, overall, goals, primary assists, tackles, mins]
  *     for every player with minutes — so the bot can answer about ANYONE
  *
  * Because the engine is extracted from the shipped page, the bot's grades are
@@ -55,12 +55,14 @@ const cache = JSON.parse(fs.readFileSync(CACHE, "utf8"));
 const season = seasonConfig(cache.season);
 if (!season) throw Error("Ask context requires a recognized season key");
 const prep = loadPrep();
-const validated = cache.players.filter(r => r && r.n && r.t && typeof r.n === "string" && (r.m || 0) > 0).map(prep.validatePlayer);
+const sources = cache.players.filter(r => r && r.n && r.t && typeof r.n === "string" && (r.m || 0) > 0);
+const validated = sources.map(prep.validatePlayer);
 const ps = validated.map(prep.preparePlayerForGrading);
 const grades = engine.computeGrades(ps);
 
 const rated = ps.filter(p => grades[p.id] && Number.isFinite(grades[p.id].overall));
-const row = p => [p.raw.n, p.raw.t, p.pos, Math.round(grades[p.id].overall), p.raw.g, p.raw.as, p.raw.tk, p.raw.m];
+const primaryAssists = new Map(ps.map((p,i)=>[p.id,sources[i]?.assistSrc!=="unknown" && Number.isSafeInteger(sources[i]?.as) ? sources[i].as : null]));
+const row = p => [p.raw.n, p.raw.t, p.pos, Math.round(grades[p.id].overall), p.raw.g, primaryAssists.get(p.id), p.raw.tk, p.raw.m];
 
 const leadersByPos = {};
 for (const pos of ["Forward", "Midfielder", "Defender", "GK"]) {
@@ -103,14 +105,14 @@ const ctx = {
   generated: new Date().toISOString(),
   season: season.id,
   seasonLabel: season.label,
-  note: "grades: 42-99 scale computed by the USA Footy Index engine; player rows are [name, team, position, overall, goals, assists, tackles, minutes]; recentResults rows are [date, homeTeam, homeGoals, awayGoals, awayTeam], newest first; transfers holds confirmed arrivals/departures as [name, team]; newsroom rows are [date, kicker, headline, dek] from the Index's own published articles",
+  note: "grades: 42-99 scale computed by the USA Footy Index engine; player rows are [name, team, position, overall, goals, primary assists (excludes secondary; null means unknown), tackles, minutes]; recentResults rows are [date, homeTeam, homeGoals, awayGoals, awayTeam], newest first; transfers holds confirmed arrivals/departures as [name, team]; newsroom rows are [date, kicker, headline, dek] from the Index's own published articles",
   standings: (cache.standings || []).map(s => ({ team: s.team, name: s.name, conf: season.table === "conferences" ? s.conf : undefined, division: divisionFor(season.id, s.team) || undefined, pts: s.pts, w: s.w, d: s.d, l: s.l, gf: s.gf, ga: s.ga })),
   recentResults,
   transfers,
   newsroom,
   topRatedByPosition: leadersByPos,
   topScorers: topBy("g"),
-  topAssists: topBy("as"),
+  topAssists: rated.filter(p=>primaryAssists.get(p.id)>0).sort((a,b)=>primaryAssists.get(b.id)-primaryAssists.get(a.id)).slice(0,5).map(row),
   topTacklers: topBy("tk"),
   players: rated.map(row)
 };

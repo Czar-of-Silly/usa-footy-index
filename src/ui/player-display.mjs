@@ -80,3 +80,45 @@ export function matchLogSummary(player, { archive = false } = {}) {
       : "Total appearances could not be verified.",
   };
 }
+
+export function sourceHeight(value) {
+  return Number.isFinite(value) && value >= 120 && value <= 240 ? value : null;
+}
+
+export function formatHeight(value) {
+  const cm = sourceHeight(value);
+  if (cm === null) return "—";
+  const inches = Math.round(cm / 2.54);
+  return `${Math.floor(inches / 12)}′${inches % 12}″`;
+}
+
+const rate = value => Number.isFinite(value) && value >= 0 && value <= 100 ? value : null;
+export const formatPct = value => value == null ? "—" : `${value.toFixed(1)}%`;
+export function passingDisplay(row, current) {
+  // Old exports used a zero sentinel. New exports mark the actual ASA observations.
+  const legacyAsa = current ? !!row.ids?.asa : row.xppSrc === "asa:xpass_completion_percentage";
+  const observed = rate(Object.hasOwn(row,"asaPassPct") ? row.asaPassPct : legacyAsa && row.pp > 0 ? row.pp : null);
+  const expected = rate(Object.hasOwn(row,"asaXPassPct") ? row.asaXPassPct : legacyAsa && row.xpp > 0 ? row.xpp : null);
+  const opta = current ? rate(row.optaPassPct) : null;
+  return {
+    passComp: observed ?? opta,
+    passSource: observed !== null ? "ASA" : opta !== null ? "MLS (Opta)" : null,
+    xPassComp: expected,
+    passAboveExp: observed !== null && expected !== null ? (observed-expected).toFixed(1) : null,
+  };
+}
+
+export function keeperDisplay(row, current) {
+  const data = current ? row.keeperCounts : null;
+  return {
+    saves: knownCount(data?.saves),
+    cleanSheets: knownCount(data?.cleanSheets),
+    goalsConceded: knownCount(data?.goalsConceded),
+  };
+}
+
+// Snapshot estimates more than a month old aren't used to rank bargains.
+export function rankableMarketValue(player, now = Date.now()) {
+  const days = (now - Date.parse(player.marketValueAsOf)) / 86400000;
+  return !player.departed && player.marketValue > 0 && days >= 0 && days <= 30;
+}
