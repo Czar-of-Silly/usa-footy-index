@@ -6,6 +6,7 @@ const fs = require("fs");
 const app = express();
 const PORT = process.env.PORT || 3000;
 const DATA_DIR = path.join(__dirname, "data");
+const routeRules = import("./src/routing/routes.mjs");
 
 app.use(cors());
 app.use(express.static(path.join(__dirname, "public")));
@@ -34,9 +35,12 @@ app.get("/api/health", (req, res) => {
   });
 });
 
-// SPA fallback — serve index.html for all non-API routes
-app.get("*", (req, res) => {
-  res.sendFile(path.join(__dirname, "public", "index.html"));
+// SPA fallback — preserve the shell on a malformed detail URL, but send a real 404.
+app.get("*", (req, res, next) => {
+  routeRules.then(({ hasExtraDetailSegments }) => {
+    if (hasExtraDetailSegments(req.path)) res.status(404).set("X-Robots-Tag", "noindex, nofollow");
+    res.sendFile(path.join(__dirname, "public", "index.html"));
+  }).catch(next);
 });
 
 app.listen(PORT, () => {

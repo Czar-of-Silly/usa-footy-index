@@ -6,24 +6,27 @@ import { cardMatchPreview, cardMovers, cardPowerRankings, cardTOTW, setDataGener
 import { PlayerModal } from "./components/player-modal.jsx";
 import { Badge, BottomSheet, CardButton, ColHead, Logo, MiniSpark, MiniSparkline, MobilePlayerCard, MobileSortBar, MobileStatCard, NavIcon, PlayerSearch, PosGlyph, Select, StatChip, TableWrap, TeamBadge, TopCards } from "./components/ui.jsx";
 import { espnBoxscoreHealth } from "./data/source-health.js";
+import { homePlayoffSlate } from "./data/home-fixtures.mjs";
 import { leagueMatches } from "./data/playoffs.js";
 import { publishedClubForm } from "./data/team-form.js";
 import { MLS_TEAMS } from "./data/teams.mjs";
 import { computeGrades, normPos } from "./grading/engine.mjs";
 import { preparePlayerForGrading, validatePlayer } from "./grading/prepare-player.mjs";
 import { AskDesk } from "./pages/ask.jsx";
+import { HomePlayoffSlate } from "./pages/home-playoff-slate.jsx";
 import { MatchupView } from "./pages/matchup.jsx";
 import { PlayoffsView } from "./pages/playoffs.jsx";
 import { MatchupsView } from "./pages/matchups.jsx";
 import { MethodologyView } from "./pages/methodology.jsx";
 import { hasSeasonPreview, SeasonPreview } from "./pages/season-preview.jsx";
 import { FollowClubCTA, MyClubDesk, MyClubPicker, readMyClub, writeMyClub } from "./pages/my-club.jsx";
-import { PATH_TABS, ROUTE_PATHS, SITE_TITLE, playerSlugIndex, slugify } from "./routing/routes.mjs";
+import { PATH_TABS, ROUTE_PATHS, SITE_TITLE, hasExtraDetailSegments, playerSlugIndex, slugify } from "./routing/routes.mjs";
 import { feedWindowContains, auxiliarySeasonMatches, divisionFor, seasonConfig } from "./season/catalog.js";
 import { DARK, LIGHT, T, gb, gc, gl, vc } from "./theme.mjs";
 import { TM_GAM, tmEvaluate, tmSuggestReturns } from "./trade/trade-rules.mjs";
 import { goalsPer90, recordedExpectedGoals, recordedGoalCount, seasonComparisonNote, usesLegacyStatsArchive } from "./ui/season-comparison.mjs";
 import { hasPlayed, meanKnownAge, playerDisplayMetrics, searchPlayers, sourceAge } from "./ui/player-display.mjs";
+import { assistLeaders, assistWire } from "./ui/assist-leaders.mjs";
 import { useEffect, useMemo, useRef, useState } from "./ui/runtime.jsx";
 import { standingsView, tableRows } from "./ui/standings.mjs";
 import { ET, fmtET, fmtETTime, fv, hm, pickWeekAgo, sv } from "./util/format.mjs";
@@ -76,7 +79,7 @@ const COPYRIGHT_YEAR=new Date().getFullYear();/*6C-WALLCLOCK*/
 
 // ─── MAIN ────────────────────────────────────────────────────────────────────
 function MLSAnalytics(){
-  const[tab,setTab]=useState("front");
+  const[tab,setTab]=useState(()=>typeof window!=="undefined"&&hasExtraDetailSegments(window.location.pathname)?"not-found":"front");
   const[sel,setSel]=useState(null);
   const[players,setPlayers]=useState([]);
   const[loading,setLoading]=useState(true);
@@ -113,6 +116,7 @@ function MLSAnalytics(){
   const[cacheMeta,setCacheMeta]=useState(null);
   const[rankHistory,setRankHistory]=useState(null);
   const[teamFormData,setTeamFormData]=useState(null);
+  const[homePlayoffs,setHomePlayoffs]=useState([]);
   const[pipeStatus,setPipeStatus]=useState(null);
   const[showGrading,setShowGrading]=useState(false);
   const[showAbout,setShowAbout]=useState(false);
@@ -209,6 +213,15 @@ function MLSAnalytics(){
   useEffect(()=>{document.body.style.background=`${T.bg} url("/paper.jpg") repeat`;document.body.style.backgroundSize="360px 360px";document.body.style.color=T.text;},[dark]);
   const toggleTeam=(abbr)=>{if(expandTeam===abbr){if(teamLevel===1){setTeamLevel(2);}else{setExpandTeam(null);setTeamLevel(0);}}else{setExpandTeam(abbr);setTeamLevel(1);setRosterSort("overall");setRosterDir("desc");}};
   const toggleRosterSort=(key)=>{if(rosterSort===key){setRosterDir(d=>d==="desc"?"asc":"desc");}else{setRosterSort(key);setRosterDir(key==="age"?"asc":"desc");}};
+
+  useEffect(()=>{
+    if(tab!=="front" || season!==2026)return;
+    let active=true;
+    fetch("/data/playoffs-2026.json").then(r=>r.ok?r.json():null).then(data=>{
+      if(active)setHomePlayoffs(data?.season===2026&&Array.isArray(data.games)?data.games:[]);
+    }).catch(()=>{if(active)setHomePlayoffs([]);});
+    return ()=>{active=false;};
+  },[tab,season]);
 
   // ── DATA LOAD ──────────────────────────────────────────────────────────────
   useEffect(()=>{let cancelled=false;async function load(){setLoading(true);setErrMsg(null);setLoadProgress(0);
@@ -689,7 +702,8 @@ function MLSAnalytics(){
     const crossSeason=wantSeason!==season;
     if(crossSeason)setSeason(wantSeason);
     let t="front";
-    if(seg[0]==="players"&&seg[1]){t="players";const slug=decodeURIComponent(seg[1]);
+    if(hasExtraDetailSegments(path)){t="not-found";drillPending.current=null;setSel(null);setExpandTeam(null);setTeamLevel(0);}
+    else if(seg[0]==="players"&&seg[1]){t="players";const slug=decodeURIComponent(seg[1]);
       if(crossSeason){drillPending.current={year:wantSeason,slug};setSel(null);}
       else setSel(slugIndex.fromSlug[slug]||null);}
     else if(seg[0]==="teams"&&seg[1]){t="teams";const tm=teamFromSlug(decodeURIComponent(seg[1]));if(tm){setExpandTeam(tm.abbr);setTeamLevel(1);}setSel(null);}
@@ -701,6 +715,8 @@ function MLSAnalytics(){
   };
   const openMatchup=(home,away)=>{setMatchup({home,away});goTab("matchup");};
   const currentUrl=()=>{
+    // Keep the requested URL on a 404, rather than making a refresh open a valid detail.
+    if(tab==="not-found")return window.location.pathname+window.location.search;
     // 6C: one wrapper, so no route can forget the season. The current season stays implicit, which
     // keeps today's URLs byte-identical to the ones already shared.
     const base=(()=>{
@@ -713,6 +729,7 @@ function MLSAnalytics(){
     return withSeason(base,season,{current:CURRENT_SEASON});/*6C-URLSEASON*/
   };
   const pageTitle=()=>{
+    if(tab==="not-found")return "Not found | USA Footy Index";
     if(sel)return `${sel.name} \u2014 ${sel.position}, ${sel.teamName||sel.team}${sel.overall!=null?" \u00b7 Grade "+Math.round(sel.overall):""} | USA Footy Index`;
     if(tab==="teams"&&expandTeam){const t=MLS_TEAMS.find(x=>x.abbr===expandTeam);return `${t?t.name:expandTeam} \u2014 Team Grade & Roster | USA Footy Index`;}
     if(tab==="matchup"&&matchup){const n=(ab)=>{const t=MLS_TEAMS.find(x=>x.abbr===ab);return t?t.name:ab;};return `${n(matchup.home)} v ${n(matchup.away)} \u2014 Match Preview | USA Footy Index`;}
@@ -1083,6 +1100,12 @@ function MLSAnalytics(){
       </BottomSheet>
 
       <main style={{maxWidth:1200,margin:"0 auto",padding:"28px 24px"}}>
+        {tab==="not-found"&&<section aria-labelledby="not-found-title" style={{maxWidth:600,margin:"16px auto 32px",padding:"24px 0"}}>
+          <h1 id="not-found-title" style={{fontFamily:T.display,margin:"0 0 12px"}}>Page not found</h1>
+          <p style={{fontFamily:T.sans,color:T.textDim}}>That page does not exist in the Index.</p>
+          <a href={withSeason("/",season)} style={{color:T.accent,fontWeight:700}}>Back to the Index</a>
+        </section>}
+
         {!loading&&<h2 className="sr-only">{(TABS.find(x=>x.id===tab)||{}).l||(tab==="matchup"?"Match Preview":tab==="methodology"?"Methodology":"Section")}</h2>}
         {/* Loading */}
         {loading&&<div style={{padding:"64px 0",textAlign:"center",animation:"fadeUp .5s ease"}}>
@@ -1137,6 +1160,7 @@ function MLSAnalytics(){
           const riser=[...movers].sort((a,b)=>b.delta-a.delta)[0];
           const faller=[...movers].sort((a,b)=>a.delta-b.delta)[0];
           const tname=(ab)=>{const t=MLS_TEAMS.find(x=>x.abbr===ab);return t?t.name:ab;};
+          const assistsLead=assistLeaders(players);
           const wireItems=[
             ...completed.slice(0,5).map(m=>`${m.home} ${m.homeScore||0}\u2013${m.awayScore||0} ${m.away} \u00b7 FINAL`),
             ...sortedG.slice(0,5).map(p=>`${(p.name||"").toUpperCase()} ${p.overall}`),
@@ -1145,7 +1169,7 @@ function MLSAnalytics(){
             leadTeam?`TOP CLUB: ${tname(leadTeam.abbr).toUpperCase()} ${leadTeam.overall}`:null,
             graded.length?`${graded.length} PLAYERS GRADED`:null,
             (()=>{const tg=[...graded].sort((a,b)=>(b.goals||0)-(a.goals||0))[0];return tg&&tg.goals?`GOLDEN BOOT: ${(tg.name||"").toUpperCase()} ${tg.goals}G`:null;})(),
-            (()=>{const withA=graded.filter(x=>x.assists!=null);const ta=withA.length?[...withA].sort((a,b)=>(b.assists||0)-(a.assists||0))[0]:null;/*6B-STATLINE*/return ta&&ta.assists?`ASSISTS: ${(ta.name||"").toUpperCase()} ${sv(ta.assists)}`:null;})(),
+            assistWire(assistsLead),
           ].filter(Boolean);
           const wireStr=wireItems.join("  \u00b7\u00b7\u2014  ");
           const kicker={fontFamily:T.mono,fontSize:11.5,letterSpacing:"0.18em",textTransform:"uppercase",color:T.accent,fontWeight:700};
@@ -1219,6 +1243,7 @@ function MLSAnalytics(){
 
             {/* ═══ MY CLUB (Phase 4d) ═══ */}
             {myClub?<MyClubDesk abbr={myClub} teams={enrichedTeams} standings={standingsData} matches={matchesData} players={players} logos={teamLogos} isMobile={isMobile} onChange={setMyClub}
+              verifiedForm={publishedClubForm(teamFormData,season,standingsData.find(s=>s.team===myClub))} playoffGames={season===2026?homePlayoffs:[]}
               onPlayer={p=>setSel(p)} onTeam={ab=>{setExpandTeam(ab);setTeamLevel(1);goTab("teams");}} onMatchup={(h,a)=>openMatchup(h,a)}
               onCard={fx=>{const st={};standingsData.forEach(s=>{st[s.team]=s;});const teams=enrichedTeams.map(t=>{const s=st[t.abbr]||{};return{...t,pts:s.pts,w:s.w,dr:s.d,l:s.l};});cardMatchPreview({m:fx,teams,logos:teamLogos,matches:matchesData});}}/>
             :<FollowClubCTA onPick={setMyClub} isMobile={isMobile}/>}
@@ -1228,21 +1253,23 @@ function MLSAnalytics(){
               const upcoming=[...matchesData].filter(m=>!m.completed&&m.date&&new Date(m.date)>=new Date()).sort((a,b)=>(a.date||"").localeCompare(b.date||"")).slice(0,6);
               const latest=[...matchesData].filter(m=>m.completed).sort((a,b)=>(b.date||"").localeCompare(a.date||"")).slice(0,6);
               const slate=upcoming.length?upcoming:latest;
-              const slateTitle=upcoming.length?"The Slate \u00b7 Upcoming":"The Slate \u00b7 Latest Results";
+              const postseason=season===2026?homePlayoffSlate(homePlayoffs):null;
+              const showPlayoffs=!upcoming.length&&!!(postseason?.latest.length||postseason?.upcoming.length);
+              const slateTitle=showPlayoffs?"The Slate · MLS Cup Playoffs":upcoming.length?"The Slate · Upcoming Regular Season":"The Slate · Latest Regular-Season Results";
               const risers=[...movers].sort((a,b)=>b.delta-a.delta).slice(0,4).filter(p=>p.delta>0);
               const fallers=[...movers].sort((a,b)=>a.delta-b.delta).slice(0,4).filter(p=>p.delta<0);
               const fmtD=(d)=>{const s=fmtET(d);return s?s.toUpperCase():"";};
               const colHead=(t)=>(<div style={{fontFamily:T.mono,fontSize:11.5,fontWeight:700,letterSpacing:"0.2em",textTransform:"uppercase",color:T.bg,background:T.ink,padding:"6px 10px 5px",marginBottom:10}}>{t}</div>);
               const rowStyle={display:"flex",justifyContent:"space-between",padding:"6px 2px",borderBottom:`1px dotted ${T.borderLt}`,fontFamily:T.mono,fontSize:11.5};
-              if(!slate.length&&!risers.length&&!fallers.length)return null;
+              if(!showPlayoffs&&!slate.length&&!risers.length&&!fallers.length)return null;
               return <div style={{display:"grid",gridTemplateColumns:isMobile?"1fr":"1fr 1fr",gap:isMobile?24:32,padding:"30px 0 26px",borderBottom:`1px solid ${T.borderLt}`}}>
                 <div>
                   {colHead(slateTitle)}
-                  {slate.length?slate.map((m,i)=>(
+                  {showPlayoffs?<HomePlayoffSlate games={homePlayoffs} limit={3}/>:slate.length?slate.map((m,i)=>(
                     <div key={i} style={Object.assign({},rowStyle,{color:T.text,alignItems:"center"},(()=>{const mine=myClub&&(m.home===myClub||m.away===myClub);return mine?{borderLeft:`3px solid ${T.accent}`,paddingLeft:6,fontWeight:700}:{};})())}>
                       <span role="link" tabIndex={0} title="Open match preview" onClick={()=>openMatchup(m.home,m.away)} onKeyDown={e=>{if(e.key==="Enter")openMatchup(m.home,m.away);}} style={{cursor:"pointer",textDecoration:"underline",textDecorationColor:T.borderLt,textUnderlineOffset:3}}>{m.home}{upcoming.length?" v ":` ${m.homeScore||0}\u2013${m.awayScore||0} `}{m.away}</span>
                       <span style={{color:T.textMute,display:"flex",alignItems:"center",gap:8}}>{fmtD(m.date)}{upcoming.length>0&&<button title="Download match preview card" aria-label={"Download preview card for "+m.home+" v "+m.away} onClick={()=>{const st={};standingsData.forEach(s=>{st[s.team]=s;});const teams=enrichedTeams.map(t=>{const s=st[t.abbr]||{};return{...t,pts:s.pts,w:s.w,dr:s.d,l:s.l};});cardMatchPreview({m,teams,logos:teamLogos,matches:matchesData});}} style={{background:"none",border:`1px solid ${T.borderLt}`,color:T.textDim,width:22,height:20,padding:0,cursor:"pointer",fontFamily:T.mono,fontSize:12,lineHeight:1,borderRadius:0}}>{"\u2193"}</button>}</span>
-                    </div>)):<div style={{fontFamily:T.serif,fontStyle:"italic",fontSize:13,color:T.textDim}}>Nothing on the wire.</div>}
+                    </div>)):<div style={{fontFamily:T.serif,fontStyle:"italic",fontSize:13,color:T.textDim}}>No regular-season fixtures or scores available here.</div>}
                 </div>
                 <div>
                   {colHead("Risers & Fallers \u00b7 Form")}
@@ -1263,9 +1290,9 @@ function MLSAnalytics(){
               const leaders=[
                 {l:"Top Grade",p:sortedG[0],v:sortedG[0]&&sortedG[0].overall},
                 {l:"Most Goals",p:[...graded].sort((a,b)=>(b.goals||0)-(a.goals||0))[0],v:(()=>{const x=[...graded].sort((a,b)=>(b.goals||0)-(a.goals||0))[0];return x&&x.goals;})()},
-                {l:"Most Assists",p:(()=>{const w=graded.filter(y=>y.assists!=null);return w.length?[...w].sort((a,b)=>(b.assists||0)-(a.assists||0))[0]:null;})(),/*6B-LEADERS*/v:(()=>{const x=[...graded.filter(y=>y.assists!=null)].sort((a,b)=>(b.assists||0)-(a.assists||0))[0];return x&&x.assists;})()},
+                {l:"Most Assists",assist:assistsLead,v:assistsLead.value},
                 {l:"Top xG",p:[...graded].sort((a,b)=>(parseFloat(b.xGoals)||0)-(parseFloat(a.xGoals)||0))[0],v:(()=>{const x=[...graded].sort((a,b)=>(parseFloat(b.xGoals)||0)-(parseFloat(a.xGoals)||0))[0];return x&&x.xGoals;})()},
-              ].filter(x=>x.p&&x.v);
+              ].filter(x=>x.assist||(x.p&&x.v));
               return <div style={{padding:"34px 0 8px"}}>
                 <div className="sec-rule" style={{position:"relative",display:"flex",justifyContent:"space-between",alignItems:"baseline",borderBottom:`3px solid ${T.ink}`,paddingBottom:7,marginBottom:18}}>
                   <span style={{fontFamily:T.display,fontWeight:700,fontSize:21,color:T.ink}}>Top of the Index</span>
@@ -1285,10 +1312,14 @@ function MLSAnalytics(){
                 </div>
                 <div style={{display:"flex",flexWrap:"wrap",borderTop:`1px solid ${T.ink}`,borderBottom:`1px solid ${T.borderLt}`}}>
                   {leaders.map((x,i)=>(
-                    <div key={x.l} onClick={()=>setSel(x.p)} style={{flex:"1 1 0",minWidth:150,cursor:"pointer",padding:"12px 16px",borderRight:i<leaders.length-1?`1px solid ${T.borderLt}`:"none"}}>
+                    <div key={x.l} onClick={x.p?()=>setSel(x.p):undefined} style={{flex:"1 1 0",minWidth:150,cursor:x.p?"pointer":"default",padding:"12px 16px",borderRight:i<leaders.length-1?`1px solid ${T.borderLt}`:"none"}}>
                       <div style={{fontFamily:T.mono,fontSize:11,letterSpacing:"0.14em",textTransform:"uppercase",color:T.accent,fontWeight:700}}>{x.l}</div>
-                      <div style={{fontFamily:T.display,fontWeight:700,fontSize:15,color:T.ink,marginTop:5,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{x.p.name}</div>
-                      <div style={{fontFamily:T.mono,fontSize:18,fontWeight:700,color:T.blue,marginTop:2}}>{x.v}</div>
+                      {x.assist?<div style={{marginTop:5}}>
+                        {x.assist.leaders.length>1&&<div style={{fontFamily:T.sans,color:T.textDim,fontSize:12}}>{x.assist.leaders.length}-way tie</div>}
+                        {x.assist.leaders.map(p=><button type="button" key={p.id} onClick={()=>setSel(p)} style={{display:"block",textAlign:"left",fontFamily:T.display,fontWeight:700,fontSize:15,color:T.ink,background:"none",border:0,padding:"2px 0",cursor:"pointer"}}>{p.name}</button>)}
+                        {!x.assist.leaders.length&&<div style={{fontFamily:T.sans,color:T.textDim,fontSize:12}}>{x.v==null?"Assists unavailable":"No recorded assists yet"}</div>}
+                      </div>:<div style={{fontFamily:T.display,fontWeight:700,fontSize:15,color:T.ink,marginTop:5,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{x.p.name}</div>}
+                      <div style={{fontFamily:T.mono,fontSize:18,fontWeight:700,color:T.blue,marginTop:2}}>{sv(x.v)}</div>
                     </div>))}
                 </div>
               </div>;

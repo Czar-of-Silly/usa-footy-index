@@ -12,11 +12,12 @@ function cache(over = {}) {
     { id: "2", date: iso(now + 2 * 864e5), status: "Scheduled", completed: false, home: "SEA", away: "LA", homeScore: "0", awayScore: "0" }];
   return { generated: iso(now - 3600e3), season: 2026, dataSources: ["ESPN", "ASA", "MLS Official (Opta)"], players, standings, matches, ...over };
 }
-function run(c) {
+function run(c, playoffs) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "usfi-"));
   try {
     const f = path.join(dir, "cache.json"), clock = path.join(dir, "clock.js");
     fs.writeFileSync(f, JSON.stringify(c));
+    if (playoffs) fs.writeFileSync(path.join(dir, "playoffs-2026.json"), JSON.stringify(playoffs));
     fs.writeFileSync(clock, "Date.now = () => " + now);
     const r = spawnSync(process.execPath, ["--require", clock, path.join(ROOT, "validate-cache.js"), f], { encoding: "utf8" });
     return { code: r.status, out: r.stdout + r.stderr };
@@ -52,4 +53,17 @@ test("a pending season label or cross-season fixture cannot pass live-cache vali
   assert.equal(r.code, 1);
   assert.match(r.out, /match 1 is outside the enabled season/);
   assert.match(r.out, /match log is outside the enabled season/);
+});
+
+
+test("only a matching, independently verified playoff final supersedes a stale legacy fixture", () => {
+  const m = {id:"9", date:iso(now - 4 * 3600e3), status:"Second Half", completed:false, home:"NE", away:"CLB"};
+  const g = {...m, round:"semifinals", completed:true, winner:"NE", homeScore:2, awayScore:1};
+  const c = cache({matches:[m]});
+  assert.match(run(c).out, /marked upcoming/);
+  assert.equal(run(c,{season:2026,games:[g]}).code, 0);
+  assert.match(run(c,{season:2026,games:[{...g,away:"NYC"}]}).out, /marked upcoming/);
+  assert.match(run(c,{season:2026,games:[{...g,homeScore:null}]}).out, /marked upcoming/);
+  m.phase = "regular";
+  assert.match(run(c,{season:2026,games:[g]}).out, /marked upcoming/);
 });

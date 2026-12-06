@@ -33,6 +33,7 @@
 const fs = require("fs");
 const { CURRENT_SEASON, seasonConfig, auxiliarySeasonMatches } = require("./src/season/catalog.js");
 const { goldenBootBrief, isGoalRace } = require("./src/editorial/golden-boot.js");
+const { seasonLocalDay } = require("./src/data/feed-season.js");
 
 const CACHE = "public/data/mls-cache.json";
 const OUT = "public/data/articles.json";
@@ -101,7 +102,7 @@ for (const m of matches) {
   if (!m.completed) continue;
   const d = new Date(m.date).getTime();
   if (isNaN(d) || d < cutoff) continue;
-  facts.recaps.push({ home: tn(m.home), away: tn(m.away), score: `${m.homeScore}-${m.awayScore}`, date: m.date.slice(0, 10) });
+  facts.recaps.push({ home: tn(m.home), away: tn(m.away), score: `${m.homeScore}-${m.awayScore}`, date: seasonLocalDay(m.date) });
 }
 
 // 2. Roster moves, departures, and arrivals via snapshot diff (v2)
@@ -194,6 +195,7 @@ STRICT RULES:
 - Never use em dashes or the words "delve", "testament", "landscape", "showcase", "underscore".
 - No emoji. No exclamation marks.
 - Do not cover the Golden Boot, scoring race, scoring charts, or who leads in total goals. The site generates that brief separately.
+- Match recap dates in the facts are Eastern Time calendar dates. Use them as supplied.
 - If the facts include matches, lead with a recap. If they include roster moves, departures, or arrivals, one brief covers the movement news. Otherwise write stat-race and table briefs.
 - Departures mean a player is no longer in the MLS record. The packet does not know where he went: use web search to confirm the destination. If confirmed, name it. If not confirmed, report only the departure and season line and say nothing at all about the destination: the phrase "destination unknown" and every variant of it is banned.
 

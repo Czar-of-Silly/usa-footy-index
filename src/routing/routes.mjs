@@ -19,6 +19,13 @@ export function playerSlugIndex(players, name = p => p.name, team = p => p.team,
   return { toSlug, fromSlug };
 }
 
+// A detail route accepts exactly one non-empty slug. Extra segments describe a
+// different, nonexistent page; the client and both servers must not discard them.
+export function hasExtraDetailSegments(pathname) {
+  const parts = pathname.split("/").filter(Boolean);
+  return parts.length > 2 && (parts[0] === "players" || parts[0] === "teams");
+}
+
 export const ROUTE_PATHS={front:"/",ask:"/ask",players:"/players",season:"/season-ratings",defense:"/defense",passing:"/passing",teams:"/teams",rankings:"/power-rankings",leaders:"/leaders",valuations:"/values",positions:"/positions",compare:"/compare",trade:"/trade-machine",matchup:"/matchup",matchups:"/matchups",playoffs:"/playoffs",methodology:"/methodology"};
 
 export const PATH_TABS=Object.fromEntries(Object.entries(ROUTE_PATHS).map(([k,v])=>[v,k]));

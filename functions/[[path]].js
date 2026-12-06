@@ -4,6 +4,8 @@
 // (see public/_routes.json). /api/* is handled by the more specific functions/api/*.js.
 import { classifySeasonParam, CURRENT_SEASON, seasonLabel, seasonRouteFile, withSeason } from "../src/analytics/archive.mjs";
 
+import { hasExtraDetailSegments } from "../src/routing/routes.mjs";
+
 const SITE = "https://usfootyindex.com";
 const SITE_NAME = "USA Footy Index";
 const DEFAULT_IMG = SITE + "/og-image.png";
@@ -58,7 +60,10 @@ export function metaFor(path, routes, search = "", archive = null, opts) {
   const season = seasonForSearch(search, opts);
   const compoundArchive = season !== CURRENT_SEASON && typeof season === "string";
 
-  if ((seg[0] === "players" || seg[0] === "teams") && seg[1]) {
+  if (hasExtraDetailSegments(path)) {
+    status = 404;
+    meta = { title: "Not found | " + SITE_NAME, desc: "That page does not exist in the Index.", url: SITE + withSeason(path, season, opts), image: DEFAULT_IMG, card: "summary_large_image", noindex: true };
+  } else if ((seg[0] === "players" || seg[0] === "teams") && seg[1]) {
     let slug;
     try { slug = decodeURIComponent(seg[1]); } catch {}
     const records = routes?.[seg[0]];
@@ -147,15 +152,16 @@ export function metaFor(path, routes, search = "", archive = null, opts) {
 export async function onRequest({ request, env }) {
   const url = new URL(request.url);
   const path = url.pathname.replace(/\/+$/, "") || "/";
-  // Static files never get a rewritten shell, even if _routes.json misses an extension.
-  if (/\.[a-z0-9]{2,5}$/i.test(path)) return env.ASSETS.fetch(request);
+  // Keep future assets out of the shell, but never treat a malformed deep link as a file.
+  const extraDetail = hasExtraDetailSegments(path);
+  if (!extraDetail && /\.(?:[a-z0-9]{2,5}|webmanifest)$/i.test(path)) return env.ASSETS.fetch(request);
   const shellReq = new Request(new URL("/", url.origin), { headers: request.headers, method: "GET" });
   const shell = await env.ASSETS.fetch(shellReq);
   if (!shell.ok) return shell;
 
   const seg = path.split("/").filter(Boolean);
   let routes = null, archive = null;
-  if ((seg[0] === "players" || seg[0] === "teams" || seg[0] === "matchup") && seg[1]) {
+  if (!extraDetail && (seg[0] === "players" || seg[0] === "teams" || seg[0] === "matchup") && seg[1]) {
     const season = seasonForSearch(url.search);
     const archivePlayer = seg[0] === "players" && season !== CURRENT_SEASON;
     const dataSeason = archivePlayer ? season : CURRENT_SEASON;

@@ -11,7 +11,7 @@
  {
   "kicker": "Matchday · Recaps",
   "headline": "San Jose runs riot; St. Louis edges LAFC 1-0",
-  "dek": "Three Dec. 3 results split between the coasts, with San Jose the most emphatic winner of the midweek slate.",
+  "dek": "Three Dec. 2 playoff results split between the coasts, with San Jose the most emphatic winner of the midweek slate.",
   "body": "New England beat Philadelphia 2-1 at home. St. Louis CITY SC held LAFC to a 1-0 result, the lone goal enough to settle matters at home. San Jose were the night's standout side, dismissing Houston Dynamo FC 3-1 at PayPal Park for the most decisive margin across all three fixtures.",
   "created": "2026-12-06T02:08:13.441Z",
   "status": "approved"
@@ -41,10 +41,10 @@
   "status": "approved"
  },
  {
-  "kicker": "December 3 · Results",
+  "kicker": "December 2 · Results",
   "headline": "San Jose puts three past Houston; St. Louis edges LAFC",
-  "dek": "Three Western Conference fixtures on December 3 produced a combined 10 goals, with the Earthquakes the biggest movers.",
-  "body": "San Jose Earthquakes beat Houston Dynamo FC 3-1 at home, the most emphatic result of the night. St. Louis CITY SC held on for a 1-0 win over LAFC, doing damage at the wrong end of the table for the visitors. In the East, New England Revolution took down Philadelphia Union 2-1 at Gillette Stadium, a narrow result that keeps pressure on both sides heading into the final stretch.",
+  "dek": "Three playoff fixtures on December 2 produced eight goals, with the Earthquakes winning by the widest margin.",
+  "body": "San Jose Earthquakes beat Houston Dynamo FC 3-1 at home, the most emphatic result of the night. St. Louis CITY SC held on for a 1-0 win over LAFC. In the East, the New England Revolution beat Philadelphia Union 2-1 at Gillette Stadium. All three home clubs won their deciding Round One games and advanced to the Conference Semifinals.",
   "created": "2026-12-06T01:23:53.329Z",
   "status": "pending"
  },
@@ -73,10 +73,10 @@
   "status": "pending"
  },
  {
-  "kicker": "Match Reports · Dec. 3",
+  "kicker": "Match Reports · Dec. 2",
   "headline": "San Jose, St. Louis, New England all win at home",
-  "dek": "Three home sides collected three points apiece on a clean sweep of Wednesday's MLS card.",
-  "body": "New England edged Philadelphia 2-1 at Gillette Stadium. St. Louis CITY SC held LAFC to a 1-0 result at CITYPARK, keeping the visitors off the scoresheet entirely. San Jose was the most emphatic, dismantling Houston Dynamo FC 3-1 at PayPal Park. The Earthquakes' margin was the widest of the night and the only result that crossed two goals of separation. All three road sides now have losses to account for from the midweek round.",
+  "dek": "All three home sides advanced from Wednesday's deciding Round One playoff games.",
+  "body": "New England edged Philadelphia 2-1 at Gillette Stadium. St. Louis CITY SC held LAFC to a 1-0 result at Energizer Park, keeping the visitors off the scoresheet. San Jose was the most emphatic, dismantling Houston Dynamo FC 3-1 at PayPal Park. The Earthquakes' two-goal margin was the widest of the night. All three winners advanced to the Conference Semifinals.",
   "created": "2026-12-06T00:59:16.402Z",
   "status": "pending"
  },

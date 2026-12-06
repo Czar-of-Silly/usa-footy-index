@@ -140,6 +140,16 @@ test("edge handler uses the deployed archive lookup and preserves crawler-facing
       assert.equal((await visit(href)).status, 404, href);
       assert.match(tags.get('meta[name="robots"]'), /noindex/, href);
     }
+    for (const href of ["/players/leo-messi/extra", "/teams/columbus-crew/extra/", "/players/cucho-hernandez/extra?season=2024", "/teams/columbus-crew/extra.json?season=2025"]) {
+      assert.equal((await visit(href)).status, 404, href);
+      assert.deepEqual(fetched, ["/"], "does not look up player/team details for an invalid path");
+      assert.match(tags.get('meta[name="robots"]'), /noindex/);
+      assert.equal(tags.get("title"), "Not found | USA Footy Index");
+      assert.equal(tags.has("head"), false);
+      assert.equal(tags.get('link[rel="canonical"]'), site + href.replace(/\/$/, ""));
+    }
+    assert.equal((await visit("/teams/columbus-crew/")).status, 200, "trailing slash is still valid");
+    assert.equal((await visit("/players/cucho-hernandez/?season=2024")).status, 200, "archive deep link still works");
     assert.equal((await visit("/players/leo-messi")).status, 200);
     assert.deepEqual(fetched, ["/", "/data/routes.json"]);
     assert.match(tags.get("title"), /Leo Messi.*Grade/);
@@ -219,4 +229,22 @@ test("playoffs archive metadata never advertises the current bracket", () => {
   assert.equal(archived.meta.url, "https://usfootyindex.com/playoffs?season=2025");
   assert.equal(archived.meta.noindex, true);
   assert.match(metaFor("/playoffs", null).meta.desc, /best-of-three/);
+});
+
+test("malformed player/team detail URLs go through the shared client/server guard", () => {
+  const { hasExtraDetailSegments } = require("../src/routing/routes.mjs");
+  for (const p of ["/players/leo-messi/extra", "/teams/columbus-crew/extra/", "/players/cucho-hernandez/additional.json"]) {
+    assert.equal(hasExtraDetailSegments(p), true, p);
+    const cloudRoutes = require("../public/_routes.json");
+    assert.ok(!cloudRoutes.exclude.some(rule => new RegExp("^" + rule.split("*").map(part => part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join(".*") + "$").test(p)),
+      "Cloudflare sends the malformed detail URL to the function even when it ends in a file extension");
+  }
+  for (const p of ["/players", "/teams", "/players/leo-messi/", "/teams/columbus-crew/", "/matchup/clb-v-cin", "/data/a.json"]) {
+    assert.equal(hasExtraDetailSegments(p), false, p);
+  }
+  const app = fs.readFileSync(path.join(ROOT, "src/app.jsx"), "utf8");
+  assert.match(app, /hasExtraDetailSegments\(window\.location\.pathname\)\?"not-found"/);
+  assert.match(app, /if\(hasExtraDetailSegments\(path\)\)\{t="not-found";drillPending\.current=null;setSel\(null\)/);
+  assert.match(app, /if\(tab==="not-found"\)return window\.location\.pathname\+window\.location\.search/);
+  assert.match(app, /tab==="not-found"&&<section aria-labelledby="not-found-title"/);
 });
