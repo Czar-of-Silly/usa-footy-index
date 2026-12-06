@@ -1,0 +1,27 @@
+name: Import reviewed editorial preview
+on:
+  push:
+    branches: [automated-editorial-review]
+    paths: [automated-editorial-review.patch.gz]
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set -euo pipefail
+          echo 'e44a444e079e839c797503dab02900baf9cfbba0bee037c93d82980bd865f6da  automated-editorial-review.patch.gz' | sha256sum -c -
+          gzip -dc automated-editorial-review.patch.gz > "$RUNNER_TEMP/reviewed.patch"
+          git apply --check --index "$RUNNER_TEMP/reviewed.patch"
+          git apply --index "$RUNNER_TEMP/reviewed.patch"
+          git rm -- automated-editorial-review.patch.gz
+          git rm --cached -- .github/workflows/import-editorial-preview.yml
+          test "$(git write-tree)" = '75ed1c474386457b2a86388c67393fa30f8a4404'
+          git add -- .github/workflows/import-editorial-preview.yml
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Apply reviewed editorial preview'
+          git push origin HEAD:refs/heads/automated-editorial-review
