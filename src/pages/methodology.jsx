@@ -105,7 +105,7 @@ export function MethodologyView({season,currentSeason,cacheMeta,pipeStatus,rankH
     {P(<>The Index is independent and not affiliated with Major League Soccer, its clubs, or any data provider.</>)}
 
     {H("Update schedule","schedule")}
-    {P(<>The record refreshes the morning after each MLS match day: <b>Sunday, Wednesday, Thursday and Saturday at 7:00 AM ET</b>. Each run re-fetches every source, validates the cache (bad dates, duplicates, missing fields, impossible tables and fixtures wrongly marked upcoming all block the publish), snapshots the rankings, regenerates player and match pages, rebuilds the sitemap and then attempts the briefs. A separate Tuesday job drafts the newsletter. Next refresh: <b>{nxt?fmtETTime(nxt):"—"}</b>.</>)}
+    {P(<>The record refreshes the morning after each MLS match day: <b>Sunday, Wednesday, Thursday and Saturday at 7:00 AM ET</b>. Each run re-fetches every source, validates the cache (bad dates, duplicates, missing fields, impossible tables and fixtures wrongly marked upcoming all block the publish), snapshots the rankings, regenerates player and match pages, rebuilds the sitemap and then attempts the briefs. Next refresh: <b>{nxt?fmtETTime(nxt):"—"}</b>.</>)}
 
     {H("Limitations","limits")}
     <ul style={{fontFamily:T.serif,fontSize:15,lineHeight:1.65,color:T.text,paddingLeft:22,margin:"0 0 12px"}}>
