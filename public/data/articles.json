@@ -1,5 +1,37 @@
 [
  {
+  "kicker": "Match Day · Dec. 3",
+  "headline": "Revolution, Earthquakes, St. Louis Win at Home",
+  "dek": "New England, San Jose, and St. Louis CITY SC each secured three points on Wednesday, with the Earthquakes putting up the biggest number.",
+  "body": "New England edged Philadelphia 2-1 at Gillette Stadium. St. Louis CITY SC held LAFC to a 1-0 result, keeping the visitors off the board entirely. San Jose did the most damage, posting a 3-1 defeat of Houston Dynamo FC at PayPal Park. Three home wins from three matches on the night.",
+  "created": "2026-12-06T00:13:33.826Z",
+  "status": "pending"
+ },
+ {
+  "kicker": "Roster Moves · Departures",
+  "headline": "Austin Shed Two Veterans; D.C. Loses Stroud",
+  "dek": "Five players leave MLS rosters this cycle, headlined by a pair of exits from a rebuilding Austin FC.",
+  "body": "Austin FC parted ways with midfielder Ilie Sánchez, whose 2027 contract option was declined after 1,409 minutes this season, and center back Brendan Hines-Ike, who departed as a free agent following 1,920 minutes of service. D.C. United declined the contract option on winger Jared Stroud, who logged 719 minutes in 2026. All three are free agents. No confirmed destinations have been announced for any of the trio.",
+  "created": "2026-12-06T00:13:33.826Z",
+  "status": "pending"
+ },
+ {
+  "kicker": "Stat Race · Golden Boot",
+  "headline": "Messi Leads Musa by Four, Surridge One Back",
+  "dek": "Inter Miami's forward holds a clear edge at the top, but Dallas and Nashville keep the race alive.",
+  "body": "Leo Messi of Inter Miami CF leads the Golden Boot race with 26 goals. FC Dallas forward Petar Musa sits second at 22. Sam Surridge of Nashville SC is one behind at 21. In assists, three players are knotted at 13: Evander (FC Cincinnati), Cristian Espinoza (Nashville SC), and Albert Rusnák (Seattle Sounders FC). The assist table is as tight as the league gets.",
+  "created": "2026-12-06T00:13:33.826Z",
+  "status": "pending"
+ },
+ {
+  "kicker": "Standings · Conference Leaders",
+  "headline": "Nashville's Defense Anchors the East; Vancouver Leads West",
+  "dek": "The Heron hold a commanding Eastern lead on 77 points, while Vancouver's attack fuels a tighter Western race.",
+  "body": "Nashville SC top the Eastern Conference at 77 points on a 23-8-3 record, with 71 goals scored and only 25 conceded, the best defensive record in MLS. Vancouver Whitecaps lead the West with 64 points, a 19-7-8 mark, and 74 goals for. Inter Miami CF own the league's highest goal total at 80. Nashville's 25 goals allowed also stands as the best defense in the league.",
+  "created": "2026-12-06T00:13:33.826Z",
+  "status": "pending"
+ },
+ {
   "kicker": "Match Reports · Dec. 3",
   "headline": "Revolution, St. Louis, San Jose win on three-game night",
   "dek": "New England edged Philadelphia, St. Louis shut out LAFC, and San Jose routed Houston in Wednesday's MLS card.",
@@ -61,38 +93,6 @@
   "dek": "Houston's striker is the league's most prolific finisher relative to chance quality; Chicago's forward is its biggest underachiever.",
   "body": "Houston Dynamo FC's Guilherme has scored 16 goals against an xG of 7.1, a positive difference of 8.9, the largest over-performance in MLS this season. New York City FC's Nicolás Fernández is second with 15 goals against an xG of 9.7, a gap of plus-5.3. At the other end, Chicago Fire FC's Philip Zinckernagel has 6 goals from an xG of 11.0, a shortfall of minus-5.0. Red Bull New York's Julian Hall is also in deficit: 11 goals, xG of 15.9, minus-4.9.",
   "created": "2026-10-21T15:51:51.684Z",
-  "status": "approved"
- },
- {
-  "kicker": "Match Week · Results",
-  "headline": "Nashville, Miami, Toronto lead a 29-game swing",
-  "dek": "Fourteen Eastern matches and fifteen Western contests reshaped the playoff picture across Oct. 14-18.",
-  "body": "Nashville SC hammered Sporting Kansas City 4-0 at home and drew 1-1 at San Jose to close the week. Inter Miami beat Atlanta United twice, 2-0 and 3-1, with New York City FC on the wrong end of a 2-0 loss at Miami before holding LAFC to a 1-1 draw. Toronto FC drew 3-3 at home with Orlando then won 2-0 at Red Bull New York. Philadelphia Union dropped 1-3 at Chicago before drawing 2-2 with Charlotte. LA Galaxy beat Portland 2-0 and drew 2-2 with San Diego. LAFC defeated Austin 3-1. Portland and Colorado played to a 0-0 draw, as did St. Louis and Vancouver.",
-  "created": "2026-10-18T14:21:02.388Z",
-  "status": "approved"
- },
- {
-  "kicker": "Roster Move · Departure",
-  "headline": "Herrington exits Colorado for Hull City",
-  "dek": "The 18-year-old defender logged 1,650 minutes for the Rapids before a Premier League move ended his MLS stint.",
-  "body": "Colorado Rapids defender Lucas Herrington has transferred to Hull City of the English Premier League, the club confirmed in August. Herrington accumulated 1,650 minutes for Colorado this season before departing. The deal represents the largest transfer fee the Rapids have ever received and the highest fee for any defender in MLS history. Colorado retains a percentage of future sell-on rights.",
-  "created": "2026-10-18T14:21:02.388Z",
-  "status": "pending"
- },
- {
-  "kicker": "Golden Boot · Race",
-  "headline": "Musa holds a one-goal lead at the top",
-  "dek": "FC Dallas striker Petar Musa sits on 20 goals with Milan Iloski and Rafael Navarro close behind.",
-  "body": "Petar Musa of FC Dallas leads the scoring race with 20 goals. Philadelphia Union's Milan Iloski is one back at 19, while St. Louis CITY SC's Rafael Navarro sits third with 18. In assists, San Diego FC's Anders Dreyer leads at 12. Nashville SC's Cristian Espinoza and Seattle's Albert Rusnák are tied at 11. On the tackle charts, Vancouver's Andrés Cubas dominates at 109, with Inter Miami's Yannick Bright second at 77 and D.C. United's Silvan Hefti third at 76.",
-  "created": "2026-10-18T14:21:02.388Z",
-  "status": "approved"
- },
- {
-  "kicker": "Standings · Snapshot",
-  "headline": "Nashville's defense makes the East a one-horse race",
-  "dek": "The Eastern leader holds a 67-point total with the league's stingiest back line; the West remains tightly contested.",
-  "body": "Nashville SC lead the Eastern Conference with 67 points on a 20W-7D-3L record, having conceded only 23 goals, the best defensive mark in the league. Their attack has produced 64 goals. In the West, Vancouver Whitecaps top the table at 55 points, 16W-7D-7L. Inter Miami CF carry the league's sharpest attack at 73 goals for the season. In the xG tables, Houston's Guilherme leads overperformers at plus-8.9 (16 goals, 7.1 xG), while Chicago's Philip Zinckernagel is the biggest underperformer at minus-5.0 (6 goals, 11.0 xG).",
-  "created": "2026-10-18T14:21:02.388Z",
   "status": "approved"
  }
 ]
