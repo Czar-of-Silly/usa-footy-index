@@ -1,99 +1,35 @@
 [
  {
+  "key": "results",
+  "kicker": "Matchday · Final scores",
+  "headline": "Playoff results · Dec 5",
+  "dek": "1 verified final score on Dec 5 (Eastern time).",
+  "body": "New England Revolution 2–1 Columbus Crew.",
+  "created": "2026-12-06T00:30:00.000Z",
+  "status": "approved",
+  "editorialSource": "verified-data",
+  "season": 2026
+ },
+ {
+  "key": "assists",
+  "kicker": "Stat race · Assists",
+  "headline": "3-way tie at 13 assists",
+  "dek": "Albert Rusnák, Cristian Espinoza, and Evander share the lead with 13 regular-season assists.",
+  "body": "Albert Rusnák (Seattle Sounders FC): 13; Cristian Espinoza (Nashville SC): 13; Evander (FC Cincinnati): 13. These are season totals, not a match-by-match comparison.",
+  "created": "2026-12-06T02:06:19.252Z",
+  "status": "approved",
+  "editorialSource": "verified-data",
+  "season": 2026
+ },
+ {
   "key": "golden-boot",
   "kicker": "Stat Race · Golden Boot",
   "headline": "Leo Messi leads with 26 goals",
   "dek": "Leo Messi has 26 goals, 4 clear of Petar Musa.",
   "body": "Leo Messi has 26 goals, 4 clear of Petar Musa. The top totals in the season's MLS scoring table: Leo Messi (Inter Miami CF): 26; Petar Musa (FC Dallas): 22; Sam Surridge (Nashville SC): 21.",
   "status": "approved",
-  "created": "2026-12-06T02:06:19.252Z"
- },
- {
-  "kicker": "Matchday · Recaps",
-  "headline": "San Jose runs riot; St. Louis edges LAFC 1-0",
-  "dek": "Three Dec. 2 playoff results split between the coasts, with San Jose the most emphatic winner of the midweek slate.",
-  "body": "New England beat Philadelphia 2-1 at home. St. Louis CITY SC held LAFC to a 1-0 result, the lone goal enough to settle matters at home. San Jose were the night's standout side, dismissing Houston Dynamo FC 3-1 at PayPal Park for the most decisive margin across all three fixtures.",
-  "created": "2026-12-06T02:08:13.441Z",
-  "status": "approved"
- },
- {
-  "kicker": "Roster Moves · Departures",
-  "headline": "NYCFC lose captain Martins and veteran Parks",
-  "dek": "New York City FC confirmed two out-of-contract exits, shedding a combined 3,790 minutes from their 2026 roster.",
-  "body": "Thiago Martins, the club's captain and center back, departs after five seasons and 174 appearances across all competitions, logging 2,590 minutes in 2026. Midfielder Keaton Parks ends an eight-year stint with 228 all-competition appearances to his name, contributing 1,200 minutes this season. No next club has been confirmed for either player. CF Montréal midfielder Fabian Herbers also exits the league after 939 minutes in 2026; his next club has not been confirmed.",
-  "created": "2026-12-06T02:08:13.441Z",
-  "status": "pending"
- },
- {
-  "kicker": "Stat Race · Assists",
-  "headline": "Three-way tie at 13 assists with season done",
-  "dek": "Evander, Espinoza, and Rusnák finished level at the top of the assists table, setting up an offseason tiebreaker conversation.",
-  "body": "Evander of FC Cincinnati, Cristian Espinoza of Nashville SC, and Albert Rusnák of Seattle Sounders FC each finished the 2026 regular season with 13 assists. No player separated from the group at any point down the stretch. The three-way deadlock is the tightest the assists race has produced in recent memory and leaves the league's creative hierarchy unresolved heading into the postseason awards process.",
-  "created": "2026-12-06T02:08:13.441Z",
-  "status": "approved"
- },
- {
-  "kicker": "Table · Conference Standings",
-  "headline": "Nashville's defense anchors a dominant East lead",
-  "dek": "Nashville SC sit 13 points clear of Vancouver Whitecaps across conferences, conceding the fewest goals in the league.",
-  "body": "Nashville SC top the Eastern Conference with 77 points on a 23W-8D-3L record, scoring 71 and conceding just 25, the best defensive return in MLS. Vancouver Whitecaps lead the West on 64 points (19W-7D-8L), 13 behind Nashville overall. Inter Miami CF post the league's highest goal tally at 80, nine more than Vancouver, though their defensive numbers trail Nashville's by a considerable margin.",
-  "created": "2026-12-06T02:08:13.441Z",
-  "status": "approved"
- },
- {
-  "kicker": "December 2 · Results",
-  "headline": "San Jose puts three past Houston; St. Louis edges LAFC",
-  "dek": "Three playoff fixtures on December 2 produced eight goals, with the Earthquakes winning by the widest margin.",
-  "body": "San Jose Earthquakes beat Houston Dynamo FC 3-1 at home, the most emphatic result of the night. St. Louis CITY SC held on for a 1-0 win over LAFC. In the East, the New England Revolution beat Philadelphia Union 2-1 at Gillette Stadium. All three home clubs won their deciding Round One games and advanced to the Conference Semifinals.",
-  "created": "2026-12-06T01:23:53.329Z",
-  "status": "pending"
- },
- {
-  "kicker": "Roster · Departures",
-  "headline": "Galaxy shed Lozano and Yoshida; Montréal parts with Gillier",
-  "dek": "Two Galaxy veterans and a loaned goalkeeper exit MLS rosters as the offseason window opens.",
-  "body": "LA Galaxy declined to exercise their purchase option on Hirving Lozano, ending his loan stint at 639 minutes played this season and returning him to parent club San Diego FC. Fellow Galaxy defender Maya Yoshida, who logged 1,220 minutes in 2026, departs out of contract after three-and-a-half seasons as club captain. CF Montréal did not extend the loan of goalkeeper Thomas Gillier, who accumulated 1,951 minutes before a shoulder injury ended his campaign early. Gillier returns to Bologna, the Serie A club that holds his contract.",
-  "created": "2026-12-06T01:23:53.329Z",
-  "status": "pending"
- },
- {
-  "kicker": "xG · Conversion",
-  "headline": "Guilherme and Mercau beat the model; Hall owes the net 6.6 goals",
-  "dek": "The xG ledger shows two strikers cashing in well above expectation and two others falling short.",
-  "body": "Houston Dynamo's Guilherme leads the overperformers with 16 goals against an xG of 7.9, a gap of plus-8.1. NYCFC's Nicolás Fernández Mercau matches him at 16 goals with an xG of 10.3, running plus-5.7. On the other side, Red Bull New York's Julian Hall sits at 13 goals but has accumulated 19.6 xG, leaving 6.6 goals on the table. Chicago Fire's Philip Zinckernagel shows 7 goals against 12.3 xG, a shortfall of 5.3.",
-  "created": "2026-12-06T01:23:53.329Z",
-  "status": "approved"
- },
- {
-  "kicker": "Standings · Conference",
-  "headline": "Nashville's defense sets the pace in the East",
-  "dek": "The conference tables through December 3 show Nashville's lead built as much on the back line as on attack.",
-  "body": "Nashville SC top the Eastern Conference at 77 points on a 23W-8D-3L record. Their 25 goals allowed is the best defensive mark in MLS. Vancouver Whitecaps lead the West with 64 points, going 19W-7D-8L with 74 goals for and 34 against. Inter Miami CF own the best attack in the league at 80 goals scored, eight clear of Vancouver's conference-leading total.",
-  "created": "2026-12-06T01:23:53.329Z",
-  "status": "pending"
- },
- {
-  "kicker": "Match Reports · Dec. 2",
-  "headline": "San Jose, St. Louis, New England all win at home",
-  "dek": "All three home sides advanced from Wednesday's deciding Round One playoff games.",
-  "body": "New England edged Philadelphia 2-1 at Gillette Stadium. St. Louis CITY SC held LAFC to a 1-0 result at Energizer Park, keeping the visitors off the scoresheet. San Jose was the most emphatic, dismantling Houston Dynamo FC 3-1 at PayPal Park. The Earthquakes' two-goal margin was the widest of the night. All three winners advanced to the Conference Semifinals.",
-  "created": "2026-12-06T00:59:16.402Z",
-  "status": "pending"
- },
- {
-  "kicker": "Roster Moves · Departures",
-  "headline": "Galaxy shed two, Servania exits D.C. as free agent",
-  "dek": "Three players leave the MLS roster record, with the Galaxy losing a goalkeeper and a midfielder in the same cycle.",
-  "body": "Brandon Servania departs D.C. United after logging 2,206 minutes in 2026. The midfielder is now a free agent, his contract having expired. LA Galaxy's options on goalkeeper Novak Micovic and midfielder Pablo Ruiz were both declined. Micovic managed 558 minutes behind starter JT Marcinkowski this season. Ruiz, acquired from Real Salt Lake in September, finished the year with 936 minutes in Galaxy colors. No confirmed destinations have been announced for any of the three players.",
-  "created": "2026-12-06T00:59:16.402Z",
-  "status": "approved"
- },
- {
-  "kicker": "Standings · Conference Leaders",
-  "headline": "Nashville's defense defines the East; Vancouver leads West",
-  "dek": "The Eastern table-topper has conceded just 25 goals all season, a figure no club in either conference can match.",
-  "body": "Nashville SC lead the East on 77 points with a 23W-8D-3L record and 71 goals scored against only 25 allowed, the stingiest defense in MLS. Vancouver Whitecaps sit atop the West on 64 points, going 19W-7D-8L with 74 goals for and 34 against. Inter Miami CF own the league's best attack at 80 goals, while Nashville double as the best defensive side. The 13-point gap between the two conference leaders reflects how wide the balance of power remains across the divisions.",
-  "created": "2026-12-06T00:59:16.402Z",
-  "status": "approved"
+  "created": "2026-12-06T02:06:19.252Z",
+  "editorialSource": "verified-data",
+  "season": 2026
  }
 ]
