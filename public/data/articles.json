@@ -6,7 +6,39 @@
   "dek": "Leo Messi has 26 goals, 4 clear of Petar Musa.",
   "body": "Leo Messi has 26 goals, 4 clear of Petar Musa. The top totals in the season's MLS scoring table: Leo Messi (Inter Miami CF): 26; Petar Musa (FC Dallas): 22; Sam Surridge (Nashville SC): 21.",
   "status": "approved",
-  "created": "2026-12-06T00:57:24.891Z"
+  "created": "2026-12-06T01:21:53.480Z"
+ },
+ {
+  "kicker": "December 3 · Results",
+  "headline": "San Jose puts three past Houston; St. Louis edges LAFC",
+  "dek": "Three Western Conference fixtures on December 3 produced a combined 10 goals, with the Earthquakes the biggest movers.",
+  "body": "San Jose Earthquakes beat Houston Dynamo FC 3-1 at home, the most emphatic result of the night. St. Louis CITY SC held on for a 1-0 win over LAFC, doing damage at the wrong end of the table for the visitors. In the East, New England Revolution took down Philadelphia Union 2-1 at Gillette Stadium, a narrow result that keeps pressure on both sides heading into the final stretch.",
+  "created": "2026-12-06T01:23:53.329Z",
+  "status": "pending"
+ },
+ {
+  "kicker": "Roster · Departures",
+  "headline": "Galaxy shed Lozano and Yoshida; Montréal parts with Gillier",
+  "dek": "Two Galaxy veterans and a loaned goalkeeper exit MLS rosters as the offseason window opens.",
+  "body": "LA Galaxy declined to exercise their purchase option on Hirving Lozano, ending his loan stint at 639 minutes played this season and returning him to parent club San Diego FC. Fellow Galaxy defender Maya Yoshida, who logged 1,220 minutes in 2026, departs out of contract after three-and-a-half seasons as club captain. CF Montréal did not extend the loan of goalkeeper Thomas Gillier, who accumulated 1,951 minutes before a shoulder injury ended his campaign early. Gillier returns to Bologna, the Serie A club that holds his contract.",
+  "created": "2026-12-06T01:23:53.329Z",
+  "status": "pending"
+ },
+ {
+  "kicker": "xG · Conversion",
+  "headline": "Guilherme and Mercau beat the model; Hall owes the net 6.6 goals",
+  "dek": "The xG ledger shows two strikers cashing in well above expectation and two others falling short.",
+  "body": "Houston Dynamo's Guilherme leads the overperformers with 16 goals against an xG of 7.9, a gap of plus-8.1. NYCFC's Nicolás Fernández Mercau matches him at 16 goals with an xG of 10.3, running plus-5.7. On the other side, Red Bull New York's Julian Hall sits at 13 goals but has accumulated 19.6 xG, leaving 6.6 goals on the table. Chicago Fire's Philip Zinckernagel shows 7 goals against 12.3 xG, a shortfall of 5.3.",
+  "created": "2026-12-06T01:23:53.329Z",
+  "status": "approved"
+ },
+ {
+  "kicker": "Standings · Conference",
+  "headline": "Nashville's defense sets the pace in the East",
+  "dek": "The conference tables through December 3 show Nashville's lead built as much on the back line as on attack.",
+  "body": "Nashville SC top the Eastern Conference at 77 points on a 23W-8D-3L record. Their 25 goals allowed is the best defensive mark in MLS. Vancouver Whitecaps lead the West with 64 points, going 19W-7D-8L with 74 goals for and 34 against. Inter Miami CF own the best attack in the league at 80 goals scored, eight clear of Vancouver's conference-leading total.",
+  "created": "2026-12-06T01:23:53.329Z",
+  "status": "pending"
  },
  {
   "kicker": "Match Reports · Dec. 3",
@@ -61,22 +93,6 @@
   "headline": "Revolution, St. Louis, San Jose win on three-game night",
   "dek": "New England edged Philadelphia, St. Louis shut out LAFC, and San Jose routed Houston in Wednesday's MLS card.",
   "body": "New England Revolution defeated Philadelphia Union 2-1 at home. St. Louis CITY SC held LAFC to a 1-0 result, the only shutout of the night. San Jose Earthquakes were the most emphatic, beating Houston Dynamo FC 3-1. The three results settled across both conferences, adding pressure to clubs still calculating postseason arithmetic with the table set.",
-  "created": "2026-12-05T23:20:55.429Z",
-  "status": "approved"
- },
- {
-  "kicker": "xG · Finishing Rates",
-  "headline": "Guilherme runs 8.1 goals above xG; Hall sits 6.6 below",
-  "dek": "Houston's Guilherme is the league's most prolific finisher relative to chance quality; New York's Julian Hall has left the most on the table.",
-  "body": "Guilherme of Houston Dynamo FC has scored 16 goals against an xG of 7.9, running 8.1 above expectation, the widest positive gap in MLS. Chicago Fire FC's Maren Haile-Selassie is second on that list at plus-5.5, with 13 goals from an xG of 7.5. At the other end, Red Bull New York's Julian Hall has 13 goals but an xG of 19.6, a shortfall of 6.6. Chicago's Philip Zinckernagel sits at minus-5.3, with seven goals from an xG of 12.3.",
-  "created": "2026-12-05T23:20:55.429Z",
-  "status": "approved"
- },
- {
-  "kicker": "Table · Conference Leaders",
-  "headline": "Nashville dominant in East; Vancouver holds Western edge",
-  "dek": "Nashville SC's defensive record is the best argument for a Supporters' Shield run; Inter Miami CF leads all clubs in goals scored.",
-  "body": "Nashville SC lead the Eastern Conference on 77 points, a 23W-8D-3L record built on 71 goals scored and just 25 conceded, the stingiest defense in MLS. Vancouver Whitecaps top the West on 64 points at 19W-7D-8L, with 74 goals for and 34 against. Inter Miami CF hold the league's best attack on 80 goals, 9 more than any other club in either conference.",
   "created": "2026-12-05T23:20:55.429Z",
   "status": "approved"
  }
