@@ -3,29 +3,29 @@
  "note": "Snapshot of shipped behaviour before the Phase 5.3 source split. Regenerate only when a behaviour change is intended and reviewed.",
  "players": {
   "elite forward": {
-   "key": "Leo Messi|MIA",
-   "mins": 1740,
+   "key": "Denis Bouanga|LAFC",
+   "mins": 2010,
    "pos": "Forward",
    "grades": {
     "overall": 99,
     "attack": 99,
-    "passing": 84,
-    "defense": 66,
+    "passing": 71,
+    "defense": 71,
     "creativity": 99,
-    "carrying": 84
+    "carrying": 83
    }
   },
   "average forward": {
-   "key": "Bryan Ramírez|CIN",
-   "mins": 1590,
+   "key": "Erik Thommy|LA",
+   "mins": 990,
    "pos": "Forward",
    "grades": {
-    "overall": 76.7,
-    "attack": 75,
-    "passing": 80,
-    "defense": 78,
-    "creativity": 85,
-    "carrying": 77
+    "overall": 77.1,
+    "attack": 83,
+    "passing": 64,
+    "defense": 56,
+    "creativity": 81,
+    "carrying": 86
    }
   },
   "low-rated forward": {
@@ -33,38 +33,38 @@
    "mins": 1620,
    "pos": "Forward",
    "grades": {
-    "overall": 36.4,
+    "overall": 37.2,
     "attack": 44,
-    "passing": 45,
+    "passing": 47,
     "defense": 26,
     "creativity": 35,
-    "carrying": 33
+    "carrying": 39
    }
   },
   "elite midfielder": {
-   "key": "Marcel Hartel|STL",
-   "mins": 1380,
+   "key": "Carles Gil|NE",
+   "mins": 2160,
    "pos": "Midfielder",
    "grades": {
     "overall": 99,
     "attack": 99,
-    "passing": 80,
-    "defense": 77,
+    "passing": 99,
+    "defense": 58,
     "creativity": 99,
-    "carrying": 87
+    "carrying": 99
    }
   },
   "average midfielder": {
-   "key": "Aníbal Godoy|SD",
-   "mins": 1620,
+   "key": "Cooper Sanchez|ATL",
+   "mins": 1830,
    "pos": "Midfielder",
    "grades": {
-    "overall": 70.4,
-    "attack": 53,
-    "passing": 88,
-    "defense": 66,
-    "creativity": 56,
-    "carrying": 79
+    "overall": 71,
+    "attack": 70,
+    "passing": 77,
+    "defense": 64,
+    "creativity": 73,
+    "carrying": 73
    }
   },
   "elite defender": {
@@ -72,25 +72,25 @@
    "mins": 1530,
    "pos": "Defender",
    "grades": {
-    "overall": 97.9,
+    "overall": 98.7,
     "attack": 99,
-    "passing": 64,
+    "passing": 65,
     "defense": 82,
     "creativity": 90,
-    "carrying": 63
+    "carrying": 69
    }
   },
   "average defender": {
-   "key": "Brendan Hines-Ike|ATX",
-   "mins": 1590,
+   "key": "Matt Miazga|CIN",
+   "mins": 1140,
    "pos": "Defender",
    "grades": {
-    "overall": 73.2,
-    "attack": 60,
-    "passing": 71,
-    "defense": 64,
-    "creativity": 42,
-    "carrying": 59
+    "overall": 73.9,
+    "attack": 63,
+    "passing": 78,
+    "defense": 65,
+    "creativity": 51,
+    "carrying": 64
    }
   },
   "goalkeeper": {
@@ -111,12 +111,12 @@
    "mins": 30,
    "pos": "Midfielder",
    "grades": {
-    "overall": 74.7,
+    "overall": 75.6,
     "attack": 86,
-    "passing": 63,
+    "passing": 67,
     "defense": 70,
     "creativity": 75,
-    "carrying": 71
+    "carrying": 72
    }
   },
   "partial stats": {
@@ -124,9 +124,9 @@
    "mins": 2070,
    "pos": "Goalkeeper",
    "grades": {
-    "overall": 66.3,
+    "overall": 70.4,
     "attack": 65,
-    "passing": 56,
+    "passing": 74,
     "defense": 42,
     "creativity": 59,
     "carrying": 65
@@ -137,23 +137,23 @@
    "mins": 930,
    "pos": "Defender",
    "grades": {
-    "overall": 46.1,
+    "overall": 47.8,
     "attack": 56,
-    "passing": 51,
+    "passing": 53,
     "defense": 41,
     "creativity": 44,
-    "carrying": 54
+    "carrying": 62
    }
   }
  },
  "distribution": {
   "n": 877,
-  "min": 36.4,
-  "p25": 60.6,
-  "median": 70.6,
-  "p75": 80.4,
+  "min": 37.2,
+  "p25": 61.6,
+  "median": 71.2,
+  "p75": 80.8,
   "max": 99,
-  "sumOverall": 61561.6
+  "sumOverall": 62374.2
  },
  "form": {
   "forward": {
@@ -256,12 +256,12 @@
  "powerRank": {
   "CHI": 10,
   "CLB": 21,
-  "NE": 8,
+  "NE": 7,
   "RBNY": 26,
   "DC": 27,
   "TOR": 23,
   "MTL": 29,
-  "PHI": 7,
+  "PHI": 8,
   "ORL": 12,
   "NYC": 19,
   "CIN": 24,
@@ -269,14 +269,14 @@
   "NSH": 1,
   "MIA": 2,
   "CLT": 6,
-  "COL": 15,
+  "COL": 13,
   "DAL": 4,
   "SKC": 30,
   "LA": 17,
-  "SJ": 13,
+  "SJ": 14,
   "RSL": 25,
   "HOU": 9,
-  "POR": 14,
+  "POR": 15,
   "SEA": 20,
   "VAN": 3,
   "MIN": 22,

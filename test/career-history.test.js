@@ -16,7 +16,7 @@ function rawFor(yr) { const p = path.join(ROOT, CACHES[yr]); return fs.existsSyn
 // The history loader from src/app.jsx, reproduced through the same canonical functions it calls.
 function seasonIndex(yr) {
   const raw = rawFor(yr); if (!raw) return null;
-  const validated = raw.filter(r => r && r.n && r.t && typeof r.n === "string").map(E.validatePlayer);
+  const validated = raw.filter(r => r && r.n && r.t && typeof r.n === "string").map(r => E.validatePlayer(r, { archive: yr !== A.CURRENT_SEASON }));
   const inter = validated.map(E.preparePlayerForGrading);
   const grades = E.computeGrades(inter.filter(p => (p.raw.m || 0) >= 1));
   const rankRows = inter.filter(p => grades[p.id]).map(p => ({ key: p.id, pos: A.posGroupKey(p), ov: grades[p.id].overall }));

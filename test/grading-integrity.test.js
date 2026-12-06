@@ -13,8 +13,8 @@ test("validatePlayer preserves passPerf (was silently dropped before Grading Int
   assert.equal(v.passPerf, 12.5);
   assert.equal(E.preparePlayerForGrading(v, 0).passPerfV, 12.5);
 });
-test("passPerf still clamps to its declared range and defaults when absent", () => {
-  assert.equal(E.validatePlayer({ n: "X", t: "ATL", m: 1000, passPerf: 999 }).passPerf, 50);
+test("passPerf preserves signed provider totals and defaults when absent", () => {
+  assert.equal(E.validatePlayer({ n: "X", t: "ATL", m: 1000, passPerf: 83.5 }).passPerf, 83.5);
   assert.equal(E.validatePlayer({ n: "X", t: "ATL", m: 1000 }).passPerf, 0);
 });
 
@@ -59,11 +59,11 @@ test("prgc90 no longer appears in the Carrying formula (was an exact duplicate o
   const src = fs.readFileSync(path.join(ROOT, "src/grading/engine.mjs"), "utf8");
   const carLine = src.match(/const car=wsum\(\[[\s\S]*?\]\);/)[0];
   assert.doesNotMatch(carLine, /ofPrgc/, "prgc90 term removed from Carrying");
-  assert.match(carLine, /ofDrb/, "drb90 (the surviving nutmegs-based term) still present");
+  assert.match(carLine, /ofDrb/, "the real archive successful-dribble term is still present");
 });
 test("changing prgc90 alone no longer moves a player's Carrying grade (dead input)", () => {
-  const base = (over = {}) => E.validatePlayer({ n: "p", t: "T", m: 1800, prgc: 10, drb: 10, ...over });
-  const pool = Array.from({ length: 20 }, (_, i) => E.validatePlayer({ n: "p" + i, t: "T", m: 1800, prgc: 5 + i, drb: 5 + i }));
+  const base = (over = {}) => E.validatePlayer({ n: "p", t: "T", m: 1800, prgc: 10, drb: 10, ...over }, { archive: true });
+  const pool = Array.from({ length: 20 }, (_, i) => E.validatePlayer({ n: "p" + i, t: "T", m: 1800, prgc: 5 + i, drb: 5 + i }, { archive: true }));
   const a = base({ n: "a", prgc: 5 }), b = base({ n: "b", prgc: 95 }); // same drb, wildly different prgc
   const inter = [...pool, a, b].map(E.preparePlayerForGrading);
   const grades = E.computeGrades(inter);
@@ -85,7 +85,7 @@ test("PROV badge markup exists on Player Grades, the player page header, and My 
   const club = fs.readFileSync(path.join(ROOT, "src/pages/my-club.jsx"), "utf8");
   for (const [name, src] of [["Player Grades (app.jsx)", app], ["player modal", modal], ["My Club", club]]) {
     assert.match(src, /Provisional — under 450 minutes played/, name + " has the PROV badge");
-    assert.match(src, /\(p\.mins\|\|0\)<450/, name + " gates it on <450 minutes");
+    assert.match(src, /p\.rated&&p\.mins<450|\(p\.mins\|\|0\)<450/, name + " gates it on <450 minutes");
   }
 });
 test("build-routes.js flags <450-minute players as provisional in routes.json", () => {

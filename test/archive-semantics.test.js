@@ -269,7 +269,7 @@ test("src/app.jsx is wired to the archive semantics module rather than keeping i
   const app = fs.readFileSync(path.join(ROOT, "src/app.jsx"), "utf8");
   assert.match(app, /from "\.\/analytics\/archive\.mjs"/, "app imports the module");
   assert.match(app, /totalAssists:sumStrict\(tp,"assists"\)/, "club assist totals use the strict sum");
-  assert.match(app, /buildPercentiles\(players,PCT_KEYS\)/, "percentiles come from the module");
+  assert.match(app, /buildPercentiles\(ratedPlayers,PCT_KEYS\)/, "percentiles come from the module");
   assert.match(app, /profileSimilarity\(src,pr,keys\)/, "Similar Players uses the missing-metric-safe distance");
   assert.match(app, /goalContribution\(p\.goals,p\.assists\)/, "Season Rating uses the honest contribution");
   assert.match(app, /impactPerGame\(p,gamesPlayed\)/, "Impact/90 uses the reduced-input-aware helper");

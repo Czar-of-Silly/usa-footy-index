@@ -21,3 +21,25 @@ export function meanKnownAge(players) {
   }
   return count ? (sum / count).toFixed(1) : null;
 }
+
+// These raw cache fields carry their own coverage. Do not take values from the
+// grading adapter: it supplies defaults and accepts legacy archive aliases.
+const knownCount = value => typeof value === "number" && Number.isInteger(value) && value >= 0 ? value : null;
+
+export function playerDisplayMetrics(row, currentSeason) {
+  return {
+    mins: knownCount(row.m),
+    difficultPasses: currentSeason ? knownCount(row.dfp) : null,
+    nutmegs: currentSeason ? knownCount(row.nut) : null,
+    fouls: knownCount(row.fl),
+    yellowCards: knownCount(row.yc),
+    redCards: knownCount(row.rc),
+    matchLog: Array.isArray(row.matchLog) ? row.matchLog : [],
+    matchLogCoverage: row.matchLogCoverage ?? null,
+    games: currentSeason ? knownCount(row.games) : null,
+  };
+}
+
+export function hasPlayed(player, minMinutes = 0) {
+  return Number.isFinite(player.mins) && player.mins > 0 && player.mins >= minMinutes;
+}
