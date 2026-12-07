@@ -5,6 +5,7 @@ const path = require("path");
 const https = require("https");
 const { gunzipSync } = require("node:zlib");
 const { applyMarketValues, freshDate, validDate } = require("./src/data/market-values.js");
+const { acceptMarketDownload, assertPublishedMarket } = require("./src/data/market-refresh-integrity.js");
 const { requireFeedSeason } = require("./src/data/feed-season.js");
 
 // Mirrors documented in dcaribou/transfermarkt-datasets.
@@ -109,6 +110,8 @@ function withValuationDates(entries, history, today) {
 const unzip = buf=>gunzipSync(buf,{maxOutputLength:100_000_000});
 async function main() {
   const today = new Date().toISOString().slice(0,10);
+  const season = requireFeedSeason().id;
+  const cache = JSON.parse(fs.readFileSync(MLS_CACHE,"utf8"));
   let store = null;
   try {
     const saved = JSON.parse(fs.readFileSync(MV_CACHE,"utf8"));
@@ -117,28 +120,33 @@ async function main() {
   if (!process.argv.includes("--cache-only") &&
       (process.argv.includes("--force") || !freshDate(store?.historyCheckedAt,Date.now(),MAX_AGE_DAYS))) {
     try {
-      let entries = fromCsv(unzip(await download(PLAYERS_URL)));
-      let historyCheckedAt = null;
-      try {
-        entries = withValuationDates(entries, unzip(await download(VALUATIONS_URL)),today);
-        historyCheckedAt = today;
-      } catch(e) {
-        console.warn("Valuation history unavailable; preserving verified dates only: "+e.message);
-        const prior = new Map((store?.entries ?? []).filter(e=>e.playerId).map(e=>[e.playerId,e]));
-        entries = entries.map(e=>{
-          const p = prior.get(e.playerId);
-          return {...e,valuationAsOf:p && p.mvEur===e.mvEur ? validDate(p.valuationAsOf) : null};
-        });
+      const summary = fromCsv(unzip(await download(PLAYERS_URL)));
+      const entries = withValuationDates(summary,unzip(await download(VALUATIONS_URL)),today);
+      const next = acceptMarketDownload(store,entries,today,season,EUR_TO_USD);
+      if (store && (store.season == null || store.season === season) && cache.season === season) {
+        // Compare the competing snapshots on the same current roster. Even a
+        // small loss inside aggregate tolerances must not erase an exact match.
+        const preview = store => {
+          const result = {season,players:cache.players.map(p=>({...p}))};
+          applyMarketValues(result,store);
+          return result;
+        };
+        assertPublishedMarket(preview(next),next,preview(store),store);
       }
-      store = {checkedAt:today,historyCheckedAt,source:"dcaribou/transfermarkt-datasets",eurToUsd:EUR_TO_USD,
-        count:entries.length,dated:entries.filter(e=>e.valuationAsOf).length,entries};
-      fs.writeFileSync(MV_CACHE,JSON.stringify(store,null,1));
+      // Rename only after successful validation and write. Keep the on-disk
+      // and in-memory accepted stores unchanged on any failure.
+      const temp = MV_CACHE + "." + process.pid + ".tmp";
+      try {
+        fs.writeFileSync(temp,JSON.stringify(next,null,1));
+        fs.renameSync(temp,MV_CACHE);
+      } finally {
+        fs.rmSync(temp,{force:true});
+      }
+      store = next;
     } catch(e) {
-      console.warn("Market-value player download failed; applying last verified store only: "+e.message);
+      console.warn("Market-value snapshot not accepted; applying last verified store only: "+e.message);
     }
   }
-  const cache = JSON.parse(fs.readFileSync(MLS_CACHE,"utf8"));
-  const season = requireFeedSeason().id;
   const matched = applyMarketValues(cache,store);
   const json = JSON.stringify(cache);
   fs.writeFileSync(MLS_CACHE,json);

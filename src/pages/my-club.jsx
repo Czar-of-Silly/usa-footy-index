@@ -8,7 +8,7 @@ import { HomePlayoffSlate } from "./home-playoff-slate.jsx";
 import { MLS_TEAMS } from "../data/teams.mjs";
 import { T, gc } from "../theme.mjs";
 import { useState } from "../ui/runtime.jsx";
-import { fmtETTime } from "../util/format.mjs";
+import { fmtET, fmtETTime } from "../util/format.mjs";
 
 // ─── MY CLUB (Phase 4d) ───────────────────────────────────────────────
 export const MYCLUB_KEY="usfi:myClub";
@@ -38,16 +38,17 @@ export function FollowClubCTA({onPick,isMobile}){
   </div>;
 }
 
-export function MyClubDesk({abbr,teams,standings,matches,players,logos,isMobile,onChange,onPlayer,onTeam,onMatchup,onCard,verifiedForm,playoffGames,powerRank}){
+export function MyClubDesk({abbr,teams,standings,players,logos,isMobile,onChange,onPlayer,onTeam,onMatchup,onCard,verifiedForm,playoffGames,powerRank,homeRegular}){
   const t=teams.find(x=>x.abbr===abbr)||MLS_TEAMS.find(x=>x.abbr===abbr);
   if(!t)return null;
   const s=standings.find(x=>x.team===abbr)||{};
   const tableRank=standingsOrder.standingsRankMap(standings).get(abbr)??null;
   const gradeRank=(()=>{const o=[...teams].filter(x=>x.overall!=null).sort((a,b)=>b.overall-a.overall).map(x=>x.abbr);const i=o.indexOf(abbr);return i<0?null:i+1;})();
   const now=Date.now();
-  const next=matches.filter(m=>!m.completed&&m.date&&(m.home===abbr||m.away===abbr)&&Date.parse(m.date)>now-3*3600e3&&!/postpon|cancel/i.test(m.status||"")).sort((a,b)=>a.date.localeCompare(b.date))[0]||null;
-  const recent=matches.filter(m=>m.completed&&m.date&&(m.home===abbr||m.away===abbr)).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,5).reverse();
-  const res=verifiedForm?.results??recent.map(m=>{const gf=m.home===abbr?+(m.homeScore||0):+(m.awayScore||0),ga=m.home===abbr?+(m.awayScore||0):+(m.homeScore||0);return gf>ga?"W":gf===ga?"D":"L";});
+  const next=homeRegular?.clubNext??null;
+  const recent=[...(homeRegular?.clubLatest??[])].reverse();
+  const last=recent.at(-1);
+  const res=verifiedForm?.results??recent.map(m=>{const gf=m.home===abbr?m.homeScore:m.awayScore,ga=m.home===abbr?m.awayScore:m.homeScore;return gf>ga?"W":gf===ga?"D":"L";});
   const playoffs=homePlayoffSlate(playoffGames,{club:abbr,now,limit:1});
   const hasPlayoffs=!!(playoffs.upcoming.length||playoffs.latest.length);
   const squad=players.filter(p=>p.team===abbr&&!p.departed&&p.rosterConfirmed!==false);
@@ -79,11 +80,11 @@ export function MyClubDesk({abbr,teams,standings,matches,players,logos,isMobile,
     </div>
     <div style={{display:"grid",gridTemplateColumns:isMobile?"1fr":"1.1fr 1fr 1fr",gap:isMobile?18:24,padding:isMobile?"14px 12px":"16px 18px"}}>
       <div>
-        {head(next?"Next regular-season match":hasPlayoffs?"MLS Cup Playoffs":"Regular-season fixtures")}
+        {head(next?"Next regular-season match":hasPlayoffs?"MLS Cup Playoffs":last?"Latest regular-season result":"Regular-season fixtures")}
         {next?<div>
           <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:8}}><TeamBadge abbr={opp} size={34} logo={logos[opp]}/><div><div style={{fontFamily:T.serif,fontWeight:700,fontSize:15,color:T.ink}}>{next.home===abbr?"vs ":"at "}{oppT?oppT.name:opp}</div><div style={{fontFamily:T.mono,fontSize:12,color:T.textDim}}>{fmtETTime(next.date)}{oppT&&oppT.overall!=null?` \u00b7 grade ${Math.round(oppT.overall)}`:""}</div></div></div>
           <div style={{display:"flex",gap:8,flexWrap:"wrap"}}><button onClick={()=>onMatchup(next.home,next.away)} style={{background:T.ink,border:"none",color:T.bg,padding:"6px 12px",cursor:"pointer",fontFamily:T.sans,fontWeight:600,fontSize:12,borderRadius:0}}>Match preview {"\u2192"}</button><CardButton small label="Preview card" onClick={()=>onCard(next)}/></div>
-        </div>:hasPlayoffs?<HomePlayoffSlate games={playoffGames} club={abbr} limit={1}/>:<div style={{fontFamily:T.serif,fontStyle:"italic",fontSize:13,color:T.textDim}}>No upcoming regular-season fixture on the schedule.</div>}
+        </div>:hasPlayoffs?<HomePlayoffSlate games={playoffGames} club={abbr} limit={1}/>:last?<div style={{fontFamily:T.mono,fontSize:13,color:T.ink}}>{playoffScoreLine(last)} · {fmtET(last.date)}</div>:<div style={{fontFamily:T.serif,fontStyle:"italic",fontSize:13,color:T.textDim}}>No upcoming regular-season fixture on the schedule.</div>}
         <div style={{marginTop:14}}><div style={{fontFamily:T.mono,fontSize:11,letterSpacing:1.2,color:T.textMute,marginBottom:6}}>{res.length?`REGULAR-SEASON FORM · LAST ${res.length}`:"REGULAR-SEASON FORM"}</div>
           <div style={{display:"flex",gap:4,alignItems:"center"}}>{res.length?res.map((r,i)=><span key={i} aria-label={r==="W"?"Win":r==="D"?"Draw":"Loss"} title={!verifiedForm&&recent[i]?recent[i].home+" "+recent[i].homeScore+"–"+recent[i].awayScore+" "+recent[i].away:undefined} style={{display:"inline-flex",alignItems:"center",justifyContent:"center",width:22,height:22,fontFamily:T.mono,fontWeight:700,fontSize:12,color:T.bg,background:r==="W"?T.green:r==="D"?T.textDim:T.red}}>{r}</span>):<span style={{fontFamily:T.serif,fontStyle:"italic",fontSize:12,color:T.textMute}}>Verified regular-season form unavailable</span>}</div></div>
       </div>
@@ -105,7 +106,7 @@ export function MyClubDesk({abbr,teams,standings,matches,players,logos,isMobile,
 
 
 // A short mobile entry point; the full desk remains available on demand.
-export function MobileMyClub({ abbr, matches, playoffGames, onPick, children }) {
+export function MobileMyClub({ abbr, homeRegular, playoffGames, onPick, children }) {
   const [open,setOpen] = useState(false);
   const club = MLS_TEAMS.find(t => t.abbr === abbr);
   if (!club) return <section aria-label="My Club" style={{margin:"8px 0 10px",padding:"9px 11px",border:`1px solid ${T.border}`,borderTop:`2px solid ${T.ink}`,background:T.surface}}>
@@ -115,15 +116,14 @@ export function MobileMyClub({ abbr, matches, playoffGames, onPick, children }) 
     </div>
   </section>;
   const now = Date.now();
-  const regular = matches.filter(m=>[m.home,m.away].includes(abbr)&&Number.isFinite(Date.parse(m.date)));
   const playoff = homePlayoffSlate(playoffGames,{club:abbr,now,limit:1});
-  const byDate = (a,b)=>Date.parse(a.date)-Date.parse(b.date);
-  const next = [...playoff.upcoming,...regular.filter(m=>!m.completed&&Date.parse(m.date)>=now&&/^(scheduled|pre[- ]?game|status_scheduled)$/i.test(m.status||""))].sort(byDate)[0];
-  const validScore = v => Number.isInteger(v)&&v>=0 || typeof v==="string"&&/^\d+$/.test(v);
-  const last = [...playoff.latest,...regular.filter(m=>m.completed&&[m.homeScore,m.awayScore].every(validScore))].sort((a,b)=>byDate(b,a))[0];
-  const inProgress = next?.inProgress;
-  const line = next ? (inProgress?"Live · ":"Next · ")+next.home+" vs "+next.away+(inProgress?"":" · "+fmtETTime(next.date))
-    : last ? "Last result · "+playoffScoreLine(last) : "No confirmed match on the schedule";
+  const byDate = (a,b)=>Date.parse(a.game.date)-Date.parse(b.game.date);
+  const withPhase = (game,phase)=>game?{game,phase}:null;
+  const candidates = (regular,postseason)=>[withPhase(regular,"regular-season"),withPhase(postseason,"playoff")].filter(Boolean);
+  const next = candidates(homeRegular?.clubNext,playoff.upcoming[0]).sort(byDate)[0];
+  const last = candidates(homeRegular?.clubLatest?.[0],playoff.latest[0]).sort((a,b)=>byDate(b,a))[0];
+  const line = next ? `${next.game.inProgress?"Live":"Next"} ${next.phase} match · ${next.game.home} vs ${next.game.away}${next.game.inProgress?"":" · "+fmtETTime(next.game.date)}`
+    : last ? `Last ${last.phase} result · ${playoffScoreLine(last.game)} · ${fmtET(last.game.date)}` : "No confirmed match on the schedule";
   return <section aria-label={"My club: "+club.name} style={{margin:"8px 0 10px",border:`1px solid ${T.border}`,borderTop:`2px solid ${T.ink}`,background:T.surface}}>
     <div style={{display:"grid",gridTemplateColumns:"minmax(0,1fr) auto",alignItems:"center",gap:6,padding:"6px 9px"}}>
       <div style={{minWidth:0,overflowWrap:"anywhere"}}>

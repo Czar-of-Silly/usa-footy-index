@@ -26,8 +26,8 @@ export function HomeReturn({ season, club, generated, matches, playoffs, players
   const changes = changesSinceVisit(previous, snapshot);
   if (!changes.length) return null;
   const copy = row => {
-    if (row.type === "result") return [row.feed === "playoffs" ? "New playoff result" : "New result", playoffScoreLine(row)];
-    if (row.type === "kickoff") return [row.feed === "playoffs" ? "Playoff kickoff" : "Confirmed kickoff", row.home + " vs " + row.away + " · " + fmtETTime(row.date)];
+    if (row.type === "result") return [row.feed === "playoffs" ? "New playoff result" : "New regular-season result", playoffScoreLine(row)];
+    if (row.type === "kickoff") return [row.feed === "playoffs" ? "Playoff kickoff" : "Regular-season kickoff", row.home + " vs " + row.away + " · " + fmtETTime(row.date)];
     return ["Grade jump", row.name + " · " + row.old + " → " + row.grade];
   };
   return <section aria-labelledby="return-visit-title" style={{border:`1px solid ${T.border}`,borderLeft:`3px solid ${T.accent}`,background:T.surface,padding:"10px 12px",margin:"10px 0 12px",minWidth:0}}>
