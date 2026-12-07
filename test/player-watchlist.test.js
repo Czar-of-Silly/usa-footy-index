@@ -103,3 +103,43 @@ test("duplicate saves from separate seasons are merged only after same-person pr
   assert.deepEqual(merged.map(e=>e.id),[older.id]);
   assert.ok(merged[0].keys.includes(newer.id));
 });
+
+test("Stock Watch retains both dated grades and minutes after a verified move and reload",async()=>{
+  const a=await load,p=player(),old=a.watchlistIndex([p],2026);
+  let saved=a.advanceWatchlist(save(p,2026,old,a),old,cache(),2026);
+  const changed=player({overall:75,mins:980}), latest=a.watchlistIndex([changed],2026);
+  const expected={
+    season:2026,delta:4,
+    from:{generated:oldTime,grade:71,minutes:900},
+    to:{generated:newTime,grade:75,minutes:980},
+  };
+  assert.equal(a.watchlistRows(saved,old,cache(),2026)[0].stockMove,null);
+  assert.deepEqual(a.watchlistRows(saved,latest,cache(newTime),2026)[0].stockMove,expected);
+  saved=a.advanceWatchlist(saved,latest,cache(newTime),2026);
+  assert.deepEqual(a.watchlistRows(a.decodeWatchlist(a.encodeWatchlist(saved)),latest,cache(newTime),2026)[0].stockMove,expected);
+  assert.equal(a.watchlistRows(saved,a.watchlistIndex([player({overall:75,mins:981})],2026),cache(newTime),2026)[0].stockMove,null);
+});
+
+test("Stock Watch will not share a legacy delta, incomplete provenance, or minutes that went backwards",async()=>{
+  const a=await load,p=player(),old=a.watchlistIndex([p],2026);
+  const saved=a.advanceWatchlist(save(p,2026,old,a),old,cache(),2026);
+  delete saved[0].point.minutes; // v1 entry made before Stock Watch
+  const changed=player({overall:67,mins:980}), latest=a.watchlistIndex([changed],2026);
+  const legacy=a.watchlistRows(saved,latest,cache(newTime),2026)[0];
+  assert.equal(legacy.delta,-4);
+  assert.equal(legacy.stockMove,null);
+  saved[0].point.minutes=900;
+  const later=a.advanceWatchlist(saved,latest,cache(newTime),2026);
+  for (const corrupt of [
+    {from:{...later[0].point.from,minute:900,minutes:null}},
+    {from:{...later[0].point.from,generated:newTime}},
+    {from:{...later[0].point.from,season:2025}},
+    {from:{...later[0].point.from,method:"different"}},
+    {from:{...later[0].point.from,grade:72}},
+  ]) {
+    const invalid=a.decodeWatchlist(a.encodeWatchlist([{...later[0],point:{...later[0].point,...corrupt}}]));
+    assert.equal(a.watchlistRows(invalid,latest,cache(newTime),2026)[0].stockMove,null);
+  }
+  assert.equal(a.watchlistRows(saved,a.watchlistIndex([player({overall:70,mins:890})],2026),cache(newTime),2026)[0].stockMove,null);
+  assert.equal(a.watchlistRows(saved,latest,{season:2026,generated:newTime},2026)[0].stockMove,null);
+});

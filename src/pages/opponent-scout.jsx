@@ -1,5 +1,6 @@
 import { useEffect, useState } from "../ui/runtime.jsx";
 import { T } from "../theme.mjs";
+import { WeeklyPickRecap } from "./weekly-pick-recap.jsx";
 import { fmtETTime } from "../util/format.mjs";
 import { ShareActions } from "../components/share-actions.jsx";
 import { cardFile, cardFrame, cardTrunc, F_DISPLAY, F_MONO, F_SERIF, renderCard } from "../cards/share-cards.jsx";
@@ -35,37 +36,39 @@ async function pickCard(p,names,matchDate) {
 // The parent supplies confirmed match and verified-final evidence from the
 // site's existing regular-season and playoff data gates. Never infer a playoff winner.
 export function OpponentScout({club,season,fixture,verifiedFinals=[],teamNames,forecast,insights=[],battle,fixtureUrl}) {
-  const initial=()=>readScoutPicks(storage()).picks;
-  const [picks,setPicks]=useState(initial);
+  const [savedPicks,setSavedPicks]=useState(()=>readScoutPicks(storage()));
+  const {picks,ok:storageAvailable}=savedPicks;
   const [status,setStatus]=useState("");
   const [now,setNow]=useState(()=>Date.now());
   const key=scoutIdentity(season,fixture);
+  useEffect(()=>setStatus(""),[key]);
   useEffect(()=>{
-    setStatus("");
-    if(!key) return;
     const update=()=>setNow(Date.now());
-    const sync=e=>{if(e.key===null||e.key===SCOUT_STORAGE)setPicks(initial());update();};
-    const kickoff=Date.parse(fixture.date);
+    const sync=e=>{if(e.key===null||e.key===SCOUT_STORAGE)setSavedPicks(readScoutPicks(storage()));update();};
+    const visible=()=>{if(document.visibilityState==="visible")setSavedPicks(readScoutPicks(storage()));update();};
+    const kickoffs=[fixture?.date,...picks.filter(p=>p.season===String(season)).map(p=>p.date)].map(Date.parse).filter(Number.isFinite);
     update();
     let timer;
     const untilKickoff=()=>{
-      const left=kickoff-Date.now();
-      if(left>0)timer=window.setTimeout(()=>{update();untilKickoff();},Math.min(left+25,2147483647));
+      const current=Date.now();
+      const next=kickoffs.reduce((earliest,at)=>at>current?Math.min(at,earliest):earliest,Infinity);
+      if(Number.isFinite(next))timer=window.setTimeout(()=>{update();untilKickoff();},Math.min(next-current+25,2147483647));
     };
     untilKickoff();
     window.addEventListener("storage",sync);
-    document.addEventListener("visibilitychange",update);
-    return()=>{window.clearTimeout(timer);window.removeEventListener("storage",sync);document.removeEventListener("visibilitychange",update);};
-  },[key,fixture?.date]);
+    document.addEventListener("visibilitychange",visible);
+    return()=>{window.clearTimeout(timer);window.removeEventListener("storage",sync);document.removeEventListener("visibilitychange",visible);};
+  },[key,fixture?.date,season,picks]);
   const chosen=picks.find(p=>p.key===key);
   const done=chosen?scoutPickResult(chosen,verifiedFinals):null;
-  const recent=picks.filter(p=>p.season===String(season)&&p.key!==key)
-    .sort((a,b)=>Date.parse(b.date)-Date.parse(a.date));
   const valid=key&&fmtETTime(fixture.date)&&(fixture.home===club||fixture.away===club);
 
   const regular=fixture?.competition==="regular-season";
   const pickHeading=regular?"Your match pick":fixture?.round==="cup"?"Who wins MLS Cup?":"Who advances?";
   const canPick=valid&&!done&&scoutCanPick(season,fixture,now,chosen);
+  const isFinal=valid&&fixture.completed===true&&verifiedFinals.some(f=>scoutIdentity(season,f)===key);
+  const kickoffPassed=valid&&(fixture.inProgress===true||Date.parse(fixture.date)<=now);
+  const viewLabel=!valid?"MLS matchups":isFinal?"Verified final":kickoffPassed?"Kickoff passed":"MLS match preview";
   const choices=scoutChoices(fixture);
   const opponent=valid?nameOf(teamNames,fixture.home===club?fixture.away:fixture.home):"";
   const lean=regular?(forecast?.lean||null):null;
@@ -75,7 +78,7 @@ export function OpponentScout({club,season,fixture,verifiedFinals=[],teamNames,f
     font:"700 12px "+T.sans,overflowWrap:"anywhere"};
   function save(choice) {
     const saved=writeScoutPick(storage(),season,fixture,choice,Date.now(),lean);
-    setPicks(saved.picks);setNow(Date.now());
+    setSavedPicks({ok:readScoutPicks(storage()).ok,picks:saved.picks});setNow(Date.now());
     setStatus(saved.status==="saved"?"Pick saved on this browser.":saved.status==="locked"?"Picks are closed for this match.":"This browser couldn’t save your pick.");
   }
   const summary=(p,result)=>result?<>
@@ -85,9 +88,9 @@ export function OpponentScout({club,season,fixture,verifiedFinals=[],teamNames,f
     {result.leanCorrect!==null&&(" The Index lean saved with this pick "+(result.leanCorrect?"was right.":"didn’t land."))}
   </>:Date.now()>=Date.parse(p.date)?"Pick locked. Waiting for a verified result.":"Pick saved. Go back to the matchup before kickoff to change it.";
   return <section aria-label="Opponent Scout" style={{margin:"10px 0 16px",minWidth:0,padding:"12px clamp(10px,3vw,18px)",background:T.surface,border:`1px solid ${T.border}`,borderTop:`3px solid ${T.ink}`}}>
-    <div style={sub}>MLS match preview</div>
+    <div style={sub}>{viewLabel}</div>
     <h2 style={{font:"900 24px "+T.display,color:T.ink,margin:"3px 0"}}>Opponent Scout</h2>
-    {!valid&&<p style={note}>No confirmed matchup is selected. Choose a listed fixture above to scout it and make a pick.</p>}
+    {!valid&&<p style={note}>No confirmed matchup is selected. Picks open only for eligible fixtures before kickoff.</p>}
     {valid&&<>
       <p style={{font:"700 17px "+T.display,color:T.ink,margin:"6px 0 0",overflowWrap:"anywhere"}}>{opponent}</p>
       <p style={note}>{nameOf(teamNames,fixture.home)} vs {nameOf(teamNames,fixture.away)} · <time dateTime={fixture.date}>{fmtETTime(fixture.date)}</time>
@@ -112,7 +115,7 @@ export function OpponentScout({club,season,fixture,verifiedFinals=[],teamNames,f
         <><strong>Index lean:</strong> {outcomeName(fixture,lean,teamNames)}. Not a probability.</>}</p>}
       {regular&&forecast?.note&&<p style={note}>{forecast.note}</p>}
       {choices.length>0&&<div style={{marginTop:11,paddingTop:9,borderTop:`1px solid ${T.borderLt}`}}>
-        <div style={sub}>{pickHeading}</div>
+        <div style={sub}>{canPick?pickHeading:chosen?"Your saved pick":"Picks closed"}</div>
         {canPick&&<div role="group" aria-label={pickHeading} style={{display:"flex",flexWrap:"wrap",gap:6,margin:"5px 0"}}>
           {choices.map(c=><button key={c} type="button" aria-pressed={chosen?.choice===c} onClick={()=>save(c)}
             style={{...ctrl,cursor:"pointer",background:chosen?.choice===c?T.ink:T.surface,color:chosen?.choice===c?T.bg:T.ink}}>
@@ -127,12 +130,7 @@ export function OpponentScout({club,season,fixture,verifiedFinals=[],teamNames,f
           imageKey={chosen.key+":"+chosen.choice} makeImage={()=>pickCard(chosen,teamNames,fixture.date)}/></div>}
       </div>}
     </>}
-    {!!recent.length&&<details style={{marginTop:10,borderTop:`1px solid ${T.borderLt}`,paddingTop:8}}>
-      <summary style={{cursor:"pointer",font:"700 13px "+T.sans,color:T.ink,minHeight:30}}>Your recent picks on this browser</summary>
-      <ul style={{margin:"0 0 0 16px",padding:0}}>{recent.map(p=><li key={p.key} style={note}>
-        <strong>{titleFor(p,teamNames)}</strong> · {fmtETTime(p.date)}<br/>
-        {pickCaption(p,teamNames)}. {summary(p,scoutPickResult(p,verifiedFinals))}
-      </li>)}</ul>
-    </details>}
+    <WeeklyPickRecap key={season} season={season} picks={picks} verifiedFinals={verifiedFinals} now={now}
+      teamNames={teamNames} storageAvailable={storageAvailable}/>
   </section>;
 }
