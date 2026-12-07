@@ -7,7 +7,7 @@ import { Badge, CardButton, PctBadge, TeamBadge } from "./ui.jsx";
 import { T, gc, gl, vc } from "../theme.mjs";
 import { useEffect, useState } from "../ui/runtime.jsx";
 import { useModalFocus } from "../ui/modal-focus.jsx";
-import { formatHeight, formatPct, matchLogSummary } from "../ui/player-display.mjs";
+import { formatHeight, formatPct, formatShots, matchLogSummary } from "../ui/player-display.mjs";
 import { dv, fv, signedValue, sv } from "../util/format.mjs";
 
 // ─── PLAYER MODAL ────────────────────────────────────────────────────────────
@@ -209,7 +209,7 @@ export function PlayerModal({player:p,onClose,onCompare,isInCompare,allSeasons,c
             <span style={{fontSize:11.5,color:T.ink,fontWeight:700,letterSpacing:2,fontFamily:T.sans}}>ATTACKING</span>
             <span style={{fontFamily:T.serif,fontWeight:700,fontSize:15,color:gc(p.attack)}}>{p.attack} <span style={{fontSize:11,fontWeight:600,letterSpacing:.5,opacity:.8}}>{p.attack==null?"Unavailable":gl(p.attack)}</span></span>
           </div>
-          {bar("Goals",availableStat("recordedGoals",p.goals),20,true,"goals")}{bar("Primary assists",p.assists,15,true,"assists")}{bar("xG",availableStat("recordedXGoals",p.xGoals),2.5,false)}{bar("xA",availableStat("recordedXAssists",p.xAssists),2.5,false)}{bar("Shots",p.shots,60,false)}{bar("On Target",p.shotsOnTarget,30,false)}{bar("Official xG",availableStat("recordedOfficialXg",p.officialXg),12,false)}
+          {bar("Goals",availableStat("recordedGoals",p.goals),20,true,"goals")}{bar("Primary assists",p.assists,15,true,"assists")}{bar("xG",availableStat("recordedXGoals",p.xGoals),2.5,false)}{bar("xA",availableStat("recordedXAssists",p.xAssists),2.5,false)}{bar("Shots",p.shots,60,false)}{bar("On Target",p.shotsOnTarget,30,false)}{p.shotSource&&<div style={{fontFamily:T.sans,fontSize:12,color:T.textDim,marginBottom:8}}>Season shots: {p.shotSource}{["ASA","ESPN"].includes(p.shotSource)?" (fallback)":""}</div>}{bar("Official xG",availableStat("recordedOfficialXg",p.officialXg),12,false)}
         </div>
         <div>
           <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",borderBottom:`1px solid ${T.borderLt}`,paddingBottom:6,marginBottom:12}}>
@@ -285,6 +285,7 @@ export function PlayerModal({player:p,onClose,onCompare,isInCompare,allSeasons,c
             {tile("Record",f.res.includes(null)?"—":f.w+"-"+f.d+"-"+f.l,"W-D-L, last five")}
           </div>
           <FormTrend matchLog={formLog} pos={p.position}/>
+          {p.matchShotCoverage&&<p style={{fontFamily:T.sans,fontSize:12,color:T.textDim,marginTop:6}}>MLS match logs and the MLS season feed currently disagree on shots or shots on target. The season totals above use the season feed.</p>}
           <div style={{fontFamily:T.serif,fontStyle:"italic",fontSize:12,color:T.textDim,marginTop:6,lineHeight:1.5}}>Match ratings are a production proxy built from each game's box score (goals, assists, shots, discipline, minutes; the recorded team score as a clean-sheet and goals-conceded proxy for defenders and keepers). Only verified MLS match minutes count. Missing box-score inputs do not contribute to the rating. They are not the full Index grade, which is percentile-based across the season.</div>
         </div>;
       })()}
@@ -381,7 +382,7 @@ export function PlayerModal({player:p,onClose,onCompare,isInCompare,allSeasons,c
             cats.forEach((cat,i)=>{const cx=30+i*gapW+gapW/2;x.fillStyle=gcC(cat.v);x.font="bold 24px 'Source Serif 4',Georgia,serif";x.textAlign="center";x.fillText(cat.v,cx,212);x.fillStyle=MUTE;x.font="bold 8px Inter,sans-serif";x.fillText(cat.l,cx,226);});x.textAlign="left";
             x.fillStyle=BORDER;x.fillRect(30,240,W-60,1);
             x.fillStyle=MUTE;x.font="bold 9px Inter,sans-serif";x.fillText("KEY STATS",30,268);
-            const stats=[["Goals",p.goals],["Primary assists",p.assists],["xG",p.xGoals],["xA",p.xAssists],["Goals Added",p.totalGA],["Pass %",formatPct(p.passComp)],["Tackles",p.tackles||"—"],["Shots/On Target",p.shots!=null?p.shots+"/"+p.shotsOnTarget:"—"],["Market Value",p.marketValue>0?"$"+(p.marketValue/1e6).toFixed(1)+"M":"—"]];
+            const stats=[["Goals",p.goals],["Primary assists",p.assists],["xG",p.xGoals],["xA",p.xAssists],["Goals Added",p.totalGA],["Pass %",formatPct(p.passComp)],["Tackles",p.tackles||"—"],["Shots/On Target"+(p.shotSource&&p.shotSource!=="MLS (Opta)"?" · "+p.shotSource:""),formatShots(p)],["Market Value",p.marketValue>0?"$"+(p.marketValue/1e6).toFixed(1)+"M":"—"]];
             stats.forEach((s,i)=>{const sy=290+i*28;x.fillStyle=DIM;x.font="12px Inter,sans-serif";x.fillText(s[0],30,sy);x.fillStyle=INK;x.font="bold 14px 'Source Serif 4',Georgia,serif";x.textAlign="right";x.fillText(String(dv(s[1])),310,sy);/*6B.1: unavailable values print an em dash, never the string "null"*/x.textAlign="left";x.fillStyle=BORDER;x.fillRect(30,sy+8,290,0.5);});
             const radarX=520,radarY=395,radarR=115;
             const rCats=[p.attack,p.passing,p.defense,p.creativity,p.carrying,p.overall];const rLabels=["ATT","PAS","DEF","CRE","CAR","OVR"];

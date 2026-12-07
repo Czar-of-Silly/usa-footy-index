@@ -125,6 +125,7 @@ async function main() {
         fouls_sum, cards_yellow, cards_yellow_red, cards_red, matches_played,
         adv_difficult_passes: p.advanced_stats?.difficult_passes, nutmegs: p.nutmegs,
         passes_sum:p.passes_sum, passes_successful_sum:p.passes_successful_sum,
+        shots_at_goal_sum:p.shots_at_goal_sum, shots_on_target:p.shots_on_target,
         ...optaGradeStint(flat) });
       if (players[id]) continue;
       players[id] = flat;

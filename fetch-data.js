@@ -10,6 +10,7 @@ const { currentScoring, retainMissingPlayers, uniqueRosterPlayers } = require(".
 const { espnFixtureIndex, collectMlsMatchLogs, mergedMatchLog } = require("./src/data/mls-match-log.js");
 const { clubSeasonStats } = require("./src/data/club-season.js");
 const { verifiedSeasonMinutes, reconcileMatchGoals } = require("./src/data/match-evidence.js");
+const { currentShots } = require("./src/data/current-shots.js");
 const { currentDiscipline, verifiedSeasonStints } = require("./src/data/current-discipline.js");
 const { matchEspnPlayers, matchLogCoverage, espnMissingPinnedProfiles, correctEspnAppearance } = require("./src/data/espn-match-identity.js");
 const { seasonDefense } = require("./src/data/espn-season-defense.js");
@@ -17,6 +18,7 @@ const { seasonOptaRow, optaGradeFields } = require("./src/data/opta-season-stats
 const { optaSeasonDisplay, rosterLeagueAge } = require("./src/data/display-coverage.js");
 const { currentAdvancedCounts } = require("./src/data/advanced-counts.js");
 const { regularSeasonTeamForm } = require("./src/data/team-form.js");
+const { regularSeasonResultsFromScoreboard } = require("./src/data/regular-season-results.js");
 const { espnPoundsToKg, indexRosterWeights, publishedRosterWeight } = require("./src/data/roster-weight.js");
 const { espnInchesToCm, indexRosterHeights, publishedRosterHeight } = require("./src/data/roster-height.js");
 
@@ -46,7 +48,7 @@ async function main() {
   console.log("\n  USA Footy Index — Data Fetcher v4");
   console.log("  ESPN + ASA + MLS Official (Opta) — ALL REAL DATA");
   console.log("  ═══════════════════════════════════════\n");
-  const output = { generated: new Date().toISOString(), season: SEASON.id, ratingMethod:"verified-coverage-v1", players: [], standings: [], matches: [], dataSources: [] };
+  const output = { generated: new Date().toISOString(), season: SEASON.id, ratingMethod:"verified-coverage-v1", shotEvidenceVersion:1, players: [], standings: [], matches: [], dataSources: [] };
 
   // ═══════════════════════════════════════════════════════════════════════
   // SOURCE 1: ESPN
@@ -82,7 +84,7 @@ async function main() {
 
   console.log("  [ESPN] Boxscores...");
   const espn=Object.create(null), espnDirectory=new Map(); let gameIds=[];
-  let scoreboardFailures=0, scopeFailure=null, clubForm=null, fixtures=new Map();
+  let scoreboardFailures=0, scopeFailure=null, clubForm=null, regularSeasonResults=null, fixtures=new Map();
   // ESPN rejects YYYYMMDD-YYYYMMDD ranges for this league. Its year query
   // yields the season once; keep the same regular-season scope as ASA and MLS.
   const seasonLimit=1000;
@@ -101,6 +103,8 @@ async function main() {
     }
     try { clubForm = regularSeasonTeamForm(board, gameIds, teamInfo, output.standings, SEASON.id); }
     catch (e) { console.warn(`          ⚠️ No verified club form: ${e.message}`); }
+    regularSeasonResults = regularSeasonResultsFromScoreboard(board, gameIds, teamInfo, output.standings, SEASON.id);
+    if (gameIds.length && !regularSeasonResults) console.warn("          ⚠️ Regular-season results do not reconcile with standings; preserving the previous ledger");
   } catch (e) {
     if (scopeFailure) throw scopeFailure;
     scoreboardFailures++;
@@ -129,7 +133,7 @@ async function main() {
       espnDirectory.set(JSON.stringify([id, team, name]), {
         espnId:id, team, name, fullName:athlete.fullName, dateOfBirth:athlete.dateOfBirth,
       });
-      if(!espn[id])espn[id]={shots:0,sot:0,games:0,matchLog:[],seen:new Set()};
+      if(!espn[id])espn[id]={games:0,matchLog:[],seen:new Set()};
       const stats=espn[id];
       if(stats.seen.has(eventId))continue;
       const values=Object.fromEntries(e.stats.map(s=>[s.name,Number.isInteger(s.value)&&s.value>=0?s.value:null]));
@@ -140,10 +144,8 @@ async function main() {
       };
       stats.seen.add(eventId);
       stats.games++;
-      stats.shots+=eventValue("totalShots")??0;
-      stats.sot+=eventValue("shotsOnTarget")??0;
       const opp=norm(d.rosters.find(x=>x!==tr)?.team?.abbreviation);
-      stats.matchLog.push({eventId,date:eventDate,club:team,opp,ha:tr.homeAway==="home"?"H":"A",mins:null,
+      stats.matchLog.push({eventId,date:eventDate,club:team,opp,ha:tr.homeAway==="home"?"H":"A",mins:null,source:"ESPN",
         g:eventValue("totalGoals"),a:eventValue("goalAssists"),sh:eventValue("totalShots"),sot:eventValue("shotsOnTarget"),
         fl:eventValue("foulsCommitted"),yc:eventValue("yellowCards"),rc:eventValue("redCards"),hs:score("home"),as:score("away")});
     }
@@ -444,8 +446,7 @@ async function main() {
       matchLogCoverage: matchLogCoverage(matchLog.length, appearances),
       matchGoalCoverage: reconcileMatchGoals(matchLog, scoring.g, appearances),
       ...scoring,
-      sh: e.shots ?? xg.shots ?? null,
-      so: e.sot ?? xg.sot ?? null,
+      ...currentShots(mlsStatsCache, optaSeason.year, sid, { matchLog, appearances, asa:xg, espnLog:e.matchLog }),
       fl, yc, rc,
       // ASA
       xg: Number.isFinite(xg.xg) ? Math.round(xg.xg * 100) / 100 : null,
@@ -583,6 +584,7 @@ async function main() {
       tk:ed.tackles??null,tkw:ed.tacklesWon??null,blk:ed.blockedShots??null,intc:ed.interceptions??null,
       ...optaGradeFields(opta), ...optaSeasonDisplay(mlsStatsCache,optaSeason.year,player.sportecId), ...currentAdvancedCounts(mlsStatsCache, optaSeason.year, player.sportecId), ids, g: current.g ?? player.g, as: current.as ?? player.as,
       fl, yc, rc, matchLog, matchLogCoverage: matchLogCoverage(matchLog.length, appearances),
+      ...currentShots(mlsStatsCache, optaSeason.year, player.sportecId, { matchLog, appearances, asa:asaXG[player.ids?.asa], espnLog:espn[id]?.matchLog }),
       matchGoalCoverage: reconcileMatchGoals(matchLog, current.g ?? player.g, appearances),
       games: appearances ?? matchLog.length });
   }
@@ -658,6 +660,11 @@ async function main() {
   if (Object.keys(clubForm?.clubs || {}).length) {
     fs.writeFileSync(path.join(outDir, "team-form-" + SEASON.id + ".json"), JSON.stringify(clubForm) + "\n");
     console.log(`  ✅ Verified league form for ${Object.keys(clubForm.clubs).length} clubs`);
+  }
+
+  if (regularSeasonResults) {
+    fs.writeFileSync(path.join(outDir, "regular-season-results-" + SEASON.id + ".json"), JSON.stringify(regularSeasonResults) + "\n");
+    console.log(`  ✅ Verified ${regularSeasonResults.results.length} regular-season results`);
   }
 
   // Auto-backup if data quality is good

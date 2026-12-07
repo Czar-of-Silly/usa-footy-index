@@ -107,3 +107,12 @@ test("plain spellings find non-decomposing Latin letters without renaming profil
   for (const [term,index] of cases) assert.deepEqual(searchPlayers(players,term,8),[players[index]]);
   assert.equal(players[0].name,"Przemysław Płacheta");
 });
+
+test("shot display distinguishes verified zero, partial coverage and unknown counts", async () => {
+  const { formatShots } = await helpers;
+  assert.equal(formatShots({shots: 67, shotsOnTarget: 30}), "67/30");
+  assert.equal(formatShots({shots: 0, shotsOnTarget: 0}), "0/0");
+  assert.equal(formatShots({shots: 12, shotsOnTarget: null}), "12/—");
+  assert.equal(formatShots({shots: null, shotsOnTarget: 2}), "—/2");
+  assert.equal(formatShots({shots: NaN, shotsOnTarget: "0"}), "—");
+});

@@ -13,11 +13,11 @@ const SOFA_SEASONS = { 2024: 57317, 2025: 70158 };
 
 // ASA uses different abbreviations than ESPN — map them
 const TEAM_MAP = {
-  SJE:"SJ",NER:"NE",DCU:"DC",NYRB:"RBNY",SKC:"KC",POR:"POR",LAFC:"LAFC",LAG:"LA",
+  SJE:"SJ",NER:"NE",DCU:"DC",NYRB:"RBNY",SKC:"SKC",POR:"POR",LAFC:"LAFC",LAG:"LA",
   HOU:"HOU",ATL:"ATL",CIN:"CIN",NYC:"NYC",CLT:"CLT",NSH:"NSH",ORL:"ORL",MIA:"MIA",
   CLB:"CLB",PHI:"PHI",MTL:"MTL",TOR:"TOR",VAN:"VAN",MIN:"MIN",COL:"COL",RSL:"RSL",
-  DAL:"DAL",SEA:"SEA",CHI:"CHI",AUS:"ATX",STL:"STL",SD:"SD",SLC:"SLC",RBNY:"RBNY",
-  ATX:"ATX",KC:"KC",SJ:"SJ",NE:"NE",DC:"DC",LA:"LA"
+  DAL:"DAL",FCD:"DAL",SEA:"SEA",CHI:"CHI",AUS:"ATX",STL:"STL",SD:"SD",SLC:"SLC",RBNY:"RBNY",
+  ATX:"ATX",KC:"SKC",SJ:"SJ",NE:"NE",DC:"DC",LA:"LA"
 };
 const norm = a => TEAM_MAP[a] || a;
 
@@ -39,7 +39,7 @@ async function fetchSeason(year) {
     for (const conf of (d.children || [])) {
       for (const e of (conf.standings?.entries || [])) {
         const t = e.team;
-        const a = (t.abbreviation || "").toUpperCase().replace(/[^A-Z]/g, "").slice(0, 5);
+        const a = norm((t.abbreviation || "").toUpperCase().replace(/[^A-Z]/g, "").slice(0, 5));
         if (!a) continue;
         const s = {};
         (e.stats || []).forEach(st => { s[st.name] = st.value; });
@@ -67,7 +67,7 @@ async function fetchSeason(year) {
     for (const e of (td?.sports?.[0]?.leagues?.[0]?.teams || [])) {
       const t = e?.team;
       if (!t) continue;
-      const a = (t.abbreviation || "").toUpperCase().replace(/[^A-Z]/g, "").slice(0, 5);
+      const a = norm((t.abbreviation || "").toUpperCase().replace(/[^A-Z]/g, "").slice(0, 5));
       teamIds[a] = t.id;
       if (!teamLogos[a]) teamLogos[a] = t.logos?.[0]?.href || null;
       if (!teamNames[a]) teamNames[a] = t.displayName || t.name;

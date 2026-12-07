@@ -4,6 +4,7 @@
 //   node validate-cache.js path.json  (validates another file)
 const fs = require("fs");
 const { dirname, join } = require("path");
+const { validShotEvidence } = require("./src/data/current-shots.js");
 const { leagueMatches } = require("./src/data/playoffs.js");
 const { requireFeedSeason, dateInSeason } = require("./src/data/feed-season.js");
 const expectedSeason = requireFeedSeason();
@@ -31,6 +32,7 @@ let literalNull = 0, missingReq = 0;
 ps.forEach((p, i) => {
   if (!p || typeof p !== "object") { problems.push("player[" + i + "] is not an object"); return; }
   if (!p.n || !p.t || !p.p) missingReq++;
+  if ((c.shotEvidenceVersion === 1 && !Object.hasOwn(p,"shotSource")) || !validShotEvidence(p)) problems.push("Inconsistent shot counts or source for " + p.n);
   const k = (p.n || "") + "|" + (p.t || "");
   if (seen.has(k)) problems.push("duplicate player: " + k); else seen.set(k, i);
   for (const [f, v] of Object.entries(p)) {

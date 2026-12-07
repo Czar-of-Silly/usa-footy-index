@@ -1,6 +1,5 @@
 // snapshot-rankings.js — append today's real rankings to public/data/rank-history.json
-// Reuses the live grading engine from public/index.html (same extraction as build-ask-context.js)
-// and the same power formula as the Table tab: 50% points + 30% team grade + 20% last-5 form.
+// Uses the same grading engine and league-wide power calculation as the browser.
 // The front end shows week-over-week arrows only when a snapshot >= 5 days old exists.
 // One entry per calendar day (ET); re-running on the same day replaces that day's entry.
 // Phase 5.3: the engine lives in src/grading/engine.mjs (canonical). Loaded synchronously via createRequire
@@ -30,7 +29,7 @@ function loadPrep() {
 
 const fs = require("fs");
 const { seasonConfig, auxiliarySeasonMatches } = require("./src/season/catalog.js");
-const IDX = "public/index.html", CACHE = "public/data/mls-cache.json", OUT = "public/data/rank-history.json";
+const CACHE = "public/data/mls-cache.json", OUT = "public/data/rank-history.json";
 if (!fs.existsSync(CACHE)) { console.log("❌ Run from repo root after a fetch."); process.exit(1); }
 
 const engine = loadEngine();
@@ -40,38 +39,34 @@ if (!season) throw Error("Rank history requires a recognized season key");
 
 // Grading Integrity item 1: same canonical pipeline as the web app and every other build script.
 const prep = loadPrep();
-const validated = cache.players.filter(r => r && r.n && r.t && typeof r.n === "string" && (r.m || 0) > 0).map(prep.validatePlayer);
+const sourceRows = cache.players.filter(r => r && r.n && r.t && typeof r.n === "string");
+const validated = sourceRows.map(prep.validatePlayer);
 const ps = validated.map(prep.preparePlayerForGrading);
-const grades = engine.computeGrades(ps);
+const grades = engine.computeGrades(ps.filter(p => p.raw.m >= 1));
 
-// minutes-weighted team grade, departed players excluded (mirrors enrichedTeams)
-const teamGrade = {};
-for (const s of cache.standings) {
-  let ws = 0, wt = 0;
-  for (const p of ps) { if (p.raw.t !== s.team || p.raw.departed || p.raw.missingRuns) continue; const g = grades[p.id]; if (!g || !Number.isFinite(g.overall)) continue; ws += g.overall * p.raw.m; wt += p.raw.m; }
-  teamGrade[s.team] = wt > 0 ? Math.round(ws / wt) : 55;
-}
+// Match the minutes-weighted live roster grade. missingRuns is source metadata,
+// intentionally not carried through grading validation; use the original row.
+const teamGrades = cache.standings.flatMap(s => {
+  let ws = 0, wt = 0, count = 0;
+  ps.forEach((p, i) => {
+    if (p.raw.t !== s.team || p.raw.departed || sourceRows[i].missingRuns || !(p.raw.m > 0)) return;
+    const overall = grades[p.id]?.overall;
+    if (!Number.isFinite(overall)) return;
+    ws += overall * p.raw.m; wt += p.raw.m; count++;
+  });
+  return count ? [{ abbr: s.team, overall: Math.round(ws / wt), count }] : [];
+});
+const teamGrade = Object.fromEntries(teamGrades.map(t => [t.abbr, t.overall]));
 
 // Match the verified table order; omit unresolved ranks from movement data.
 const { standingsRankMap } = require("./src/analytics/standings.js");
-const tableRank = Object.fromEntries(standingsRankMap(cache.standings,season));
+const tableRank = Object.fromEntries(standingsRankMap(cache.standings, season));
 
-// power = 50% normalized pts + 30% grade + 20% last-5 form (identical to the Table tab)
-const { leagueMatches } = require("./src/data/playoffs.js");
-const { publishedClubForm } = require("./src/data/team-form.js");
-const matches = leagueMatches(cache.matches, cache.season);
+const { buildPowerRankings, POWER_RANK_METHOD, powerFormClubs } = require("./src/analytics/power-rank.mjs");
 let formData = null;
-try { formData = JSON.parse(fs.readFileSync("public/data/team-form-" + cache.season + ".json","utf8")); } catch {}
-const maxPts = Math.max(...cache.standings.map(s => s.pts || 0), 1);
-const power = cache.standings.map(s => {
-  const tm = matches.filter(m => m.completed && (m.home === s.team || m.away === s.team)).sort((a, b) => (b.date || "").localeCompare(a.date || "")).slice(0, 5);
-  let fp = 0; for (const m of tm) { const hs = +(m.homeScore || 0), as = +(m.awayScore || 0); const home = m.home === s.team; fp += (home ? hs > as : as > hs) ? 3 : hs === as ? 1 : 0; }
-  const form = publishedClubForm(formData, cache.season, s);
-  const formScore = form ? form.recent / 15 * 100 : tm.length ? (fp / (tm.length * 3)) * 100 : null;
-  const baseline = ((s.pts || 0) / maxPts) * 100 * .5 + (teamGrade[s.team] || 50) * .3;
-  return { team: s.team, score: Math.round(formScore === null ? baseline / .8 : baseline + formScore * .2) };
-}).sort((a, b) => b.score - a.score);
-const powerRank = {}; power.forEach((t, i) => { powerRank[t.team] = i + 1; });
+try { formData = JSON.parse(fs.readFileSync("public/data/team-form-" + season.id + ".json","utf8")); } catch {}
+const power = buildPowerRankings(teamGrades, cache.standings, { formData, season: season.id });
+const powerRank = Object.fromEntries(power.map(t => [t.abbr, t.powerRank]));
 
 const day = new Date(cache.generated || Date.now()).toLocaleDateString("en-CA", { timeZone: "America/New_York" }); // YYYY-MM-DD in ET
 let hist = [];
@@ -86,9 +81,9 @@ for (const h of [...(Array.isArray(sameSeason) ? sameSeason : []), ...hist]) {
   if (auxiliarySeasonMatches(h, season.id) && h.day !== day) byDay.set(h.day, h);
 }
 hist = [...byDay.values()];
-hist.push({ season: season.id, day, date: cache.coverageRevisionAt || cache.generated || new Date().toISOString(), ratingMethod:cache.ratingMethod??null, table: tableRank, grade: teamGrade, power: powerRank });
+hist.push({ season: season.id, day, date: cache.coverageRevisionAt || cache.generated || new Date().toISOString(), ratingMethod:cache.ratingMethod??null, powerMethod: POWER_RANK_METHOD, powerFormClubs: powerFormClubs(power), table: tableRank, grade: teamGrade, power: powerRank });
 hist.sort((a, b) => Date.parse(a.date) - Date.parse(b.date));
 hist = hist.slice(-120);
 fs.writeFileSync(seasonPath, JSON.stringify(hist));
 fs.writeFileSync(OUT, JSON.stringify(hist));
-console.log("✅ rank-history: " + hist.length + " snapshot(s), latest " + day + " — power #1 " + power[0].team + ", grade #1 " + Object.entries(teamGrade).sort((a, b) => b[1] - a[1])[0][0] + ", table #1 " + (Object.keys(tableRank)[0] ?? "unresolved"));
+console.log("✅ rank-history: " + hist.length + " snapshot(s), latest " + day + " — power #1 " + (power[0]?.abbr ?? "unavailable") + ", grade #1 " + (Object.entries(teamGrade).sort((a, b) => b[1] - a[1])[0]?.[0] ?? "unavailable") + ", table #1 " + (Object.keys(tableRank)[0] ?? "unresolved"));

@@ -290,3 +290,15 @@ test("season coverage metadata reflects the real contents of each cache", () => 
   const cur = rawFor(2026);
   if (cur) for (const f of ["oxg", "chc", "sv"]) assert.ok(cur.filter(r => r && r[f]).length > 20, `2026 has real ${f} data`);
 });
+
+test("historical player rows use the same club keys as their own season's standings", () => {
+  for (const yr of [2024, 2025]) {
+    const cache = require("../public/data/mls-cache-" + yr + ".json");
+    const standingClubs = new Set(cache.standings.map(row => row.team));
+    const rosterClubs = new Set(cache.players.map(row => row.t));
+    assert.deepEqual([...rosterClubs].sort(), [...standingClubs].sort());
+    assert.ok(cache.players.some(row => row.t === "DAL" && row.m > 0));
+    assert.ok(cache.players.some(row => row.t === "SKC" && row.m > 0));
+    assert.equal(standingClubs.size, yr === 2024 ? 29 : 30);
+  }
+});
