@@ -42,6 +42,7 @@ function loadPrep() {
 }
 
 const fs = require("fs");
+const { refreshRevision, refreshHash } = require("./src/data/refresh-integrity.js");
 const { seasonConfig, auxiliarySeasonMatches, divisionFor } = require("./src/season/catalog.js");
 
 const { rankMlsStandings } = require("./src/analytics/standings.js");
@@ -112,6 +113,8 @@ for(const standing of cache.standings||[]){
 const ctx = {
   generated: new Date().toISOString(),
   dataAsOf: cache.generated || null,
+  dataRevision: refreshRevision(cache),
+  inputHash: refreshHash(cache),
   formatVersion: 2,
   season: season.id,
   seasonLabel: season.label,

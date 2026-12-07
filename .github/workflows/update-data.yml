@@ -35,8 +35,11 @@ jobs:
             : 'No live season refresh: preserving ' + season.id + ' outside its verified feed window.\n');
           JS
   update-data:
+    concurrency:
+      group: regular-data-main
+      cancel-in-progress: false
     needs: season-window
-    if: needs.season-window.outputs.publish == 'true'
+    if: github.ref == 'refs/heads/main' && needs.season-window.outputs.publish == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout latest
@@ -81,16 +84,16 @@ jobs:
         run: node merge-salary-and-dp.js
         timeout-minutes: 5
 
-      # Season-tagged copy follows the deliberately selected feed, not the calendar.
-      - name: Tag current-season copy
-        run: |
-          season=$(node -p 'require("./src/data/feed-season.js").requireFeedSeason().id')
-          cp public/data/mls-cache.json "public/data/mls-cache-${season}.json"
-
       - name: Refresh and apply verified market estimates
         id: mv
         run: node fetch-market-values.js
         timeout-minutes: 4
+
+      # Copy the final enriched snapshot, not the pre-market checkpoint.
+      - name: Tag current-season copy
+        run: |
+          season=$(node -p 'require("./src/data/feed-season.js").requireFeedSeason().id')
+          cp public/data/mls-cache.json "public/data/mls-cache-${season}.json"
 
       # Fail closed: validate after all snapshot enrichment.
       - name: Validate cache
@@ -99,13 +102,6 @@ jobs:
       # Front-page articles: Claude drafts quick hits from the fresh cache.
       # Skips silently when the ANTHROPIC_API_KEY secret is missing; never
       # blocks the data update on an API hiccup.
-      # Ask USFI knowledge: extract the live grading engine, compute grades,
-      # and distill a compact context file for the /api/ask chatbot.
-      - name: Build Ask USFI context
-        id: askctx
-        continue-on-error: true
-        run: node build-ask-context.js
-        timeout-minutes: 3
       - name: Generate front-page articles
         id: articles
         continue-on-error: true
@@ -113,6 +109,12 @@ jobs:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: node generate-articles.js
         timeout-minutes: 5
+
+      # Ask must be based on this exact enriched cache and the available newsroom files.
+      - name: Build Ask USFI context
+        id: askctx
+        run: node build-ask-context.js
+        timeout-minutes: 3
 
       # Real ranking history for week-over-week movement (no simulated arrows).
       - name: Snapshot rankings
@@ -135,21 +137,28 @@ jobs:
           ARTICLES_OUTCOME: ${{ steps.articles.outcome }}
         run: node write-pipeline-status.js
 
-      # Race-safe commit: rebase on top of anything pushed during the run,
-      # then push. Skips cleanly when the data didn't change.
-      - name: Commit and push (rebase-safe)
+      - name: Verify the complete refresh bundle before publication
+        run: node validate-refresh-bundle.js
+
+      # A concurrent main update invalidates the input revision used by this run.
+      # Never rebase generated data over newer code, enrichment or prior coverage.
+      - name: Publish verified refresh
         run: |
+          git fetch origin refs/heads/main
+          if [ "$(git rev-parse HEAD)" != "$(git rev-parse FETCH_HEAD)" ]; then
+            echo "::error::Main advanced during refresh; preserving the published snapshot."
+            exit 1
+          fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add 'public/data/*.json'
-          git add public/sitemap.xml 2>/dev/null || true
-          git add public/app.js public/index.html 2>/dev/null || true
-          git add public/headshots/*.png 2>/dev/null || true
+          git add 'public/data/*.json' ':(exclude,glob)public/data/playoffs-*.json'
+          git add public/sitemap.xml public/app.js public/index.html
+          if compgen -G 'public/headshots/*.png' > /dev/null; then
+            git add public/headshots/*.png
+          fi
           if git diff --cached --quiet; then
             echo "No data changes this run."
             exit 0
           fi
-          git commit -m "Auto-update MLS data (rosters + Opta stats + salaries)"
-          git checkout -- package.json package-lock.json 2>/dev/null || true
-          git pull --rebase origin main
-          git push origin main
+          git commit -m "Auto-update verified MLS data"
+          git push origin HEAD:refs/heads/main
