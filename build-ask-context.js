@@ -46,7 +46,6 @@ const { refreshRevision, refreshHash } = require("./src/data/refresh-integrity.j
 const { seasonConfig, auxiliarySeasonMatches, divisionFor } = require("./src/season/catalog.js");
 
 const { rankMlsStandings } = require("./src/analytics/standings.js");
-const { recentFinals } = require("./src/data/ask-record.mjs");
 const CACHE = "public/data/mls-cache.json";
 const OUT = "public/data/ask-context.json";
 if (!fs.existsSync(CACHE)) { console.log("❌ Run from repo root after a fetch."); process.exit(1); }
@@ -74,9 +73,7 @@ for (const pos of ["Forward", "Midfielder", "Defender", "GK"]) {
 const topBy = (k, n = 5) => rated.filter(p => (p.raw[k] || 0) > 0)
   .sort((a, b) => (b.raw[k] || 0) - (a.raw[k] || 0)).slice(0, n).map(row);
 
-// The separately updated, verified playoff record is read by the endpoint.
-const recentResults = recentFinals(cache.matches, season.id);
-
+// The endpoint reads the verified match ledger and playoff slate separately.
 // transfers: arrivals from the article engine's confirmed list, departures
 // from the cache's departed-player lifecycle. newsroom: approved articles.
 let transfers = { arrivals: [], departures: [] };
@@ -115,12 +112,11 @@ const ctx = {
   dataAsOf: cache.generated || null,
   dataRevision: refreshRevision(cache),
   inputHash: refreshHash(cache),
-  formatVersion: 2,
+  formatVersion: 3,
   season: season.id,
   seasonLabel: season.label,
-  note: "grades: 0-99 scale computed by the USA Footy Index engine; player rows are [name, team, position, overall, goals, primary assists (excludes secondary; null means unknown), tackles, minutes]; leagueRank is league-wide, not a conference seed (null means unresolved); recentResults covers regular-season finals only, rows are [ET date, homeTeam, homeGoals, awayGoals, awayTeam], newest first; transfers holds confirmed arrivals/departures as [name, team]; newsroom rows are [date, kicker, headline, dek] from the Index's own published articles",
+  note: "grades: 0-99 scale computed by the USA Footy Index engine; player rows are [name, team, position, overall, goals, primary assists (excludes secondary; null means unknown), tackles, minutes]; leagueRank is league-wide, not a conference seed (null means unresolved); transfers holds confirmed arrivals/departures as [name, team]; newsroom rows are [date, kicker, headline, dek] from the Index's own published articles",
   standings: rankMlsStandings(cache.standings,season).map(s => ({ leagueRank:s.rankUnresolved?null:s.rank, team: s.team, name: s.name, conf: season.table === "conferences" ? s.conf : undefined, division: divisionFor(season.id, s.team) || undefined, pts: s.pts, w: s.w, d: s.d, l: s.l, gf: s.gf, ga: s.ga })),
-  recentResults,
   transfers,
   newsroom,
   topRatedByPosition: leadersByPos,

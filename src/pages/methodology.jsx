@@ -120,7 +120,7 @@ export function MethodologyView({season,currentSeason,cacheMeta,pipeStatus,rankH
     {P(<>The Index is independent and not affiliated with Major League Soccer, its clubs, or any data provider.</>)}
 
     {H("Update schedule","schedule")}
-    {P(<>During the active feed window, refreshes run <b>Sunday, Wednesday, Thursday and Saturday at 11:00 UTC</b>. The pipeline checks which source updates are due, then validates the assembled cache. Rankings, page metadata and editorial briefs are regenerated separately. Playoff scores are checked separately several times daily during the postseason; they are not live. Source dates can differ from the site update time. Next refresh: <b>{nextLabel}</b>.</>)}
+    {P(<>During the active feed window, refreshes run <b>Sunday, Wednesday, Thursday and Saturday at 11:00 UTC</b>. The updater checks the new player data, match evidence, salaries and club stints against verified records before publishing. The table, match history, rankings, previews and Ask USFI must agree with the season record. If required data is missing or inconsistent, the last verified snapshot stays live. Playoff scores update separately several times daily during the postseason; they are not live. Source dates can differ from the site update time. Next refresh: <b>{nextLabel}</b>.</>)}
 
     {H("Limitations","limits")}
     <ul style={{fontFamily:T.serif,fontSize:15,lineHeight:1.65,color:T.text,paddingLeft:22,margin:"0 0 12px"}}>

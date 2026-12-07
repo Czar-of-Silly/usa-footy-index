@@ -97,7 +97,48 @@ test("only the announced future unresolved Cup fixture is withheld; verified fin
   assert.throws(()=>build([createEvent("100",{completed:true,scores:[4,2]}),tbdCup()],resolved),/Unverified playoff fixture/);
 });
 
-test("rejects an overdue, live, played, partial, mislabeled, or duplicated Cup placeholder", () => {
+function partialCup(realSide, options) {
+  const event = tbdCup(options);
+  const real = event.competitions[0].competitors.find(c => c.homeAway === realSide);
+  real.team = realSide === "home" ? { id:"1", abbreviation:"t0" } : { id:"2", abbreviation:"t1" };
+  real.id = real.team.id;
+  return event;
+}
+
+test("a finished conference final publishes with either Cup slot still unresolved", () => {
+  const scheduled = createEvent("102",{phase:"eastern-conference-playoffs---finals"});
+  const result = createEvent("102",{phase:"eastern-conference-playoffs---finals",completed:true,scores:[2,1]});
+  const previous = build([scheduled]);
+  for (const side of ["home","away"]) {
+    const next = build([result,partialCup(side)],previous);
+    assert.deepEqual(next.games.map(({id,completed,homeScore,awayScore})=>[id,completed,homeScore,awayScore]),
+      [["102",true,2,1]]);
+    const resolved = build([result,cup()],next);
+    assert.equal(resolved.games.find(g=>g.round==="cup")?.away,"t1");
+    assert.throws(()=>build([result,partialCup(side)],resolved),/Unverified playoff fixture/);
+    assert.throws(()=>build([scheduled,partialCup(side)],next),/lost a previously verified result/);
+  }
+});
+
+test("rejects a partial Cup fixture with the wrong club identity, slot, status, or kickoff", () => {
+  const other = createEvent("100",{completed:true});
+  const wrongClub = partialCup("home");
+  wrongClub.competitions[0].competitors[0].team.abbreviation = "t1";
+  const unknownClub = partialCup("away");
+  unknownClub.competitions[0].competitors[1].team = {id:"99",abbreviation:"t1"};
+  unknownClub.competitions[0].competitors[1].id = "99";
+  const swappedSlot = partialCup("home");
+  swappedSlot.competitions[0].competitors[1] = {homeAway:"away",id:slots.home.id,team:slots.home};
+  const live = partialCup("away");
+  live.status.type = {name:"STATUS_IN_PROGRESS", state:"in", completed:false};
+  live.competitions[0].status = structuredClone(live.status);
+  for (const bad of [wrongClub,unknownClub,swappedSlot,live,partialCup("away",{date:now}),
+    partialCup("home",{completed:true}),partialCup("away",{phase:"western-conference-playoffs---finals"})]) {
+    assert.throws(()=>build([other,bad]),/Unverified playoff fixture/);
+  }
+});
+
+test("rejects an overdue, live, played, mismatched, mislabeled, or duplicated Cup placeholder", () => {
   const other = createEvent("100",{completed:true});
   const live = tbdCup();
   live.competitions[0].status.type = {name:"STATUS_IN_PROGRESS",state:"in",completed:false};

@@ -135,7 +135,11 @@ test("the season is applied through one wrapper, so no route can forget it", () 
   // so it can tell a clean URL from one naming a season we do not hold.
   assert.match(s, /const seasonParam=classifySeasonParam\(loc\.search\|\|""/, "applyRoute reads the season back");
   assert.match(s, /const wantSeason=seasonParam\.season;/, "and uses the season it resolved to");
-  assert.match(s, /\},\[tab,sel,expandTeam,comparePlayers,slugIndex,matchup,season\]\);/, "and a season change re-syncs the URL");
+  const sync = s.match(/\/\/ state → URL, title, canonical[\s\S]*?const u=currentUrl\(\);[\s\S]*?\},\[([^\]]+)\]\);/);
+  assert.ok(sync, "the URL sync effect calls the shared currentUrl wrapper");
+  const dependencies = sync[1].split(",").map(token => token.trim());
+  assert.ok(dependencies.includes("season"), "a season change re-syncs the URL");
+  assert.ok(dependencies.includes("matchesData"), "a verified fixture refresh re-syncs the preview title and venue");
 });
 test("a cross-season URL defers player selection until that season's cache is loaded", () => {
   // The player index belongs to the loaded cache. Resolving a 2024 slug against the 2026 index

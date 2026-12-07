@@ -1,14 +1,21 @@
 // pages/matchups.jsx — extracted verbatim from the former inline app (Phase 5.3). Do not edit behaviour here without tests.
 import { CardButton, TeamBadge } from "../components/ui.jsx";
 import { MLS_TEAMS } from "../data/teams.mjs";
+import regularSeasonResults from "../data/regular-season-results.js";
+import playoffs from "../data/playoffs.js";
+import { useMemo } from "../ui/runtime.jsx";
 import { T, gc } from "../theme.mjs";
 import { fmtET, fmtETTime } from "../util/format.mjs";
 
 // ─── MATCHUPS INDEX (Phase 5B) ────────────────────────────────────────
-export function MatchupsView({matches,teams,logos,isMobile,onMatchup,onCard}){
+export function MatchupsView({matches,season,standings,results,teams,logos,isMobile,onMatchup,onCard}){
   const now=Date.now();const tf=(ab)=>teams.find(t=>t.abbr===ab)||MLS_TEAMS.find(t=>t.abbr===ab)||{abbr:ab,name:ab};
-  const upcoming=matches.filter(m=>!m.completed&&m.date&&Date.parse(m.date)>now-3*3600e3).sort((a,b)=>a.date.localeCompare(b.date));
-  const recent=matches.filter(m=>m.completed&&m.date).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,20);
+  const rolling=playoffs.leagueMatches(matches,season);
+  const verified=useMemo(()=>regularSeasonResults.verifiedRegularSeasonResults(results,season,standings),[results,season,standings]);
+  const upcoming=rolling.filter(m=>!m.completed&&Number.isFinite(Date.parse(m.date))&&Date.parse(m.date)>now-3*3600e3).sort((a,b)=>Date.parse(a.date)-Date.parse(b.date));
+  const validScore=value=>Number.isSafeInteger(value)&&value>=0 || typeof value==="string"&&/^\d+$/.test(value);
+  const recent=(verified??rolling.filter(m=>m.completed===true&&validScore(m.homeScore)&&validScore(m.awayScore)))
+    .filter(m=>Number.isFinite(Date.parse(m.date))&&Date.parse(m.date)<=now).sort((a,b)=>Date.parse(b.date)-Date.parse(a.date)).slice(0,20);
   const dayKey=(d)=>fmtET(d,{weekday:"long",month:"long",day:"numeric"});
   const groups=[];upcoming.forEach(m=>{const k=dayKey(m.date);const g=groups.find(x=>x.k===k);if(g)g.items.push(m);else groups.push({k,items:[m]});});
   const row=(m,isUp)=>{const H=tf(m.home),A=tf(m.away);const post=/postpon|suspend|cancel/i.test(m.status||"");return <div key={m.id} className="rh" onClick={()=>onMatchup(m.home,m.away)} style={{display:"grid",gridTemplateColumns:isMobile?"1fr auto":"1fr 150px 130px auto",gap:isMobile?8:14,alignItems:"center",padding:"10px 8px",borderBottom:`1px dotted ${T.borderLt}`,cursor:"pointer"}}>

@@ -4,9 +4,11 @@ const { isDeepStrictEqual } = require("node:util");
 const { requireFeedSeason } = require("./src/data/feed-season.js");
 const { refreshRevision, refreshHash, assertAsaCoverage, assertResultsAndForm } = require("./src/data/refresh-integrity.js");
 
-function validateRefreshBundle(dir) {
+const { assertRefreshSources } = require("./src/data/refresh-source-integrity.js");
+
+function validateRefreshBundle(dir, baselineDir) {
   const read = file => JSON.parse(fs.readFileSync(path.join(dir,file),"utf8"));
-  const cache = read("mls-cache.json"), season = requireFeedSeason().id;
+  const cache = read("mls-cache.json"), scope = requireFeedSeason(), season = scope.id;
   if (cache.season !== season || !isDeepStrictEqual(cache,read("mls-cache-"+season+".json")))
     throw new Error("Current and season-tagged caches do not match");
   const asa = assertAsaCoverage(cache);
@@ -34,11 +36,16 @@ function validateRefreshBundle(dir) {
   if (!rank || rank.date !== refreshRevision(cache) || rank.ratingMethod !== (cache.ratingMethod ?? null) ||
       Object.keys(rank.power || {}).length !== cache.standings.length)
     throw new Error("Ranking history is stale or incomplete");
+  if (baselineDir) {
+    const prior = file => JSON.parse(fs.readFileSync(path.join(baselineDir,file),"utf8"));
+    assertRefreshSources(cache,{previous:prior("mls-cache.json"),priorGuide:prior("salary-cache.json"),
+      guide:read("salary-cache.json"),stats:read("stats-cache.json"),roster:read("rosters-cache.json"),season:scope});
+  }
   return season;
 }
 
 if (require.main === module) {
-  try { console.log("Verified coherent publish bundle for season " + validateRefreshBundle(process.argv[2] || "public/data")); }
+  try { console.log("Verified coherent publish bundle for season " + validateRefreshBundle(process.argv[2] || "public/data", process.argv[3])); }
   catch(e) { console.error("Refresh not publishable: " + e.message); process.exitCode=1; }
 }
 module.exports = { validateRefreshBundle };

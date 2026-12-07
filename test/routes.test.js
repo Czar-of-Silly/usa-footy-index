@@ -44,7 +44,7 @@ test("edge metaFor: sections, aliases, players, teams, matchups, 404s", async ()
   const mod = await import(require("url").pathToFileURL(path.join(ROOT, "functions/[[path]].js")).href);
   const routes = { season: 2026, players: { "leo-messi": { n: "Leo Messi", t: "MIA", tn: "Inter Miami CF", pos: "Forward", g: 99, gl: 18, as: 10, m: 1740, h: "headshots/leo-messi.png" } },
     teams: { "atlanta-united-fc": { abbr: "ATL", name: "Atlanta United FC", conf: "Eastern", g: 70, pts: 22, rank: 28, logo: null }, "orlando-city-sc": { abbr: "ORL", name: "Orlando City SC", conf: "Eastern", g: 73, pts: 28, rank: 20, logo: "https://x/orl.png" } },
-    fixtures: [{ home: "ATL", away: "ORL", date: "2026-09-09T23:30Z" }] };
+    fixtures: [{ id: "1", home: "ATL", away: "ORL", status: "Scheduled", date: "2026-09-09T23:30Z" }] };
   assert.equal(mod.metaFor("/", routes).meta, null);
   assert.match(mod.metaFor("/players", null).meta.title, /Player Grades/);
   assert.equal(mod.metaFor("/table", null).meta.url, "https://usfootyindex.com/power-rankings");
@@ -52,7 +52,7 @@ test("edge metaFor: sections, aliases, players, teams, matchups, 404s", async ()
   const pm = mod.metaFor("/players/leo-messi", routes); assert.equal(pm.status, 200); assert.match(pm.meta.title, /Leo Messi/); assert.equal(pm.meta.jsonld["@type"], "Person"); assert.match(pm.meta.image, /headshots\/leo-messi\.png$/);
   assert.equal(mod.metaFor("/players/nobody", routes).status, 404);
   const tm = mod.metaFor("/teams/orlando-city-sc", routes); assert.equal(tm.meta.jsonld["@type"], "SportsTeam"); assert.equal(tm.meta.image, "https://x/orl.png");
-  const mu = mod.metaFor("/matchup/orl-v-atl", routes); assert.equal(mu.meta.url, "https://usfootyindex.com/matchup/atl-v-orl", "venue from fixture wins"); assert.equal(mu.meta.jsonld.startDate, "2026-09-09T23:30Z");
+  const mu = mod.metaFor("/matchup/orl-v-atl", routes, "", null, { now: Date.parse("2026-09-09T00:00Z") }); assert.equal(mu.meta.url, "https://usfootyindex.com/matchup/atl-v-orl", "venue from fixture wins"); assert.equal(mu.meta.jsonld.startDate, "2026-09-09T23:30Z");
   assert.equal(mod.metaFor("/matchup/zzz-v-atl", routes).status, 404);
   assert.equal(mod.metaFor("/matchups", null).status, 200);
   assert.equal(mod.metaFor("/not-a-page", null).status, 404);
@@ -76,7 +76,7 @@ test("archive detail previews use the requested season without current-season st
   const player = "/players/leo-messi";
   const team = "/teams/columbus-crew";
   const current = metaFor(player, routes);
-  assert.match(current.meta.desc, /grade 99.*18 G, 10 A, 1740 min.*2026/);
+  assert.match(current.meta.desc, /grade 99.*18 G, 10 primary A, 1740 min.*2026/);
   for (const query of ["?season=2026", "?season=2031", "?season=abc", "?season=", "?season=%ZZ"]) {
     assert.deepEqual(metaFor(player, routes, query), current);
   }

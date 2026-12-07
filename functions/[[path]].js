@@ -5,6 +5,8 @@
 import { classifySeasonParam, CURRENT_SEASON, seasonLabel, seasonRouteFile, withSeason } from "../src/analytics/archive.mjs";
 
 import { hasExtraDetailSegments } from "../src/routing/routes.mjs";
+import { playerClubLabel } from "../src/routing/detail-metadata.mjs";
+import { findUpcomingFixture } from "../src/data/scheduled-fixtures.mjs";
 
 const SITE = "https://usfootyindex.com";
 const SITE_NAME = "USA Footy Index";
@@ -94,15 +96,22 @@ export function metaFor(path, routes, search = "", archive = null, opts) {
       redirect = "/players/leo-messi";
     } else if (record && seg[0] === "players") {
       const p = record;
-      const grade = p.g != null ? " \u00b7 Grade " + p.g : "";
-      const stats = [p.gl != null ? p.gl + " G" : null, p.as != null ? p.as + " A" : null, p.m != null ? p.m + " min" : null].filter(Boolean).join(", ");
+      const grade = p.g != null ? " · Grade " + p.g : "";
+      // Unversioned or less-than-confirmed data can describe a historical record,
+      // but only the new explicit current status justifies a schema affiliation.
+      const club = playerClubLabel(p.tn || p.t, p.clubStatus ?? "unconfirmed");
+      const role = [p.pos, club].filter(Boolean).join(", ");
+      const stats = [p.gl != null ? p.gl + " G" : null, p.as != null ? p.as + " primary A" : null, p.m != null ? p.m + " min" : null].filter(Boolean).join(", ");
       meta = {
-        title: p.n + " \u2014 " + p.pos + ", " + (p.tn || p.t) + grade + " | " + SITE_NAME,
-        desc: p.n + " (" + p.pos + ", " + (p.tn || p.t) + "): USA Footy Index grade " + (p.g != null ? p.g : "not yet rated") + (stats ? " \u00b7 " + stats : "") + " in the " + seasonLabel(routes.season) + " MLS season. Grades, per-90 production, match log and comparisons.",
+        title: p.n + (role ? " — " + role : "") + grade + " | " + SITE_NAME,
+        desc: p.n + (role ? " (" + role + ")" : "") + ": USA Footy Index grade " + (p.g != null ? p.g : "not yet rated") + (stats ? " · " + stats : "") + " in the " + seasonLabel(routes.season) + " MLS season. Grades, per-90 production, match log and comparisons.",
         url: SITE + "/players/" + slug,
         image: p.h ? SITE + "/" + p.h.replace(/^\.?\//, "") : DEFAULT_IMG,
         card: p.h ? "summary" : "summary_large_image",
-        jsonld: { "@context": "https://schema.org", "@type": "Person", name: p.n, url: SITE + "/players/" + slug, jobTitle: "Soccer player (" + p.pos + ")", affiliation: { "@type": "SportsTeam", name: p.tn || p.t, sport: "Soccer" }, ...(p.h ? { image: SITE + "/" + p.h.replace(/^\.?\//, "") } : {}) },
+        jsonld: { "@context": "https://schema.org", "@type": "Person", name: p.n, url: SITE + "/players/" + slug,
+          jobTitle: p.pos ? "Soccer player (" + p.pos + ")" : "Soccer player",
+          ...(club && p.clubStatus === "current" ? { affiliation: { "@type": "SportsTeam", name: club, sport: "Soccer" } } : {}),
+          ...(p.h ? { image: SITE + "/" + p.h.replace(/^\.?\//, "") } : {}) },
       };
     } else if (record && seg[0] === "teams") {
       const t = record;
@@ -123,20 +132,29 @@ export function metaFor(path, routes, search = "", archive = null, opts) {
     try { parts = decodeURIComponent(seg[1]).toLowerCase().split("-v-"); } catch {}
     const teams = routes?.teams;
     const H = teams?.[clubSlug(teams, parts[0])], A = teams?.[clubSlug(teams, parts[1])];
-    if (H && A && compoundArchive) {
-      // A pairing is selectable from the league directory, but the current fixture
-      // data says nothing about a matchup in a separate competition.
-      meta = archiveMeta("matchup", H.abbr.toLowerCase() + "-v-" + A.abbr.toLowerCase(), season, H.name + " v " + A.name, opts);
-    } else if (H && A) {
-      const fx = routes.fixtures && routes.fixtures.find(f => (f.home === H.abbr && f.away === A.abbr) || (f.home === A.abbr && f.away === H.abbr));
-      const home = fx && fx.home === A.abbr ? A : H, away = home === H ? A : H;
-      meta = {
-        title: home.name + " v " + away.name + " \u2014 Match Preview | " + SITE_NAME,
-        desc: home.name + " (grade " + (home.g ?? "\u2014") + ", " + (home.pts ?? "\u2014") + " pts) host " + away.name + " (grade " + (away.g ?? "\u2014") + ", " + (away.pts ?? "\u2014") + " pts). Team-grade edge, points per game, last-five form, key player battles and a clearly labelled Index lean.",
-        url: SITE + "/matchup/" + home.abbr.toLowerCase() + "-v-" + away.abbr.toLowerCase(),
-        image: DEFAULT_IMG, card: "summary_large_image",
-        jsonld: { "@context": "https://schema.org", "@type": "SportsEvent", name: home.name + " v " + away.name, sport: "Soccer", ...(fx && fx.date ? { startDate: fx.date } : {}), homeTeam: { "@type": "SportsTeam", name: home.name }, awayTeam: { "@type": "SportsTeam", name: away.name }, organizer: { "@type": "SportsOrganization", name: "Major League Soccer" }, url: SITE + "/matchup/" + home.abbr.toLowerCase() + "-v-" + away.abbr.toLowerCase() },
-      };
+    if (seg.length === 2 && parts.length === 2 && H && A && H.abbr !== A.abbr) {
+      const pairing = (a,b) => a.abbr.toLowerCase() + "-v-" + b.abbr.toLowerCase();
+      const nameFor = (a,b) => a.name + " v " + b.name;
+      if (season !== CURRENT_SEASON) {
+        // A selectable pairing is not proof the clubs met in that season.
+        meta = archiveMeta("matchup", pairing(H,A), season, nameFor(H,A) + " — Head-to-Head", opts);
+      } else {
+        const fx = findUpcomingFixture(routes.fixtures, H.abbr, A.abbr, opts?.now ?? Date.now());
+        const first = fx?.home === A.abbr ? A : H, second = first === H ? A : H;
+        const name = nameFor(first,second);
+        const url = SITE + "/matchup/" + pairing(first,second);
+        meta = {
+          title: name + (fx ? " — Match Preview" : " — Head-to-Head") + " | " + SITE_NAME,
+          desc: fx
+            ? first.name + " hosts " + second.name + ". Compare the clubs' regular-season team grades, points per game and verified recent form from the Index."
+            : "Compare " + first.name + " and " + second.name + ": regular-season team grades, points per game, and past meetings where verified. No upcoming fixture is confirmed in the Index.",
+          url,
+          image: DEFAULT_IMG, card: "summary_large_image",
+          ...(fx ? { jsonld: { "@context": "https://schema.org", "@type": "SportsEvent", name, sport: "Soccer",
+            startDate: fx.date, homeTeam: { "@type": "SportsTeam", name: first.name }, awayTeam: { "@type": "SportsTeam", name: second.name },
+            organizer: { "@type": "SportsOrganization", name: "Major League Soccer" }, url } } : {}),
+        };
+      }
     } else {
       status = 404;
       meta = { title: "Not found | " + SITE_NAME, desc: "That matchup is not in the Index.", url: SITE + path, image: DEFAULT_IMG, card: "summary_large_image", noindex: true };

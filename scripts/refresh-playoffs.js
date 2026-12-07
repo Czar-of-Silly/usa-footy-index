@@ -50,17 +50,30 @@ function verifiedClubMap(payload, clubs) {
   return byAbbr;
 }
 
-function isUnresolvedCup(event, season, now) {
+function isUnresolvedCup(event, season, teamInfo, now) {
   if (String(event?.id) !== CUP_EVENT_ID || playoffRound(event, season)?.round !== "cup" ||
       !dateInSeason(event.date, PLAYOFF_DATES) || !(Date.parse(event.date) > Date.parse(now)) ||
-      event.competitions?.length !== 1) return false;
+      !Array.isArray(event.competitions) || event.competitions.length !== 1) return false;
   const { competitors, status } = event.competitions[0];
   const scheduled = s => s?.name === "STATUS_SCHEDULED" && s.state === "pre" && s.completed === false;
-  if (!scheduled(status?.type) || !scheduled(event.status?.type) || competitors?.length !== 2) return false;
-  return Object.entries(CUP_PLACEHOLDERS).every(([side, slot]) =>
-    competitors.some(c => c?.homeAway === side && isPlaceholder(c.team, slot) &&
-      (c.id == null || String(c.id) === slot.id) && c.winner !== true &&
-      (c.score == null || c.score === "0" || c.score === 0) && c.shootoutScore == null));
+  if (!scheduled(status?.type) || !scheduled(event.status?.type) ||
+      !Array.isArray(competitors) || competitors.length !== 2) return false;
+  let placeholders = 0;
+  for (const [side, slot] of Object.entries(CUP_PLACEHOLDERS)) {
+    const c = competitors.find(c => c?.homeAway === side);
+    const team = c?.team;
+    const id = String(team?.id ?? "");
+    if (!id || (c.id != null && String(c.id) !== id) || c.winner === true ||
+        (c.score != null && c.score !== "0" && c.score !== 0) || c.shootoutScore != null) return false;
+    if (isPlaceholder(team, slot)) {
+      placeholders += 1;
+    } else if (!Object.hasOwn(teamInfo, team.abbreviation) || String(teamInfo[team.abbreviation]?.id) !== id) {
+      return false;
+    }
+  }
+  // Between conference finals ESPN can resolve one side before the other.
+  // Withhold only this incomplete match; fully resolved fixtures are verified normally.
+  return placeholders > 0;
 }
 
 function buildPlayoffRefresh(payload, teamInfo, previous, now = new Date().toISOString()) {
@@ -76,7 +89,7 @@ function buildPlayoffRefresh(payload, teamInfo, previous, now = new Date().toISO
   const knownIds = new Set(previous.games.map(g => String(g.id)));
   const cupRows = payload.events.filter(e => String(e?.id) === CUP_EVENT_ID).length;
   const events = payload.events.filter(event =>
-    cupRows !== 1 || knownIds.has(CUP_EVENT_ID) || !isUnresolvedCup(event, season, now));
+    cupRows !== 1 || knownIds.has(CUP_EVENT_ID) || !isUnresolvedCup(event, season, teamInfo, now));
   const next = verifiedPlayoffs([{ ...payload, events }], season, SCORE_LIMIT, teamInfo, previous);
   if (!next.games.length) throw new Error("No verified MLS playoff fixtures returned");
   const current = new Map(next.games.map(g => [g.id, g]));
