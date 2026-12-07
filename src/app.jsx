@@ -4,7 +4,11 @@ import { buildIdentityIndex, canCompareAcrossSeasons, coverageWarning, gradeDiff
 import { matchRating, recordedFormTrend } from "./analytics/form.mjs";
 import { buildPowerRankings, comparablePowerSnapshots } from "./analytics/power-rank.mjs";
 import { fixtureDifficulty } from "./analytics/fixture-difficulty.mjs";
-import { cardMatchPreview, cardMovers, cardPowerRankings, cardTOTW, setDataGenerated } from "./cards/share-cards.jsx";
+import { cardFile, cardMatchPreview, cardMovers, cardTOTW, renderPowerRankingsCard, setDataGenerated } from "./cards/share-cards.jsx";
+import { ShareActions } from "./components/share-actions.jsx";
+import { WhoStarts } from "./components/who-starts.jsx";
+import { publicShareUrl } from "./cards/social-share.mjs";
+import { comparePath, listedPowerGroup, powerSharePath, resolveCompareSelection, verifiedPlayerPath } from "./routing/social-routes.mjs";
 import { PlayerModal } from "./components/player-modal.jsx";
 import { Badge, BottomSheet, CardButton, ColHead, Logo, MiniSpark, MiniSparkline, MobilePlayerCard, MobileSortBar, MobileStatCard, NavIcon, PlayerSearch, PosGlyph, Select, StatChip, TableWrap, TeamBadge, TopCards } from "./components/ui.jsx";
 import { espnBoxscoreHealth } from "./data/source-health.js";
@@ -216,9 +220,7 @@ function MLSAnalytics(){
   const activeFormat=seasonConfig(season);
   const viewingSeasonLabel=seasonLabel(season);
   const tableView=standingsView(activeFormat);
-  const tableGroup=tableView.single
-    ? (tableView.options.includes(divisionFilter)?divisionFilter:"All")
-    : confFilter;
+  const tableGroup=listedPowerGroup(tableView.single?divisionFilter:confFilter,tableView.options);
   const setTableGroup=tableView.single?setDivisionFilter:setConfFilter;
   const clubGroup=t=>tableView.single?divisionFor(season,t.abbr):t.conf;
   const isArchiveSeason=season!==CURRENT_SEASON;/*6C-ISARCHIVE*/
@@ -322,7 +324,10 @@ function MLSAnalytics(){
       const pend=drillPending.current;/*6B.1-DRILLLAND*/
       if(pend&&pend.year===season){
         drillPending.current=null;
-        if(pend.slug){
+        if(Object.hasOwn(pend,"compare")){
+          setComparePlayers(resolveCompareSelection(pend.compare,playerSlugIndex(final)));
+          setCompareNotice(null);
+        }else if(pend.slug){
           // 6C: a URL that names another season resolves against THAT season's slug index, built
           // here exactly the way the router builds it, so a shared archive link opens the right
           // player instead of whoever happens to sit at that slug in the season still in memory.
@@ -338,8 +343,11 @@ function MLSAnalytics(){
       // player in the destination season, the list is cleared and the reason is stated.
       const prevLoaded=loadedSeason.current;loadedSeason.current=season;/*6C-COMPARESEASON*/
       if(prevLoaded!=null&&prevLoaded!==season&&compareRef.current.length){
-        setComparePlayers([]);
-        setCompareNotice(compareClearedNotice(prevLoaded,season));
+        // Only a link explicitly naming destination slugs can supply a new selection.
+        if(!(pend?.year===season&&Object.hasOwn(pend,"compare"))){
+          setComparePlayers([]);
+          setCompareNotice(compareClearedNotice(prevLoaded,season));
+        }
       }
     }catch(e){setPlayers([]);setStandingsData([]);setMatchesData([]);setErrMsg("Processing error: "+e.message);}
     setLoading(false);}load();return()=>{cancelled=true;};},[season]);
@@ -718,6 +726,7 @@ function MLSAnalytics(){
     }
     const crossSeason=wantSeason!==season;
     if(crossSeason)setSeason(wantSeason);
+    drillPending.current=null;
     let t="front";
     if(hasExtraDetailSegments(path)||(seg[1]&&slug===null)){t="not-found";drillPending.current=null;setSel(null);setExpandTeam(null);setTeamLevel(0);}
     else if(seg[0]==="players"&&seg[1]){t="players";
@@ -726,7 +735,19 @@ function MLSAnalytics(){
     else if(seg[0]==="teams"&&seg[1]){t="teams";const tm=teamFromSlug(slug);setExpandTeam(tm?.abbr||null);setTeamLevel(tm?1:0);if(!tm)t="not-found";setSel(null);}
     else if(seg[0]==="matchup"&&seg[1]){const parts=slug.split("-v-");const a=parts[0]?teamFromSlug(parts[0].toLowerCase()):null,b=parts[1]?teamFromSlug(parts[1].toLowerCase()):null;if(a&&b){t="matchup";setMatchup({home:a.abbr,away:b.abbr});}else t="not-found";setSel(null);}
     else{t=sectionForPath(path);setSel(null);if(t==="teams"){setExpandTeam(null);setTeamLevel(0);}}
-    if(t==="compare"){const raw=q.get("players");if(raw&&!crossSeason){const ps=raw.split(",").map(s=>slugIndex.fromSlug[s.trim()]).filter(p=>p?.rated).slice(0,3);setComparePlayers(ps);}}
+    if(t==="compare"){
+      const raw=q.get("players");
+      if(crossSeason||loadedSeason.current!==wantSeason){
+        drillPending.current={year:wantSeason,compare:raw};
+        setComparePlayers([]);
+      }else setComparePlayers(resolveCompareSelection(raw,slugIndex));
+      setCompareNotice(null);
+    }
+    if(t==="rankings"){
+      const settings=standingsView(seasonConfig(wantSeason));
+      const group=listedPowerGroup(q.get("group"),settings.options);
+      if(settings.single)setDivisionFilter(group);else setConfFilter(group);
+    }
     if(t!==tab){const s=sortMemo.current[t]||TAB_SORT[t];if(s){setSortKey(s[0]);setSortDir(s[1]);}setTab(t);}
     setMoreOpen(false);setSearchOpen(false);
   };
@@ -741,11 +762,14 @@ function MLSAnalytics(){
       if(sel&&slugIndex.toSlug[sel.id])return "/players/"+slugIndex.toSlug[sel.id];
       if(tab==="teams"&&expandTeam)return "/teams/"+teamSlug(expandTeam);
       if(tab==="matchup"&&matchup)return "/matchup/"+(routedFixture?.home??matchup.home).toLowerCase()+"-v-"+(routedFixture?.away??matchup.away).toLowerCase();
-      if(tab==="compare"&&comparePlayers.length){const ss=comparePlayers.map(p=>slugIndex.toSlug[p.id]).filter(Boolean);if(ss.length)return "/compare?players="+ss.join(",");}
+      if(tab==="compare")return comparePath(comparePlayers,slugIndex)||ROUTE_PATHS.compare;
+      if(tab==="rankings")return powerSharePath(tableGroup);
       return ROUTE_PATHS[tab]||"/";
     })();
     return withSeason(base,season,{current:CURRENT_SEASON});/*6C-URLSEASON*/
   };
+  // A shared card still describes this year's data after the site advances to the next season.
+  const shareUrlFor=path=>path?publicShareUrl(withSeason(path,season,{current:null})):null;
   const pageTitle=()=>{
     if(tab==="not-found")return "Not found | USA Footy Index";
     if(sel){
@@ -786,7 +810,7 @@ function MLSAnalytics(){
     if(u!==cur){const write=navMode.current==="replace"?"replaceState":"pushState";try{window.history[write]({u},"",u);}catch(e){}}
     navMode.current="push";
     try{document.title=pageTitle();const abs=window.location.origin+u;const c=document.querySelector('link[rel="canonical"]');if(c)c.setAttribute("href",abs);const og=document.querySelector('meta[property="og:url"]');if(og)og.setAttribute("content",abs);}catch(e){}
-  },[tab,sel,expandTeam,comparePlayers,slugIndex,matchup,matchesData,season]);
+  },[tab,sel,expandTeam,comparePlayers,slugIndex,matchup,matchesData,season,tableGroup]);
   const homeRegular=useMemo(()=>!loading&&tab==="front"
     ? homeRegularSeasonFeed({matches:matchesData,ledger:regularSeasonResults,standings:standingsData,season,club:myClub})
     : null,[loading,tab,matchesData,regularSeasonResults,standingsData,season,myClub]);
@@ -1299,6 +1323,12 @@ function MLSAnalytics(){
             </article>}
             {isMobile&&season===CURRENT_SEASON&&<CompactWire items={wireItems}/>}
             {season===CURRENT_SEASON&&<PlayerWatchlist watchlist={watchlist} onPlayer={setSel} onBrowse={()=>goTab("players")}/>}
+            {season===CURRENT_SEASON&&<section aria-label="Who starts debate" style={{display:"flex",alignItems:"center",justifyContent:"space-between",flexWrap:"wrap",gap:8,padding:"9px 12px",margin:"0 0 16px",background:T.surface,border:`1px solid ${T.border}`,borderLeft:`3px solid ${T.accent}`}}>
+              <div style={{minWidth:0}}><h2 style={{fontFamily:T.display,fontSize:18,color:T.ink}}>Who starts?</h2>
+                <p style={{fontFamily:T.sans,fontSize:12,color:T.textDim}}>Two players. One spot. Share your pick.</p></div>
+              <a href={ROUTE_PATHS.compare} onClick={e=>{if(!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey){e.preventDefault();goTab("compare");}}}
+                style={{display:"inline-flex",alignItems:"center",minHeight:44,padding:"0 10px",background:T.ink,color:T.bg,textDecoration:"none",fontFamily:T.sans,fontSize:12,fontWeight:700}}>Compare players →</a>
+            </section>}
             {/* ═══ HISTORICAL SEASON NOTICE (Phase 6A) ═══ */}
             {/* HISTORICAL_NOTICE: articles, the wire ticker, ranking history, pipeline status and the
                 fixture slate are all current-season data. When an archive season is selected we say so
@@ -2198,12 +2228,14 @@ function MLSAnalytics(){
                 : "Composite score: 50% points + 30% team grade + 20% recent form. Clubs without available recent results use 62.5% points + 37.5% team grade.")
               : "Composite score: 50% points + 30% team grade + 20% recent form";
             return <div style={{marginBottom:20,background:T.surface,border:`1px solid ${T.border}`,borderRadius:0,overflow:"hidden"}}>
-              <div style={{padding:"14px 18px",borderBottom:`1px solid ${T.borderLt}`,display:"flex",justifyContent:"space-between",alignItems:"center"}}>
-                <div>
+              <div style={{padding:"14px 18px",borderBottom:`1px solid ${T.borderLt}`,display:"flex",flexWrap:"wrap",gap:8,justifyContent:"space-between",alignItems:"center"}}>
+                <div style={{minWidth:0}}>
                   <div style={{fontFamily:T.display,fontWeight:700,fontSize:18,color:T.ink}}>Power Rankings</div>
                   <div style={{fontSize:11,color:T.textMute,fontFamily:T.sans}}>{powerBasis} {"\u00b7"} League-wide ranks {"\u00b7"} {moveLabel}</div>
                 </div>
-                <CardButton label="Share card" onClick={()=>cardPowerRankings({rows:powerRanked,movementMode:Boolean(snapWk),moveLabel:snapWk?"movement since "+fmtET(snapWk.date):"arrows vs points table",logos:teamLogos})}/>
+                <ShareActions title={viewingSeasonLabel+" MLS Power Rankings"+(tableGroup==="All"?"":" · "+tableGroup)}
+                  url={shareUrlFor(powerSharePath(tableGroup))} imageKey={cacheMeta?.coverageRevisionAt??cacheMeta?.generated} filename={cardFile(viewingSeasonLabel+"-"+tableGroup+"-power-rankings")}
+                  makeImage={()=>renderPowerRankingsCard({rows:powerRanked,movementMode:Boolean(snapWk),moveLabel:snapWk?"movement since "+fmtET(snapWk.date):"arrows vs points table",logos:teamLogos,seasonLabel:viewingSeasonLabel,group:tableGroup})}/>
               </div>
               <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(min(100%,280px),1fr))",gap:0}}>
                 {powerRanked.slice(0,12).map((t,i)=>(
@@ -3164,6 +3196,8 @@ function MLSAnalytics(){
               </div>}
             </div>
 
+            <WhoStarts players={cp} season={season} archive={isArchiveSeason} legacy={usesLegacyStatsArchive(season)}
+              generated={cacheMeta?.generated} url={shareUrlFor(comparePath(cp,slugIndex))} onPlayer={setSel}/>
             {/* Comparison charts */}
             {cp.length>=2&&<div style={{background:T.surface,border:`1px solid ${T.border}`,borderRadius:0,padding:"24px 28px"}}>
               <div style={{fontSize:11,color:T.textMute,fontWeight:600,letterSpacing:1.5,fontFamily:T.sans,textTransform:"uppercase",marginBottom:4}}>Head-to-Head Comparison</div>
@@ -3398,7 +3432,7 @@ function MLSAnalytics(){
         </div>
       </footer>
 
-      {sel&&<PlayerModal player={sel} saveButton={<PlayerSaveButton watchlist={watchlist} player={sel}/>} onClose={()=>setSel(null)} onCompare={addCompare} isInCompare={comparePlayers.some(c=>c.id===sel.id)} allSeasons={ALL_SEASONS} currentSeason={CURRENT_SEASON} viewingSeason={season} gkCoverage={GK_COVERAGE} onDrillSeason={drillToSeason} canDrillSeason={canDrillSeason} pctRanks={pctRanks[sel.id]} history={playerHistory[sel.id]} formCurve={genFormCurve(sel)} seasonInfo={seasonRatings.ratings.find(r=>r.id===sel.id)||null} similarPlayers={findSimilar(sel.id)} onSelectPlayer={setSel} dark={dark}/>}
+      {sel&&<PlayerModal player={sel} shareUrl={shareUrlFor(verifiedPlayerPath(sel,slugIndex))} shareSeasonLabel={viewingSeasonLabel} saveButton={<PlayerSaveButton watchlist={watchlist} player={sel}/>} onClose={()=>setSel(null)} onCompare={addCompare} isInCompare={comparePlayers.some(c=>c.id===sel.id)} allSeasons={ALL_SEASONS} currentSeason={CURRENT_SEASON} viewingSeason={season} gkCoverage={GK_COVERAGE} onDrillSeason={drillToSeason} canDrillSeason={canDrillSeason} pctRanks={pctRanks[sel.id]} history={playerHistory[sel.id]} formCurve={genFormCurve(sel)} seasonInfo={seasonRatings.ratings.find(r=>r.id===sel.id)||null} similarPlayers={findSimilar(sel.id)} onSelectPlayer={setSel} dark={dark}/>}
     </div>
   );
 }

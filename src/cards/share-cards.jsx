@@ -52,7 +52,14 @@ export function cardFrame(x,{kicker,title,sub}){
 
 export function cardDownload(c,name){let url;try{url=c.toDataURL("image/png");}catch(e){alert("Couldn't export the card: an external image blocked it. Try once more.");return;}const a=document.createElement("a");a.download=name;a.href=url;a.click();}
 
-export async function makeCard(name,draw){await cardFonts();const c=document.createElement("canvas");c.width=CARD_W;c.height=CARD_H;const x=c.getContext("2d");x.textBaseline="alphabetic";await draw(x);cardDownload(c,name);}
+export async function renderCard(draw){
+  await cardFonts();
+  const c=document.createElement("canvas");c.width=CARD_W;c.height=CARD_H;
+  const x=c.getContext("2d");if(!x)throw new Error("Canvas unavailable");
+  x.textBaseline="alphabetic";await draw(x);return c;
+}
+
+export async function makeCard(name,draw){cardDownload(await renderCard(draw),name);}
 
 export const cardFile=(s)=>slugify(s)+"-usa-footy-index.png";
 
@@ -61,16 +68,17 @@ export const cardResult=(m,abbr)=>{const home=m.home===abbr;const gf=home?+(m.ho
 export function drawFormPills(x,px,py,res,size){res.forEach((r,i)=>{x.fillStyle=r==="W"?T.green:r==="D"?T.textDim:T.red;x.fillRect(px+i*(size+4),py,size,size);x.fillStyle=T.bg;x.font=`700 ${Math.round(size*0.55)}px ${F_MONO}`;x.textAlign="center";x.fillText(r,px+i*(size+4)+size/2,py+size*0.7);});x.textAlign="left";}
 
 // 1) PLAYER — wide
-export async function cardPlayer(p){
-  const[head,logo]=await Promise.all([cardLoadImg(p.localHeadshot||p.headshot),cardLoadImg(p.teamLogo)]);
-  await makeCard(cardFile(p.name+"-card"),(x)=>{
-    const b=cardFrame(x,{kicker:"Player Grade \u00b7 "+(p.position||""),title:p.name,sub:(p.teamName||p.team)+(p.age?" \u00b7 Age "+Math.floor(+p.age):"")+" \u00b7 "+(p.mins||0)+" minutes"});
+export async function renderPlayerCard(p,seasonLabel){
+  const[head,logo]=await Promise.all([cardLoadImg(p.localHeadshot||p.headshot),cardLoadImg(p.rosterConfirmed&&!p.departed?p.teamLogo:null)]);
+  const club=p.departed?"Former player":p.rosterConfirmed?(p.teamName||p.team):"Club unconfirmed";
+  return renderCard(x=>{
+    const b=cardFrame(x,{kicker:[seasonLabel,"Player Grade",p.position].filter(Boolean).join(" · "),title:p.name,sub:club+" · "+(Number.isFinite(p.mins)?p.mins.toLocaleString("en-US")+" minutes":"Minutes unavailable")});
     // headshot
     const hx=48,hy=b.y,hs=196;x.fillStyle=T.card;x.fillRect(hx,hy,hs,hs);x.strokeStyle=T.border;x.lineWidth=1;x.strokeRect(hx,hy,hs,hs);
     if(head){try{x.save();x.beginPath();x.rect(hx+1,hy+1,hs-2,hs-2);x.clip();const s=Math.max((hs-2)/head.width,(hs-2)/head.height);x.drawImage(head,hx+1+((hs-2)-head.width*s)/2,hy+1+((hs-2)-head.height*s)/2,head.width*s,head.height*s);x.restore();}catch(e){}}
-    cardBadge(x,logo,p.team,hx+hs-6,hy+hs-6,54);
+    if(p.rosterConfirmed&&!p.departed)cardBadge(x,logo,p.team,hx+hs-6,hy+hs-6,54);
     // grade stamp
-    if(p.overall!=null&&p.rated!==false)cardStamp(x,hx+hs+130,hy+hs/2+6,p.overall,"INDEX GRADE",150);
+    if(p.overall!=null&&p.rated!==false)cardStamp(x,hx+hs+130,hy+hs/2+6,p.overall,Number.isFinite(p.mins)&&p.mins<450?"PROVISIONAL":"INDEX GRADE",150);
     else{x.fillStyle=T.textMute;x.font="700 34px "+F_DISPLAY;x.fillText("NR",hx+hs+110,hy+hs/2+14);}
     // sub-grades
     const subs=[["ATTACK",p.attack],["PASSING",p.passing],["DEFENSE",p.defense],["CREATIVITY",p.creativity],["CARRYING",p.carrying]].filter(s=>s[1]!=null);
@@ -79,7 +87,7 @@ export async function cardPlayer(p){
     subs.forEach((s,i)=>{const yy=sy+i*34;x.fillStyle=T.textDim;x.font="700 10px "+F_MONO;cardSpaced(x,s[0],sx,yy+16,1.2);x.fillStyle=T.borderLt;x.fillRect(sx+112,yy+7,220,10);x.fillStyle=gc(s[1]);x.fillRect(sx+112,yy+7,220*Math.max(0,Math.min(1,(s[1]-42)/57)),10);x.fillStyle=T.ink;x.font="700 16px "+F_DISPLAY;x.fillText(String(Math.round(s[1])),sx+342,yy+18);});
     // season line
     const ly=hy+hs+38;x.fillStyle=T.ink;x.fillRect(48,ly-22,CARD_W-96,1);
-    const stats=[["G",p.goals],["Primary A",p.assists],["xG/90",p.xg90],["xA/90",p.xa90],["G+",signedValue(p.totalGA)]];
+    const stats=[["G",p.recordedGoals],["Primary A",p.assists],["xG/90",p.xg90],["xA/90",p.xa90],["G+",signedValue(p.totalGA)]];
     let cx=48;stats.forEach(([l,v])=>{x.fillStyle=T.ink;x.font="900 30px "+F_DISPLAY;x.fillText(String(dv(v)),cx,ly+18);const w=x.measureText(String(dv(v))).width;x.fillStyle=T.textMute;x.font="700 10px "+F_MONO;cardSpaced(x,l,cx+w+8,ly+18,1.2);cx+=w+8+x.measureText(l).width*1.3+44;});
     // form
     if(p.matchLog&&p.matchLog.length>=2){const f=computeForm(p.matchLog,p.position);const rs=f.ratings.slice(-8);const fx=760,fy=ly-8,bw=34,bh=56;x.fillStyle=T.textMute;x.font="700 10px "+F_MONO;cardSpaced(x,"MATCH FORM \u00b7 LAST "+rs.length,fx,fy-20,1.4);x.fillStyle=T.textDim;x.font="400 10px "+F_MONO;x.textAlign="right";x.fillText("last 5 avg "+Math.round(f.last5Avg)+" \u00b7 season "+Math.round(f.seasonAvg),CARD_W-48,fy-20);x.textAlign="left";rs.forEach((v,i)=>{const h=Math.max(6,((v-42)/57)*bh);const bx=fx+i*(bw+8);x.fillStyle=gc(v);x.fillRect(bx,fy+bh-h,bw,h);x.fillStyle=T.ink;x.font="700 11px "+F_MONO;x.textAlign="center";x.fillText(v,bx+bw/2,fy+bh-h-5);x.fillStyle=T.textMute;x.font="400 9px "+F_MONO;x.fillText((p.matchLog.slice(-8)[i].opp||""),bx+bw/2,fy+bh+13);});x.textAlign="left";}
@@ -103,12 +111,12 @@ export async function cardTOTW({spot,xi,weekLabel,weekNo,logos={}}){
 }
 
 // 3) POWER RANKINGS — top 10
-export async function cardPowerRankings({rows,moveLabel,movementMode,logos}){
+export async function renderPowerRankingsCard({rows,moveLabel,movementMode,logos,seasonLabel,group}){
   const subset=rows.some((t,i)=>t.powerRank!==i+1);
   const basis=rows.every(t=>t.powerReduced)?"62.5% points · 37.5% team grade":rows.some(t=>t.powerReduced)?"Points · team grade · verified form where available":"50% points · 30% team grade · 20% last-five form";
   const imgs=await Promise.all(rows.slice(0,10).map(t=>cardLoadImg(logos[t.abbr])));
-  await makeCard(cardFile("power-rankings"),(x)=>{
-    const b=cardFrame(x,{kicker:subset?"Power Rankings · League-wide ranks":"Power Rankings · Top 10",title:"MLS Power Rankings",sub:basis+" · "+moveLabel});
+  return renderCard(x=>{
+    const b=cardFrame(x,{kicker:[seasonLabel,group!=="All"?group:null,subset?"League-wide ranks":"Top 10"].filter(Boolean).join(" · "),title:"MLS Power Rankings",sub:basis+" · "+moveLabel});
     const rowH=44,top=b.y-6;
     rows.slice(0,10).forEach((t,i)=>{const col=i<5?0:1,row=i<5?i:i-5;const px=48+col*560,py=top+row*rowH;
       x.fillStyle=T.card;x.fillRect(px,py,540,rowH-6);x.strokeStyle=T.borderLt;x.strokeRect(px,py,540,rowH-6);

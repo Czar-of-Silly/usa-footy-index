@@ -147,7 +147,8 @@ test("a cross-season URL defers player selection until that season's cache is lo
   const s = app();
   assert.match(s, /const crossSeason=wantSeason!==season;/, "cross-season navigation is detected");
   assert.match(s, /if\(crossSeason\)\{drillPending\.current=\{year:wantSeason,slug\};setSel\(null\);\}/, "selection is deferred, not guessed");
-  assert.match(s, /if\(raw&&!crossSeason\)/, "and compare slugs are not resolved against the wrong season either");
+  assert.match(s, /if\(crossSeason\|\|loadedSeason\.current!==wantSeason\)\{\s*drillPending\.current=\{year:wantSeason,compare:raw\}/, "explicit compare links await the requested season");
+  assert.match(s, /resolveCompareSelection\(pend\.compare,playerSlugIndex\(final\)\)/, "pending selections use only the destination cache");
 });
 
 test("upcoming schedule keys have preview labels but no published cache, parser selection, or data route", () => {

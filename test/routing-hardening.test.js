@@ -94,7 +94,7 @@ test("no intermediate URL exists for Back to land on, so no cross-season slug lo
   assert.ok(!seasonChangeUrls(true).includes(dangerous), "6C.1 never writes it");
   assert.ok(seasonChangeUrls(false).includes(dangerous), "the old ordering did");
   // and the router's own guard is still in place for any other route into that state
-  assert.match(app(), /if\(raw&&!crossSeason\)/, "compare slugs are never resolved across seasons");
+  assert.match(app(), /if\(crossSeason\|\|loadedSeason\.current!==wantSeason\)\{\s*drillPending\.current=\{year:wantSeason,compare:raw\}/, "explicit compare links wait for their own season");
   assert.match(app(), /const crossSeason=wantSeason!==season;/, "cross-season navigation is still detected");
 });
 

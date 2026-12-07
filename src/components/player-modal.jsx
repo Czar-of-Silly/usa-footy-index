@@ -1,9 +1,10 @@
 // components/player-modal.jsx — extracted verbatim from the former inline app (Phase 5.3). Do not edit behaviour here without tests.
 import { computeForm, matchRating } from "../analytics/form.mjs";
-import { cardPlayer } from "../cards/share-cards.jsx";
+import { cardFile, renderPlayerCard } from "../cards/share-cards.jsx";
+import { ShareActions } from "./share-actions.jsx";
 import { CareerAtAGlance } from "./career.jsx";
 import { FormSparkline, FormTrend, RadarChart } from "./charts.jsx";
-import { Badge, CardButton, PctBadge, TeamBadge } from "./ui.jsx";
+import { Badge, PctBadge, TeamBadge } from "./ui.jsx";
 import { T, gc, gl, vc } from "../theme.mjs";
 import { useEffect, useState } from "../ui/runtime.jsx";
 import { useModalFocus } from "../ui/modal-focus.jsx";
@@ -12,8 +13,7 @@ import { dv, fv, signedValue, sv } from "../util/format.mjs";
 
 // ─── PLAYER MODAL ────────────────────────────────────────────────────────────
 
-export function PlayerModal({player:p,saveButton,onClose,onCompare,isInCompare,allSeasons,currentSeason,viewingSeason,gkCoverage,onDrillSeason,canDrillSeason,pctRanks,history,formCurve,seasonInfo,similarPlayers,onSelectPlayer,dark:isDarkMode}){
-  const[shareMsg,setShareMsg]=useState("");
+export function PlayerModal({player:p,saveButton,shareUrl,shareSeasonLabel,onClose,onCompare,isInCompare,allSeasons,currentSeason,viewingSeason,gkCoverage,onDrillSeason,canDrillSeason,pctRanks,history,formCurve,seasonInfo,similarPlayers,onSelectPlayer,dark:isDarkMode}){
   const[hsError,setHsError]=useState(false);
   useEffect(()=>setHsError(false),[p?.id]);
   const dialogRef=useModalFocus(!!p,onClose);
@@ -39,7 +39,6 @@ export function PlayerModal({player:p,saveButton,onClose,onCompare,isInCompare,a
   return <div onClick={onClose} style={{position:"fixed",inset:0,background:"rgba(0,0,0,.4)",zIndex:1000,display:"flex",alignItems:"center",justifyContent:"center",padding:16,backdropFilter:"blur(4px)"}}>
     <div ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={p.name+" player profile"} onClick={e=>e.stopPropagation()} className="resp-modal player-modal" style={{background:T.bg,border:`1px solid ${T.border}`,borderRadius:0,maxWidth:860,maxHeight:"92dvh",width:"calc(100% - 16px)",overflowY:"auto",overscrollBehavior:"contain",animation:"modalIn .3s ease",boxShadow:"0 24px 60px rgba(0,0,0,.2)",position:"relative"}}>
       {/* Close */}
-      <button aria-label="Share this player" title="Copy link" onClick={async()=>{const url=window.location.href;const title=document.title;try{if(navigator.share){await navigator.share({title,url});return;}}catch(e){if(e&&e.name==="AbortError")return;}try{await navigator.clipboard.writeText(url);setShareMsg("Link copied");}catch(e){setShareMsg(url);}setTimeout(()=>setShareMsg(""),1800);}} style={{position:"absolute",top:12,right:46,background:T.bg,border:`1px solid ${T.border}`,borderRadius:0,color:T.ink,height:26,padding:"0 9px",cursor:"pointer",fontSize:11.5,fontWeight:700,letterSpacing:.6,textTransform:"uppercase",fontFamily:T.sans,display:"flex",alignItems:"center",gap:5,zIndex:10}}><svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M12 15V3m0 0L8 7m4-4 4 4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>{shareMsg||"Share"}</button>
       <button type="button" aria-label="Close player profile" onClick={onClose} style={{position:"absolute",top:12,right:12,background:T.bg,border:`1px solid ${T.border}`,borderRadius:0,color:T.ink,width:26,height:26,cursor:"pointer",fontSize:18,fontWeight:700,display:"flex",alignItems:"center",justifyContent:"center",zIndex:10,lineHeight:1,fontFamily:T.sans}}>×</button>
       {/* Header */}
       <div className="player-modal-heading" style={{padding:"28px 48px 24px 32px",borderBottom:`1px solid ${T.border}`}}>
@@ -58,7 +57,12 @@ export function PlayerModal({player:p,saveButton,onClose,onCompare,isInCompare,a
           </div>
           <Badge grade={p.overall} rated={p.rated} size="lg"/>
         </div>
-        {saveButton&&<div style={{marginTop:12}}>{saveButton}</div>}
+        {(saveButton||shareUrl)&&<div style={{marginTop:12,display:"flex",gap:8,flexWrap:"wrap",alignItems:"flex-start"}}>
+          {saveButton}
+          {shareUrl&&<ShareActions key={shareUrl} title={p.name+" | USA Footy Index"} url={shareUrl}
+            filename={cardFile(p.name+"-"+shareSeasonLabel+"-player-grade")}
+            makeImage={p.rated?()=>renderPlayerCard(p,shareSeasonLabel):undefined}/>}
+        </div>}
         <div role="note" aria-label="Player data coverage" style={{marginTop:14,padding:"10px 12px",background:T.card,borderLeft:`3px solid ${logTone}`,fontFamily:T.sans,color:T.textDim,fontSize:12,lineHeight:1.5}}>
           <div style={{fontWeight:700,color:logTone,fontSize:13}}>{logSummary.title}</div>
           <div>{logSummary.detail}</div>
@@ -432,7 +436,6 @@ export function PlayerModal({player:p,saveButton,onClose,onCompare,isInCompare,a
             x.fillStyle=INK;x.fillRect(0,H-44,W,44);x.fillStyle=MUTE;x.font="9px Inter,sans-serif";x.textAlign="center";x.fillText("Data: ESPN · American Soccer Analysis · MLS Official (Opta)",W/2,H-20);x.textAlign="left";
             const link=document.createElement("a");link.download=`${p.name.replace(/\s+/g,"-").toLowerCase()}-ufi-card.png`;link.href=c.toDataURL("image/png");link.click();
           }} style={{background:"none",border:`1px solid ${T.border}`,color:T.textDim,padding:"7px 16px",borderRadius:0,cursor:"pointer",fontFamily:T.sans,fontWeight:600,fontSize:12,letterSpacing:.3,transition:"border-color .15s"}} onMouseEnter={e=>e.currentTarget.style.borderColor=T.gold} onMouseLeave={e=>e.currentTarget.style.borderColor=T.border}>↓ Player Card</button>
-          {p.rated&&<CardButton label="Wide card" onClick={()=>cardPlayer(p)}/>}
           {p.rated&&onCompare&&<button onClick={()=>{onCompare(p);onClose();}} disabled={isInCompare} style={{background:isInCompare?"transparent":T.bg,border:`1px solid ${isInCompare?T.borderLt:T.accent}`,color:isInCompare?T.textMute:T.accent,padding:"7px 16px",borderRadius:0,cursor:isInCompare?"default":"pointer",fontFamily:T.sans,fontWeight:600,fontSize:12,opacity:isInCompare?.5:1}}>{isInCompare?"In Compare":"+ Compare"}</button>}
           <button onClick={onClose} style={{background:T.ink,border:"none",color:T.bg,padding:"7px 20px",borderRadius:0,cursor:"pointer",fontFamily:T.sans,fontWeight:600,fontSize:12,letterSpacing:.5}}>Close</button>
         </div>
