@@ -18,7 +18,7 @@ const { seasonOptaRow, optaGradeFields } = require("./src/data/opta-season-stats
 const { optaSeasonDisplay, rosterLeagueAge } = require("./src/data/display-coverage.js");
 const { currentAdvancedCounts } = require("./src/data/advanced-counts.js");
 const { regularSeasonTeamForm } = require("./src/data/team-form.js");
-const { assertAsaCoverage, assertPreservedResults, assertResultsAndForm } = require("./src/data/refresh-integrity.js");
+const { assertAsaCoverage, assertPreservedResults, assertResultsAndForm, advancedCoverageFloors } = require("./src/data/refresh-integrity.js");
 const { regularSeasonResultsFromScoreboard } = require("./src/data/regular-season-results.js");
 const { espnPoundsToKg, indexRosterWeights, publishedRosterWeight } = require("./src/data/roster-weight.js");
 const { espnInchesToCm, indexRosterHeights, publishedRosterHeight } = require("./src/data/roster-height.js");
@@ -649,11 +649,10 @@ async function main() {
   if (totalPlayers < 600) issues.push(`Only ${totalPlayers} players (expected 600+)`);
   if (output.standings.length < 28) issues.push(`Only ${output.standings.length} teams (expected 30)`);
   // Scale the legacy late-season count floors to the known early-season fixture sample.
-  const minXG = Math.min(300, regularSeasonResults.results.length * 6);
+  const { minXG, minOpta } = advancedCoverageFloors(regularSeasonResults.results.length);
   if (withXG < minXG) issues.push(`Only ${withXG} players with xG (need ${minXG} for this fixture sample) — ASA may have failed`);
   // [MLS STATS] assert official Opta coverage instead of Sofascore tackles/MV.
   const withMlsStats = output.players.filter(p => (p.arl||0) > 0 || (p.clr||0) > 0 || (p.oxg||0) > 0 || (p.sv||0) > 0).length;
-  const minOpta = Math.min(200, regularSeasonResults.results.length * 8);
   if (withMlsStats < minOpta) issues.push(`Only ${withMlsStats} players with MLS Opta stats (need ${minOpta} for this fixture sample)`);
 
   if (issues.length > 0) {

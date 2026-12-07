@@ -9,6 +9,11 @@ const covered = {
   xPass: p => ["asaPassPct","asaXPassPct","passAboveExp"].every(k=>Number.isFinite(p[k])),
 };
 const floors = { goalsAdded:.80, xPass:.90 };
+// Keep the historical coverage floors once enough matches have been verified.
+function advancedCoverageFloors(matches) {
+  if (!Number.isSafeInteger(matches) || matches < 1) throw new Error("No verified fixtures for coverage checks");
+  return { minXG:Math.min(300, matches * 6), minOpta:Math.min(200, matches * 8) };
+}
 const refreshRevision = c => c.coverageRevisionAt ?? c.generated;
 const refreshHash = c => createHash("sha256").update(JSON.stringify(c)).digest("hex");
 
@@ -74,4 +79,4 @@ function assertResultsAndForm(cache, ledger, form) {
   }
 }
 
-module.exports = { refreshRevision, refreshHash, assertAsaCoverage, assertPreservedResults, assertResultsAndForm };
+module.exports = { refreshRevision, refreshHash, assertAsaCoverage, assertPreservedResults, assertResultsAndForm, advancedCoverageFloors };

@@ -1,6 +1,6 @@
 const {test} = require("node:test"), assert = require("node:assert/strict");
 const fs=require("node:fs"), path=require("node:path"), os=require("node:os");
-const {assertAsaCoverage, assertPreservedResults, assertResultsAndForm, refreshHash, refreshRevision}=require("../src/data/refresh-integrity");
+const {assertAsaCoverage, assertPreservedResults, assertResultsAndForm, refreshHash, refreshRevision, advancedCoverageFloors}=require("../src/data/refresh-integrity");
 const {validateRefreshBundle}=require("../validate-refresh-bundle");
 const person = i => ({sportecId:"S"+i,ids:{asa:"A"+i},m:90,xg:0,totalGA:0,gs:0,gp:0,gdr:0,gdf:0,gi:0,
   asaPassPct:0,asaXPassPct:0,passAboveExp:0});
@@ -13,6 +13,13 @@ test("a truncated ASA identity or xG cohort cannot hide G+/xPass coverage regres
   const departed={...candidate,players:candidate.players.map((p,i)=>i<3?{...p,departed:true}:p)};
   assert.equal(assertAsaCoverage(departed,previous).goalsAdded.comparable,17);
   assert.equal(assertAsaCoverage({...candidate,season:"2027-sprint"},previous).xPass.comparable,0);
+});
+
+test("the first fixtures still require observed advanced stats; full-season coverage floors stay in place",()=>{
+  assert.throws(()=>advancedCoverageFloors(0),/No verified fixtures/);
+  assert.deepEqual(advancedCoverageFloors(3),{minXG:18,minOpta:24});
+  assert.deepEqual(advancedCoverageFloors(30),{minXG:180,minOpta:200});
+  assert.deepEqual(advancedCoverageFloors(510),{minXG:300,minOpta:200});
 });
 
 test("verified zeros count, but missing component or passes-over-expected does not",()=>{
