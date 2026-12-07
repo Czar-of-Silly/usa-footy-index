@@ -3,6 +3,7 @@ import { assistsCoverageComplete, AVAILABLE_SEASONS, bestXI, classifySeasonParam
 import { buildIdentityIndex, canCompareAcrossSeasons, coverageWarning, gradeDifference, identityKey, JOIN, resolve as resolveIdentity, samePlayerAcrossSeasons } from "./analytics/identity.mjs";/*6D*/
 import { matchRating, recordedFormTrend } from "./analytics/form.mjs";
 import { buildPowerRankings, comparablePowerSnapshots } from "./analytics/power-rank.mjs";
+import { fixtureDifficulty } from "./analytics/fixture-difficulty.mjs";
 import { cardMatchPreview, cardMovers, cardPowerRankings, cardTOTW, setDataGenerated } from "./cards/share-cards.jsx";
 import { PlayerModal } from "./components/player-modal.jsx";
 import { Badge, BottomSheet, CardButton, ColHead, Logo, MiniSpark, MiniSparkline, MobilePlayerCard, MobileSortBar, MobileStatCard, NavIcon, PlayerSearch, PosGlyph, Select, StatChip, TableWrap, TeamBadge, TopCards } from "./components/ui.jsx";
@@ -18,6 +19,7 @@ import { MLS_TEAMS } from "./data/teams.mjs";
 import { computeGrades, normPos } from "./grading/engine.mjs";
 import { preparePlayerForGrading, validatePlayer } from "./grading/prepare-player.mjs";
 import { AskDesk } from "./pages/ask.jsx";
+import { FixtureDifficulty } from "./pages/fixture-difficulty.jsx";
 import { CompactWire, HomeReturn } from "./pages/home-return.jsx";
 import { HomePlayoffSlate } from "./pages/home-playoff-slate.jsx";
 import { MatchupView } from "./pages/matchup.jsx";
@@ -2240,49 +2242,8 @@ function MLSAnalytics(){
           </>})()} </div>}
           {ranked.length>0&&<div style={{marginTop:16,fontSize:11,color:T.textMute,fontFamily:T.sans,fontStyle:"italic",textAlign:"center"}}>{altSort?(tableView.single?"Sorted by selected stat; rank is the league-wide points position.":"Sorted by selected stat."):"Ranked by MLS standings points."} Grades from real stats via ESPN, ASA, and MLS Official (Opta).</div>}
 
-          {/* ── FIXTURE DIFFICULTY ── */}
-          {(()=>{
-            const upcoming=(matchesData||[]).filter(m=>!m.completed&&m.home&&m.away);
-            if(!upcoming.length)return null;
-            const teamPower={};
-            (enrichedTeams||[]).forEach(t=>{teamPower[t.abbr]=t.overall||55;});
-            const teamSchedule={};
-            upcoming.forEach(m=>{
-              if(!teamSchedule[m.home])teamSchedule[m.home]=[];
-              if(!teamSchedule[m.away])teamSchedule[m.away]=[];
-              teamSchedule[m.home].push({opp:m.away,ha:"H",date:m.date,power:teamPower[m.away]||50});
-              teamSchedule[m.away].push({opp:m.home,ha:"A",date:m.date,power:teamPower[m.home]||50});
-            });
-            const diffRanked=Object.entries(teamSchedule).map(([team,games])=>{
-              const next5=games.sort((a,b)=>(a.date||"").localeCompare(b.date||"")).slice(0,5);
-              const avgDiff=next5.length?Math.round(next5.reduce((s,g)=>s+g.power,0)/next5.length):50;
-              return{team,games:next5,avgDiff};
-            }).sort((a,b)=>b.avgDiff-a.avgDiff);
-            if(!diffRanked.length)return null;
-            const diffColor=d=>d>=75?T.red:d>=60?T.accent:d>=45?T.textDim:T.green;
-            return <div style={{marginTop:24}}>
-              <div style={{fontFamily:T.display,fontWeight:700,fontSize:20,color:T.ink,marginBottom:4}}>Fixture Difficulty</div>
-              <div style={{fontSize:12,color:T.textMute,fontFamily:T.sans,marginBottom:14}}>Next 5 matches ranked by opponent power rating. Harder schedules at top.</div>
-              <div style={{background:T.surface,border:`1px solid ${T.border}`,borderRadius:0,overflow:"hidden"}}>
-                {diffRanked.slice(0,isMobile?10:15).map((t,i)=>(
-                  <div key={t.team} style={{display:"flex",alignItems:"center",gap:8,padding:"8px 14px",borderBottom:`1px solid ${T.borderLt}`}}>
-                    <div style={{fontFamily:T.serif,fontWeight:700,fontSize:13,color:i<3?T.accent:T.textMute,width:22,textAlign:"center"}}>{i+1}</div>
-                    <TeamBadge abbr={t.team} size={24} logo={teamLogos[t.team]}/>
-                    <div style={{fontFamily:T.serif,fontWeight:700,fontSize:13,color:T.ink,width:40}}>{t.team}</div>
-                    <div style={{flex:1,display:"flex",gap:3}}>
-                      {t.games.map((g,j)=>(
-                        <div key={j} style={{flex:1,textAlign:"center",padding:"4px 2px",borderRadius:0,background:`${diffColor(g.power)}12`,border:`1px solid ${diffColor(g.power)}25`}}>
-                          <div style={{fontSize:10,fontFamily:T.mono,fontWeight:700,color:diffColor(g.power)}}>{g.opp}</div>
-                          <div style={{fontSize:10,color:T.textMute}}>{g.ha}</div>
-                        </div>
-                      ))}
-                    </div>
-                    <div style={{fontFamily:T.mono,fontWeight:700,fontSize:13,color:diffColor(t.avgDiff),width:32,textAlign:"right"}}>{t.avgDiff}</div>
-                  </div>
-                ))}
-              </div>
-            </div>;
-          })()}
+          {!isArchiveSeason&&teamFormData!==undefined&&<FixtureDifficulty rows={fixtureDifficulty(matchesData,leaguePower,standingsData,season)}
+            isMobile={isMobile} teamLogos={teamLogos}/>}
 
           {/* The existing top-nine-per-conference simulation is validated for 2026 only. */}
           {season===2026&&(()=>{
