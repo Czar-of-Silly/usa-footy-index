@@ -1,0 +1,287 @@
+{
+  "cache": {
+    "season": 2026,
+    "players": [
+      {
+        "n": "Leo Messi",
+        "t": "MIA",
+        "g": 26,
+        "as": 12,
+        "sportecId": "MLS-OBJ-000396",
+        "ids": {
+          "opta": "19054",
+          "sportec": "MLS-OBJ-000396",
+          "asa": "vzqowm7qap",
+          "espn": "45843"
+        },
+        "matchLog": [
+          {
+            "eventId": "761448",
+            "matchId": "MLS-MAT-0009B8",
+            "date": "2026-02-22T02:30Z",
+            "club": "MIA",
+            "opp": "LAFC",
+            "ha": "A",
+            "mins": 90,
+            "source": "MLS",
+            "g": 0,
+            "a": 0,
+            "sh": 4,
+            "sot": 0,
+            "fl": 0,
+            "yc": 0,
+            "rc": 0,
+            "hs": 3,
+            "as": 0
+          },
+          {
+            "eventId": "761467",
+            "matchId": "MLS-MAT-0009BU",
+            "date": "2026-03-02T00:00Z",
+            "club": "MIA",
+            "opp": "ORL",
+            "ha": "A",
+            "mins": 90,
+            "source": "MLS",
+            "g": 2,
+            "a": 0,
+            "sh": 8,
+            "sot": 4,
+            "fl": 2,
+            "yc": 0,
+            "rc": 0,
+            "hs": 2,
+            "as": 4
+          }
+        ],
+        "salary": 28333333,
+        "baseSalary": 25000000,
+        "guaranteedComp": 28333333,
+        "salaryAsOf": "2026-10-09",
+        "salarySource": "MLSPA"
+      },
+      {
+        "n": "Rafael Navarro",
+        "t": "STL",
+        "g": 19,
+        "as": 6,
+        "sportecId": "MLS-OBJ-000397",
+        "ids": {
+          "opta": "485267",
+          "sportec": "MLS-OBJ-000397",
+          "asa": "OlMleWzR5L",
+          "espn": "288791"
+        },
+        "matchLog": [
+          {
+            "eventId": "761453",
+            "matchId": "MLS-MAT-0009BH",
+            "date": "2026-02-23T02:15Z",
+            "club": "COL",
+            "opp": "SEA",
+            "ha": "A",
+            "mins": 90,
+            "source": "MLS",
+            "g": 0,
+            "a": 0,
+            "sh": 1,
+            "sot": 1,
+            "fl": 0,
+            "yc": 1,
+            "rc": 0,
+            "hs": 2,
+            "as": 0
+          },
+          {
+            "eventId": "761456",
+            "matchId": "MLS-MAT-0009BK",
+            "date": "2026-02-28T21:30Z",
+            "club": "COL",
+            "opp": "POR",
+            "ha": "H",
+            "mins": 90,
+            "source": "MLS",
+            "g": 0,
+            "a": 0,
+            "sh": 7,
+            "sot": 3,
+            "fl": 1,
+            "yc": 0,
+            "rc": 0,
+            "hs": 2,
+            "as": 0
+          }
+        ],
+        "salary": 4952400,
+        "baseSalary": 3700000,
+        "guaranteedComp": 4952400,
+        "salaryAsOf": "2026-10-09",
+        "salarySource": "MLSPA"
+      }
+    ],
+    "clubSeasonStats": {
+      "season": 2026,
+      "clubs": {
+        "COL": [
+          {
+            "id": "MLS-OBJ-000397",
+            "g": 10,
+            "a": 3,
+            "games": 22,
+            "name": "Rafael Navarro"
+          }
+        ],
+        "MIA": [
+          {
+            "id": "MLS-OBJ-000396",
+            "g": 26,
+            "a": 12,
+            "games": 31,
+            "name": "Leo Messi"
+          }
+        ],
+        "STL": [
+          {
+            "id": "MLS-OBJ-000397",
+            "g": 9,
+            "a": 3,
+            "games": 12,
+            "name": "Rafael Navarro"
+          }
+        ]
+      }
+    },
+    "salaryGuide": {
+      "asOf": "2026-10-09",
+      "source": "MLSPA Salary Guide",
+      "sourceUrl": "https://www.mlsplayers.org/salary-guide"
+    }
+  },
+  "guide": {
+    "generated": "2026-12-06T19:04:57.289Z",
+    "source": "MLSPA Salary Guide",
+    "sourceUrl": "https://www.mlsplayers.org/salary-guide",
+    "asOfDate": "October 9, 2026",
+    "playerCount": 3,
+    "players": [
+      {
+        "firstName": "Miguel",
+        "lastName": "Navarro",
+        "club": "Colorado Rapids",
+        "position": "Left-back",
+        "baseSalary": 498000,
+        "guaranteedComp": 548781
+      },
+      {
+        "firstName": "Lionel",
+        "lastName": "Messi",
+        "club": "Inter Miami",
+        "position": "Right Wing",
+        "baseSalary": 25000000,
+        "guaranteedComp": 28333333
+      },
+      {
+        "firstName": "Rafael",
+        "lastName": "Navarro Leal",
+        "club": "St. Louis City SC",
+        "position": "Center Forward",
+        "baseSalary": 3700000,
+        "guaranteedComp": 4952400
+      }
+    ]
+  },
+  "stats": {
+    "meta": {
+      "competition_id": "MLS-COM-000001",
+      "season_id": "MLS-SEA-0001KA"
+    },
+    "players": {
+      "MLS-OBJ-000397": {
+        "player_id": "MLS-OBJ-000397",
+        "competition_id": "MLS-COM-000001",
+        "season_id": "MLS-SEA-0001KA",
+        "season": 2026,
+        "player_first_name": "Rafael",
+        "player_last_name": "Navarro"
+      },
+      "MLS-OBJ-000396": {
+        "player_id": "MLS-OBJ-000396",
+        "competition_id": "MLS-COM-000001",
+        "season_id": "MLS-SEA-0001KA",
+        "season": 2026,
+        "player_first_name": "Leo",
+        "player_last_name": "Messi"
+      }
+    },
+    "scoringStints": {
+      "MLS-OBJ-000397": [
+        {
+          "player_id": "MLS-OBJ-000397",
+          "competition_id": "MLS-COM-000001",
+          "season_id": "MLS-SEA-0001KA",
+          "season": 2026,
+          "team_id": "MLS-CLU-00000J",
+          "goals": 10,
+          "assists": 3,
+          "matches_played": 22,
+          "normalized_player_minutes": 1973
+        },
+        {
+          "player_id": "MLS-OBJ-000397",
+          "competition_id": "MLS-COM-000001",
+          "season_id": "MLS-SEA-0001KA",
+          "season": 2026,
+          "team_id": "MLS-CLU-00001L",
+          "goals": 9,
+          "assists": 3,
+          "matches_played": 12,
+          "normalized_player_minutes": 936
+        }
+      ],
+      "MLS-OBJ-000396": [
+        {
+          "player_id": "MLS-OBJ-000396",
+          "competition_id": "MLS-COM-000001",
+          "season_id": "MLS-SEA-0001KA",
+          "season": 2026,
+          "team_id": "MLS-CLU-000008",
+          "goals": 26,
+          "assists": 12,
+          "matches_played": 31,
+          "normalized_player_minutes": 2664
+        }
+      ]
+    }
+  },
+  "roster": {
+    "teams": {
+      "MLS-CLU-00000J": {
+        "abbr": "COL"
+      },
+      "MLS-CLU-000008": {
+        "abbr": "MIA"
+      },
+      "MLS-CLU-00001L": {
+        "abbr": "STL"
+      }
+    },
+    "players": [
+      {
+        "sportecId": "MLS-OBJ-000396",
+        "clubAbbr": "MIA",
+        "firstName": "Leo",
+        "lastName": "Messi",
+        "displayName": "Leo Messi",
+        "slug": "lionel-messi"
+      },
+      {
+        "sportecId": "MLS-OBJ-000397",
+        "clubAbbr": "STL",
+        "firstName": "Rafael",
+        "lastName": "Navarro",
+        "displayName": "Rafael Navarro",
+        "slug": "rafael-navarro"
+      }
+    ]
+  }
+}

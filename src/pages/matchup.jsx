@@ -1,6 +1,7 @@
 // pages/matchup.jsx — extracted verbatim from the former inline app (Phase 5.3). Do not edit behaviour here without tests.
 import standingsOrder from "../analytics/standings.js";
 import resultsApi from "../data/regular-season-results.js";
+import { findUpcomingFixture } from "../data/scheduled-fixtures.mjs";
 import teamFormApi from "../data/team-form.js";
 import { seasonConfig } from "../season/catalog.js";
 import { useMemo } from "../ui/runtime.jsx";
@@ -15,8 +16,7 @@ export function MatchupView({home,away,teams,standings,matches,season,results,te
   const verifiedResults=useMemo(()=>resultsApi.verifiedRegularSeasonResults(results,season,standings),[results,season,standings]);
   const tf=(ab)=>teams.find(t=>t.abbr===ab)||MLS_TEAMS.find(t=>t.abbr===ab)&&{...MLS_TEAMS.find(t=>t.abbr===ab),overall:null};
   const st={};standings.forEach(s=>{st[s.team]=s;});
-  const pair=(m)=>(m.home===home&&m.away===away)||(m.home===away&&m.away===home);
-  const fixture=matches.filter(m=>!m.completed&&pair(m)&&m.date).sort((a,b)=>a.date.localeCompare(b.date))[0]||null;
+  const fixture=findUpcomingFixture(matches,home,away);
   // the fixture's own venue wins over the URL order
   const hAb=fixture?fixture.home:home,aAb=fixture?fixture.away:away;
   const H=tf(hAb),A=tf(aAb);
@@ -32,15 +32,15 @@ export function MatchupView({home,away,teams,standings,matches,season,results,te
   const rH=roster(hAb),rA=roster(aAb);
   const best=(r,g)=>r.find(p=>posGroupOf(p)===g)||null;
   const battles=[
-    {label:"Home attack v away defense",a:best(rH,"FWD"),b:best(rA,"DEF")},
-    {label:"Away attack v home defense",a:best(rA,"FWD"),b:best(rH,"DEF")},
+    {label:hAb+" attack v "+aAb+" defense",a:best(rH,"FWD"),b:best(rA,"DEF")},
+    {label:aAb+" attack v "+hAb+" defense",a:best(rA,"FWD"),b:best(rH,"DEF")},
     {label:"Midfield",a:best(rH,"MID"),b:best(rA,"MID")},
     {label:"Keepers",a:best(rH,"GK"),b:best(rA,"GK")},
   ].filter(x=>x.a&&x.b);
   // projection (labelled as such): grade gap + points-per-game gap + home advantage
   const gd=(H.overall!=null&&A.overall!=null)?H.overall-A.overall:null;
   const pg=(ppg(hAb)!=null&&ppg(aAb)!=null)?ppg(hAb)-ppg(aAb):null;
-  const proj=indexLean(gd,pg);
+  const proj=fixture?indexLean(gd,pg):null;
   const stamp=(g)=>g==null?<span style={{fontFamily:T.serif,fontWeight:700,color:T.textMute}}>NR</span>:<span style={{display:"inline-flex",flexDirection:"column",alignItems:"center",border:`2px solid ${gc(g)}`,padding:"8px 14px 6px",transform:"rotate(-3deg)"}}><span style={{fontFamily:T.display,fontWeight:900,fontSize:36,lineHeight:1,color:gc(g)}}>{Math.round(g)}</span><span style={{fontFamily:T.mono,fontSize:10,letterSpacing:1.2,color:gc(g),marginTop:3}}>TEAM GRADE</span></span>;
   const pills=(res)=><div style={{display:"flex",gap:4}}>{res.length?res.map((r,i)=><span key={i} aria-label={r==="W"?"win":r==="D"?"draw":"loss"} style={{display:"inline-flex",alignItems:"center",justifyContent:"center",width:22,height:22,fontFamily:T.mono,fontWeight:700,fontSize:12,color:T.bg,background:r==="W"?T.green:r==="D"?T.textDim:T.red}}>{r}</span>):<span style={{fontFamily:T.serif,fontStyle:"italic",fontSize:12,color:T.textMute}}>Verified regular-season form unavailable</span>}</div>;
   const club=(t,ab,f,align)=>{const s=st[ab]||{};const rk=rank(ab);return <div style={{display:"flex",flexDirection:"column",alignItems:align==="right"&&!isMobile?"flex-end":"flex-start",gap:8,minWidth:0}}>
@@ -61,9 +61,9 @@ export function MatchupView({home,away,teams,standings,matches,season,results,te
   const sect=(t,extra)=><div style={{display:"flex",justifyContent:"space-between",alignItems:"baseline",borderBottom:`2px solid ${T.ink}`,paddingBottom:6,marginBottom:10,marginTop:26}}><span style={{fontFamily:T.mono,fontSize:11.5,fontWeight:700,letterSpacing:"0.2em",textTransform:"uppercase",color:T.ink}}>{t}</span>{extra&&<span style={{fontFamily:T.serif,fontStyle:"italic",fontSize:12,color:T.textDim}}>{extra}</span>}</div>;
   return <div style={{background:T.surface,border:`1px solid ${T.border}`,padding:isMobile?"18px 14px":"26px 30px"}}>
     <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",gap:12,flexWrap:"wrap"}}>
-      <div><div style={{fontFamily:T.mono,fontSize:11.5,fontWeight:700,letterSpacing:"0.2em",textTransform:"uppercase",color:T.accent}}>{fixture?"Match Preview":"Head-to-Head"}{when?` \u00b7 ${when}`:""}{fixture&&/postpon|suspend|cancel/i.test(fixture.status||"")?" \u00b7 "+fixture.status:""}</div>
+      <div><div style={{fontFamily:T.mono,fontSize:11.5,fontWeight:700,letterSpacing:"0.2em",textTransform:"uppercase",color:T.accent}}>{fixture?"Match Preview":"Head-to-Head"}{when?` \u00b7 ${when}`:""}</div>
         <h2 style={{fontFamily:T.display,fontWeight:700,fontSize:isMobile?24:34,color:T.ink,margin:"6px 0 0",lineHeight:1.1}}>{H.name} <span style={{color:T.textMute,fontWeight:400}}>v</span> {A.name}</h2></div>
-      <div style={{display:"flex",gap:8,flexWrap:"wrap"}}><CardButton label="Preview card" onClick={()=>onCard&&onCard({home:hAb,away:aAb,date:fixture?fixture.date:null,status:fixture?fixture.status:""})}/><button onClick={share} style={{background:T.ink,border:"none",color:T.bg,padding:"7px 14px",cursor:"pointer",fontFamily:T.sans,fontWeight:600,fontSize:12,letterSpacing:.3,borderRadius:0}}>Share link</button></div>
+      <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>{fixture&&<CardButton label="Preview card" onClick={()=>onCard?.(fixture)}/>}<button onClick={share} style={{background:T.ink,border:"none",color:T.bg,padding:"7px 14px",cursor:"pointer",fontFamily:T.sans,fontWeight:600,fontSize:12,letterSpacing:.3,borderRadius:0}}>Share link</button></div>
     </div>
     <div style={{display:"grid",gridTemplateColumns:isMobile?"1fr":"1fr auto 1fr",gap:isMobile?18:24,alignItems:"center",marginTop:22}}>
       {club(H,hAb,fH,"left")}

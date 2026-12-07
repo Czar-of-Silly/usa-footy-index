@@ -50,6 +50,11 @@ jobs:
         with:
           node-version: '22'
 
+      - name: Save the accepted publication baseline before refreshing
+        run: |
+          mkdir -p "$RUNNER_TEMP/usfi-accepted-baseline"
+          cp public/data/mls-cache.json public/data/salary-cache.json "$RUNNER_TEMP/usfi-accepted-baseline/"
+
       - name: Install dependencies
         run: npm ci
 
@@ -138,7 +143,7 @@ jobs:
         run: node write-pipeline-status.js
 
       - name: Verify the complete refresh bundle before publication
-        run: node validate-refresh-bundle.js
+        run: node validate-refresh-bundle.js public/data "$RUNNER_TEMP/usfi-accepted-baseline"
 
       # A concurrent main update invalidates the input revision used by this run.
       # Never rebase generated data over newer code, enrichment or prior coverage.

@@ -46,15 +46,25 @@ identities, not a preseason or synthetic standings table.
 A scheduled regular-season refresh should publish the player cache and its
 derived data as one verified snapshot. Compare Goals Added and expected-passing
 coverage with the last published snapshot **of the same season**, not the prior
-season's full-season totals. Verify that the standings reconcile with the
+season's full-season totals. Check for unexpected loss of official match-minute
+evidence and verified club stints, and compare a same-date salary guide against
+its prior verified records. A deliberately newer verified guide or season
+should not inherit the prior guide's or season's coverage counts. Verify that
+the standings reconcile with the
 regular-season score ledger, that any five-match form can be traced to that
 ledger, and that Ask USFI was built from the candidate cache. If a check fails,
 the run should fail and leave the last verified snapshot live. Check the failing
 step in Actions before retrying; do not bypass a failed check to make the
 masthead look current. Optional editorial generation is separate from this gate.
 
+Keep one source of truth for public facts. Matchups and Ask USFI use verified
+season results, independent of the rolling schedule. Search and link previews
+use the same league-wide power ranks as the table. Preserve historical player
+pages, distinguish their last club from current membership, and show unknown
+stats as unavailable rather than zero.
+
 The 2026 playoff updater runs separately. The Cup is not shown with invented
-opponents: only the provider's verified future placeholders are omitted.
-Confirmed fixtures and prior final scores must still pass the normal checks.
+opponents: an unresolved, still-scheduled future Cup pairing is omitted,
+including when only one verified finalist is known. Confirmed fixtures and prior final scores must still pass the normal checks.
 Test that updater without changing files with
 `node scripts/refresh-playoffs.js --check` during its polling window.

@@ -10,6 +10,8 @@ import { espnBoxscoreHealth } from "./data/source-health.js";
 import { homePlayoffSlate } from "./data/home-fixtures.mjs";
 import { leagueMatches } from "./data/playoffs.js";
 import { publishedClubForm } from "./data/team-form.js";
+import { findUpcomingFixture } from "./data/scheduled-fixtures.mjs";
+import { playerClubLabel } from "./routing/detail-metadata.mjs";
 import { clubSeasonRecord } from "./ui/club-season.mjs";
 import { MLS_TEAMS } from "./data/teams.mjs";
 import { computeGrades, normPos } from "./grading/engine.mjs";
@@ -712,6 +714,7 @@ function MLSAnalytics(){
     setMoreOpen(false);setSearchOpen(false);
   };
   const openMatchup=(home,away)=>{setMatchup({home,away});goTab("matchup");};
+  const routedFixture=tab==="matchup"&&matchup&&!isArchiveSeason?findUpcomingFixture(matchesData,matchup.home,matchup.away):null;
   const currentUrl=()=>{
     // Keep the requested URL on a 404, rather than making a refresh open a valid detail.
     if(tab==="not-found")return window.location.pathname+window.location.search;
@@ -720,7 +723,7 @@ function MLSAnalytics(){
     const base=(()=>{
       if(sel&&slugIndex.toSlug[sel.id])return "/players/"+slugIndex.toSlug[sel.id];
       if(tab==="teams"&&expandTeam)return "/teams/"+teamSlug(expandTeam);
-      if(tab==="matchup"&&matchup)return "/matchup/"+matchup.home.toLowerCase()+"-v-"+matchup.away.toLowerCase();
+      if(tab==="matchup"&&matchup)return "/matchup/"+(routedFixture?.home??matchup.home).toLowerCase()+"-v-"+(routedFixture?.away??matchup.away).toLowerCase();
       if(tab==="compare"&&comparePlayers.length){const ss=comparePlayers.map(p=>slugIndex.toSlug[p.id]).filter(Boolean);if(ss.length)return "/compare?players="+ss.join(",");}
       return ROUTE_PATHS[tab]||"/";
     })();
@@ -728,9 +731,17 @@ function MLSAnalytics(){
   };
   const pageTitle=()=>{
     if(tab==="not-found")return "Not found | USA Footy Index";
-    if(sel)return `${sel.name} \u2014 ${sel.position}, ${sel.teamName||sel.team}${sel.overall!=null?" \u00b7 Grade "+Math.round(sel.overall):""} | USA Footy Index`;
-    if(tab==="teams"&&expandTeam){const t=MLS_TEAMS.find(x=>x.abbr===expandTeam);return `${t?t.name:expandTeam} \u2014 Team Grade & Roster | USA Footy Index`;}
-    if(tab==="matchup"&&matchup){const n=(ab)=>{const t=MLS_TEAMS.find(x=>x.abbr===ab);return t?t.name:ab;};return `${n(matchup.home)} v ${n(matchup.away)} \u2014 Match Preview | USA Footy Index`;}
+    if(sel){
+      if(isArchiveSeason)return `${sel.name} — ${viewingSeasonLabel} MLS archive | USA Footy Index`;
+      const club=playerClubLabel(sel.teamName||sel.team,sel.departed?"departed":sel.rosterConfirmed?"current":"unconfirmed");
+      return `${sel.name} — ${[sel.position,club].filter(Boolean).join(", ")}${sel.overall!=null?" · Grade "+Math.round(sel.overall):""} | USA Footy Index`;
+    }
+    if(tab==="teams"&&expandTeam){const t=MLS_TEAMS.find(x=>x.abbr===expandTeam);return `${t?t.name:expandTeam} — Team Grade & Roster | USA Footy Index`;}
+    if(tab==="matchup"&&matchup){
+      const fx=routedFixture;
+      const n=ab=>MLS_TEAMS.find(x=>x.abbr===ab)?.name??ab;
+      return `${n(fx?.home??matchup.home)} v ${n(fx?.away??matchup.away)} — ${fx?"Match Preview":"Head-to-Head"}${isArchiveSeason?" · "+viewingSeasonLabel+" MLS archive":""} | USA Footy Index`;
+    }
     if(tab==="playoffs")return `${season===CURRENT_SEASON?"":viewingSeasonLabel+" "}MLS Cup Playoffs | USA Footy Index`;
     if(tab==="matchups")return "MLS Matchups \u2014 Every Fixture, Previewed | USA Footy Index";
     if(tab==="methodology")return "Methodology & Data Status \u2014 How the Index Works | USA Footy Index";
@@ -758,7 +769,7 @@ function MLSAnalytics(){
     if(u!==cur){const write=navMode.current==="replace"?"replaceState":"pushState";try{window.history[write]({u},"",u);}catch(e){}}
     navMode.current="push";
     try{document.title=pageTitle();const abs=window.location.origin+u;const c=document.querySelector('link[rel="canonical"]');if(c)c.setAttribute("href",abs);const og=document.querySelector('meta[property="og:url"]');if(og)og.setAttribute("content",abs);}catch(e){}
-  },[tab,sel,expandTeam,comparePlayers,slugIndex,matchup,season]);
+  },[tab,sel,expandTeam,comparePlayers,slugIndex,matchup,matchesData,season]);
   const tbl=isMobile?"28px 1fr 40px 42px 34px 34px 50px":"34px 1fr 48px 54px 46px 46px 56px 60px 52px 60px 48px 60px";
 
   return (
@@ -3081,7 +3092,7 @@ function MLSAnalytics(){
         {/* ═══ MATCHUPS INDEX (Phase 5B) ═══ */}
         {tab==="playoffs"&&<PlayoffsView logos={teamLogos} viewingSeason={season}/>}
         {!loading&&tab==="matchups"&&<div style={{maxWidth:980,margin:"0 auto 12px"}}><a href={withSeason("/playoffs",season)} onClick={e=>{e.preventDefault();goTab("playoffs");}} style={{color:T.accent,fontFamily:T.sans,fontWeight:700}}>MLS Cup Playoffs: fixtures and results →</a></div>}
-        {!loading&&tab==="matchups"&&<MatchupsView matches={matchesData} teams={enrichedTeams} logos={teamLogos} isMobile={isMobile} onMatchup={(h,a)=>openMatchup(h,a)}
+        {!loading&&tab==="matchups"&&<MatchupsView season={season} standings={standingsData} results={regularSeasonResults} matches={matchesData} teams={enrichedTeams} logos={teamLogos} isMobile={isMobile} onMatchup={(h,a)=>openMatchup(h,a)}
           onCard={fx=>{const st={};standingsData.forEach(s=>{st[s.team]=s;});const teams=enrichedTeams.map(t=>{const s=st[t.abbr]||{};return{...t,pts:s.pts,w:s.w,dr:s.d,l:s.l};});cardMatchPreview({m:fx,teams,logos:teamLogos,matches:matchesData});}}/>}
 
         {/* ═══ METHODOLOGY & DATA STATUS (Phase 4e) ═══ */}
