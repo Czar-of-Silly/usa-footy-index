@@ -53,7 +53,7 @@ jobs:
       - name: Save the accepted publication baseline before refreshing
         run: |
           mkdir -p "$RUNNER_TEMP/usfi-accepted-baseline"
-          cp public/data/mls-cache.json public/data/salary-cache.json "$RUNNER_TEMP/usfi-accepted-baseline/"
+          cp public/data/mls-cache.json public/data/salary-cache.json public/data/market-values-cache.json "$RUNNER_TEMP/usfi-accepted-baseline/"
 
       - name: Install dependencies
         run: npm ci

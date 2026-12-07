@@ -1,3 +1,4 @@
+import { attemptLabel, runPage } from "../data/refresh-attempt.mjs";
 // pages/methodology.jsx — extracted verbatim from the former inline app (Phase 5.3). Do not edit behaviour here without tests.
 import { archiveAuxiliary } from "../analytics/archive.mjs";
 import { feedWindowContains } from "../season/catalog.js";
@@ -20,7 +21,7 @@ export function GradeFlow({isMobile}){
   </div>;
 }
 
-export function MethodologyView({season,currentSeason,cacheMeta,pipeStatus,rankHistory,players,teams,standings,isMobile,onTab,onGrading}){
+export function MethodologyView({season,currentSeason,cacheMeta,pipeStatus,refreshAttempt,rankHistory,players,teams,standings,isMobile,onTab,onGrading}){
   // 6B preflight: pipeline health and ranking snapshots describe the CURRENT cache. Under an archive
   // season they are not merely stale — they are about a different season entirely.
   const _aux=archiveAuxiliary(season,currentSeason,{pipeStatus,rankHistory});/*6B-METHARCHIVE*/
@@ -56,7 +57,12 @@ export function MethodologyView({season,currentSeason,cacheMeta,pipeStatus,rankH
 
     {H("Data status","status")}
     <div style={{border:`1px solid ${stale?T.red:T.border}`,background:T.surface,padding:isMobile?"12px 14px":"14px 18px"}}>
-      {Row("Last successful update",gen?fmtETTime(gen)+(ageH!=null?` (${ageH<1?"under an hour":ageH+" h"} ago)`:""):"—",gen?!stale:false)}
+      {Row("Last successful data update",gen?fmtETTime(gen)+(ageH!=null?` (${ageH<1?"under an hour":ageH+" h"} ago)`:""):"—",gen?!stale:false)}
+      {!isArchive&&Row("Last refresh attempt",<a href={runPage(refreshAttempt?.attempt)} style={{color:"inherit"}}>
+        {refreshAttempt?.attempt
+          ? attemptLabel(refreshAttempt.attempt)+" · "+fmtETTime(refreshAttempt.attempt.at)
+          : refreshAttempt===null?"Checking…":refreshAttempt?.available?"No attempt recorded this season":"Attempt status unavailable"}
+      </a>,refreshAttempt?.attempt?.state==="passed"?true:["failed","blocked"].includes(refreshAttempt?.attempt?.state)?false:null)}
       {Row("Players in the record",cacheMeta?String(cacheMeta.players):"—")}
       {Row("Players with an Overall grade",String(graded))}
       {Row("Players with 5+ match logs",String(withLog))}
@@ -68,11 +74,11 @@ export function MethodologyView({season,currentSeason,cacheMeta,pipeStatus,rankH
       {Row("Clubs graded",clubsInTable.size?gradedClubs+" / "+clubsInTable.size:"—")}
       {Row("Sources on last run",cacheMeta&&cacheMeta.sources&&cacheMeta.sources.length?cacheMeta.sources.join(" · "):"—",null)}
       {!isArchive&&cacheMeta&&Row("ESPN player boxscores",espnCoverage.label,espnCoverage.status==="ok")}
-      {steps&&Object.entries(steps).map(([k,v])=>Row("Pipeline · "+k,v+(k==="articles"&&pipeStatus.articleReasonLabel?" — "+pipeStatus.articleReasonLabel:""),v==="ok"))}
+      {steps&&Object.entries(steps).map(([k,v])=>Row("Published snapshot · "+k,v+(k==="articles"&&pipeStatus.articleReasonLabel?" — "+pipeStatus.articleReasonLabel:""),v==="ok"))}
       {Row("Ranking snapshots on file",snaps.length?`${snaps.length} (since ${fmtET(snaps[0].date)})`:"none yet")}
       {Row("Next scheduled refresh",nextLabel)}
     </div>
-    {P(<>The masthead shows the same update time. During the active feed window, a warning appears if the record is more than four days old or a source fails. Outside that window the site preserves the last verified season instead of switching feeds by date.</>)}
+    {P(<>The data update time describes what you’re seeing. The refresh attempt comes separately from GitHub Actions and can fail even when the published source checks are green. A passed workflow does not necessarily mean new data was published. If the attempt status is unavailable, the published data and its date stay visible.</>)}
 
     {H("How a grade is built","grade")}
     <GradeFlow isMobile={isMobile}/>

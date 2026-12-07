@@ -7,7 +7,8 @@ import { cardMatchPreview, cardMovers, cardPowerRankings, cardTOTW, setDataGener
 import { PlayerModal } from "./components/player-modal.jsx";
 import { Badge, BottomSheet, CardButton, ColHead, Logo, MiniSpark, MiniSparkline, MobilePlayerCard, MobileSortBar, MobileStatCard, NavIcon, PlayerSearch, PosGlyph, Select, StatChip, TableWrap, TeamBadge, TopCards } from "./components/ui.jsx";
 import { espnBoxscoreHealth } from "./data/source-health.js";
-import { homePlayoffSlate } from "./data/home-fixtures.mjs";
+import { latestAttemptWarning, verifiedAttemptResponse } from "./data/refresh-attempt.mjs";
+import { homePlayoffSlate, homeRegularSeasonFeed } from "./data/home-fixtures.mjs";
 import { leagueMatches } from "./data/playoffs.js";
 import { publishedClubForm } from "./data/team-form.js";
 import { findUpcomingFixture } from "./data/scheduled-fixtures.mjs";
@@ -124,6 +125,7 @@ function MLSAnalytics(){
   const[homePlayoffs,setHomePlayoffs]=useState([]);
   const[playoffFeedReady,setPlayoffFeedReady]=useState(false);
   const[pipeStatus,setPipeStatus]=useState(null);
+  const[refreshAttempt,setRefreshAttempt]=useState(null);
   const[showGrading,setShowGrading]=useState(false);
   const[showAbout,setShowAbout]=useState(false);
   const[minMins,setMinMins]=useState(0);
@@ -236,6 +238,17 @@ function MLSAnalytics(){
     }).catch(()=>{if(active){setHomePlayoffs([]);setPlayoffFeedReady(false);}});
     return ()=>{active=false;};
   },[tab,season]);
+
+  useEffect(()=>{
+    if(season!==CURRENT_SEASON)return;
+    let active=true;
+    const request=new AbortController();
+    fetch("/api/refresh-status",{signal:request.signal})
+      .then(res=>res.ok?res.json():null)
+      .then(data=>{if(active)setRefreshAttempt(verifiedAttemptResponse(data));})
+      .catch(()=>{if(active)setRefreshAttempt(verifiedAttemptResponse(null));});
+    return ()=>{active=false;request.abort();};
+  },[season,tab==="methodology"]);
 
   // ── DATA LOAD ──────────────────────────────────────────────────────────────
   useEffect(()=>{let cancelled=false;async function load(){setLoading(true);setErrMsg(null);setLoadProgress(0);
@@ -770,6 +783,9 @@ function MLSAnalytics(){
     navMode.current="push";
     try{document.title=pageTitle();const abs=window.location.origin+u;const c=document.querySelector('link[rel="canonical"]');if(c)c.setAttribute("href",abs);const og=document.querySelector('meta[property="og:url"]');if(og)og.setAttribute("content",abs);}catch(e){}
   },[tab,sel,expandTeam,comparePlayers,slugIndex,matchup,matchesData,season]);
+  const homeRegular=useMemo(()=>!loading&&tab==="front"
+    ? homeRegularSeasonFeed({matches:matchesData,ledger:regularSeasonResults,standings:standingsData,season,club:myClub})
+    : null,[loading,tab,matchesData,regularSeasonResults,standingsData,season,myClub]);
   const tbl=isMobile?"28px 1fr 40px 42px 34px 34px 50px":"34px 1fr 48px 54px 46px 46px 56px 60px 52px 60px 48px 60px";
 
   return (
@@ -877,7 +893,7 @@ function MLSAnalytics(){
             const health=espnBoxscoreHealth(cacheMeta?.espnBoxscores);
             const srcOk=sourceListOk&&health.status==="ok";
             const graded=ratedPlayers.length;
-            const txt=season!==CURRENT_SEASON?("Archive \u00b7 "+viewingSeasonLabel+" season \u00b7 "+graded+" players graded"):Number.isFinite(gen)?("Updated "+fmtETTime(gen)+" \u00b7 "+graded+" players graded \u00b7 "+(srcOk?"Data sources healthy":health.status==="unknown"?"Source coverage unverified":"Limited source coverage")):"Loading the record\u2026";
+            const txt=season!==CURRENT_SEASON?("Archive \u00b7 "+viewingSeasonLabel+" season \u00b7 "+graded+" players graded"):Number.isFinite(gen)?("Updated "+fmtETTime(gen)+" \u00b7 "+graded+" players graded \u00b7 "+(latestAttemptWarning(refreshAttempt?.attempt,cacheMeta?.generated)?"Published data retained":srcOk?"Published sources healthy":health.status==="unknown"?"Source coverage unverified":"Limited source coverage")):"Loading the record\u2026";
             return <span role="link" tabIndex={0} onClick={()=>goTab("methodology")} onKeyDown={e=>{if(e.key==="Enter")goTab("methodology");}} title={cacheMeta&&cacheMeta.sources?"Sources: "+cacheMeta.sources.join(", ")+" \u2014 open data status":"Open data status"} style={{color:season===CURRENT_SEASON&&((ageDays!=null&&ageDays>4)||(cacheMeta&&!srcOk))?T.red:T.textDim,cursor:"pointer",textDecoration:"underline dotted",textUnderlineOffset:3}}>{txt}</span>;
           })()}
           <span>{new Date().toLocaleDateString("en-US",{timeZone:ET,weekday:"long",month:"long",day:"numeric"})}</span>
@@ -889,8 +905,10 @@ function MLSAnalytics(){
         const srcOk=cacheMeta&&Array.isArray(cacheMeta.sources)&&cacheMeta.sources.length>=3;
         if(season!==CURRENT_SEASON)return null; // Phase 6A: staleness and pipeline health describe the CURRENT cache; they say nothing about an archive season and would read as a warning about it.
         const warn=[];
+        const attemptWarning=latestAttemptWarning(refreshAttempt?.attempt,cacheMeta?.generated);
+        if(attemptWarning)warn.push(attemptWarning);
         if(feedWindowContains(season,Date.now())&&ageDays!=null&&ageDays>4)warn.push("Data last refreshed "+Math.floor(ageDays)+" days ago; grades and the table may trail live results.");
-        if(cacheMeta&&!srcOk)warn.push("One or more data sources were unavailable on the last run; some stats may be incomplete.");
+        if(cacheMeta&&!srcOk)warn.push("One or more sources were unavailable for the published snapshot; some stats may be incomplete.");
         const matchWarning=cacheMeta&&espnBoxscoreHealth(cacheMeta.espnBoxscores).warning;
         if(matchWarning)warn.push(matchWarning);
         if(pipeStatus&&pipeStatus.steps){
@@ -1216,15 +1234,15 @@ function MLSAnalytics(){
               <div style={{fontFamily:T.serif,fontSize:14.5,color:T.text,lineHeight:1.55}}>{body}</div>
               {meta&&<div style={{fontFamily:T.mono,fontSize:11.5,letterSpacing:"0.1em",textTransform:"uppercase",color:T.textDim,fontWeight:600,marginTop:8}}>{meta}</div>}
             </div>);
-          const clubDesk=myClub?<MyClubDesk abbr={myClub} teams={enrichedTeams} standings={standingsData} matches={matchesData} players={players} logos={teamLogos} isMobile={isMobile} onChange={setMyClub}
+          const clubDesk=myClub?<MyClubDesk abbr={myClub} teams={enrichedTeams} standings={standingsData} homeRegular={homeRegular} players={players} logos={teamLogos} isMobile={isMobile} onChange={setMyClub}
               powerRank={leaguePower.find(t=>t.abbr===myClub)?.powerRank??null} verifiedForm={publishedClubForm(teamFormData,season,standingsData.find(s=>s.team===myClub))} playoffGames={season===2026?homePlayoffs:[]}
               onPlayer={p=>setSel(p)} onTeam={ab=>{setExpandTeam(ab);setTeamLevel(1);goTab("teams");}} onMatchup={(h,a)=>openMatchup(h,a)}
               onCard={fx=>{const st={};standingsData.forEach(s=>{st[s.team]=s;});const teams=enrichedTeams.map(t=>{const s=st[t.abbr]||{};return{...t,pts:s.pts,w:s.w,dr:s.d,l:s.l};});cardMatchPreview({m:fx,teams,logos:teamLogos,matches:matchesData});}}/>
             :<FollowClubCTA onPick={setMyClub} isMobile={isMobile}/>;
           const returning=season===CURRENT_SEASON&&cacheMeta?.season===season&&<HomeReturn key={season+":"+(myClub||"league")} season={season}
-            club={myClub} generated={cacheMeta.generated} matches={matchesData} playoffs={playoffFeedReady?homePlayoffs:null} players={players}/>;
+            club={myClub} generated={cacheMeta.generated} matches={homeRegular.visitMatches} playoffs={playoffFeedReady?homePlayoffs:null} players={players}/>;
           return <div style={{maxWidth:1200,margin:"0 auto",padding:"0 24px",animation:"fadeUp .4s ease"}}>
-            {isMobile&&season===CURRENT_SEASON&&<MobileMyClub key={myClub||"no-club"} abbr={myClub} matches={matchesData} playoffGames={homePlayoffs} onPick={setMyClub}>{clubDesk}</MobileMyClub>}
+            {isMobile&&season===CURRENT_SEASON&&<MobileMyClub key={myClub||"no-club"} abbr={myClub} homeRegular={homeRegular} playoffGames={homePlayoffs} onPick={setMyClub}>{clubDesk}</MobileMyClub>}
             {isMobile&&season===CURRENT_SEASON&&<CompactWire items={wireItems}/>}
             {!isMobile&&season===CURRENT_SEASON&&wireItems.length>0&&<div style={{display:"flex",alignItems:"center",overflow:"hidden",border:`1px solid ${T.border}`,borderTop:"none",marginBottom:28,background:T.surface}}>
               <span style={{flex:"none",fontFamily:T.mono,fontSize:11.5,fontWeight:700,letterSpacing:"0.2em",color:T.bg,background:T.ink,padding:"7px 14px 6px"}}>THE WIRE</span>
@@ -1297,8 +1315,7 @@ function MLSAnalytics(){
             {season===CURRENT_SEASON&&<p style={{fontFamily:T.sans,margin:"16px 0 0"}}><a href="/playoffs" style={{color:T.accent,fontWeight:700}}>MLS Cup Playoffs: fixtures and results →</a></p>}
             {/* ═══ DESK ROW: slate · movers ═══ */}
             {season===CURRENT_SEASON&&(()=>{
-              const upcoming=[...matchesData].filter(m=>!m.completed&&m.date&&new Date(m.date)>=new Date()).sort((a,b)=>(a.date||"").localeCompare(b.date||"")).slice(0,6);
-              const latest=[...matchesData].filter(m=>m.completed).sort((a,b)=>(b.date||"").localeCompare(a.date||"")).slice(0,6);
+              const {upcoming,latest}=homeRegular;
               const slate=upcoming.length?upcoming:latest;
               const postseason=season===2026?homePlayoffSlate(homePlayoffs):null;
               const showPlayoffs=!upcoming.length&&!!(postseason?.latest.length||postseason?.upcoming.length);
@@ -1314,7 +1331,7 @@ function MLSAnalytics(){
                   {colHead(slateTitle)}
                   {showPlayoffs?<HomePlayoffSlate games={homePlayoffs} limit={3}/>:slate.length?slate.map((m,i)=>(
                     <div key={i} style={Object.assign({},rowStyle,{color:T.text,alignItems:"center"},(()=>{const mine=myClub&&(m.home===myClub||m.away===myClub);return mine?{borderLeft:`3px solid ${T.accent}`,paddingLeft:6,fontWeight:700}:{};})())}>
-                      <span role="link" tabIndex={0} title="Open match preview" onClick={()=>openMatchup(m.home,m.away)} onKeyDown={e=>{if(e.key==="Enter")openMatchup(m.home,m.away);}} style={{cursor:"pointer",textDecoration:"underline",textDecorationColor:T.borderLt,textUnderlineOffset:3}}>{m.home}{upcoming.length?" v ":` ${m.homeScore||0}\u2013${m.awayScore||0} `}{m.away}</span>
+                      <span role="link" tabIndex={0} title={upcoming.length?"Open match preview":"Open head-to-head"} onClick={()=>openMatchup(m.home,m.away)} onKeyDown={e=>{if(e.key==="Enter")openMatchup(m.home,m.away);}} style={{cursor:"pointer",textDecoration:"underline",textDecorationColor:T.borderLt,textUnderlineOffset:3}}>{m.home}{upcoming.length?" v ":` ${m.homeScore}\u2013${m.awayScore} `}{m.away}</span>
                       <span style={{color:T.textMute,display:"flex",alignItems:"center",gap:8}}>{fmtD(m.date)}{upcoming.length>0&&<button title="Download match preview card" aria-label={"Download preview card for "+m.home+" v "+m.away} onClick={()=>{const st={};standingsData.forEach(s=>{st[s.team]=s;});const teams=enrichedTeams.map(t=>{const s=st[t.abbr]||{};return{...t,pts:s.pts,w:s.w,dr:s.d,l:s.l};});cardMatchPreview({m,teams,logos:teamLogos,matches:matchesData});}} style={{background:"none",border:`1px solid ${T.borderLt}`,color:T.textDim,width:22,height:20,padding:0,cursor:"pointer",fontFamily:T.mono,fontSize:12,lineHeight:1,borderRadius:0}}>{"\u2193"}</button>}</span>
                     </div>)):<div style={{fontFamily:T.serif,fontStyle:"italic",fontSize:13,color:T.textDim}}>No regular-season fixtures or scores available here.</div>}
                 </div>
@@ -3096,7 +3113,7 @@ function MLSAnalytics(){
           onCard={fx=>{const st={};standingsData.forEach(s=>{st[s.team]=s;});const teams=enrichedTeams.map(t=>{const s=st[t.abbr]||{};return{...t,pts:s.pts,w:s.w,dr:s.d,l:s.l};});cardMatchPreview({m:fx,teams,logos:teamLogos,matches:matchesData});}}/>}
 
         {/* ═══ METHODOLOGY & DATA STATUS (Phase 4e) ═══ */}
-        {!loading&&tab==="methodology"&&<MethodologyView season={season} currentSeason={CURRENT_SEASON} cacheMeta={cacheMeta} pipeStatus={pipeStatus} rankHistory={rankHistory} players={players} teams={enrichedTeams} standings={standingsData} isMobile={isMobile} onTab={goTab} onGrading={()=>setShowGrading(true)}/>}
+        {!loading&&tab==="methodology"&&<MethodologyView season={season} currentSeason={CURRENT_SEASON} cacheMeta={cacheMeta} pipeStatus={pipeStatus} refreshAttempt={refreshAttempt} rankHistory={rankHistory} players={players} teams={enrichedTeams} standings={standingsData} isMobile={isMobile} onTab={goTab} onGrading={()=>setShowGrading(true)}/>}
 
         {/* ═══ MATCHUP PREVIEW (Phase 4c) ═══ */}
         {!loading&&tab==="matchup"&&matchup&&<MatchupView season={season} results={regularSeasonResults} teamForm={teamFormData} home={matchup.home} away={matchup.away} teams={enrichedTeams} standings={standingsData} matches={matchesData} players={players} logos={teamLogos} isMobile={isMobile}

@@ -45,3 +45,22 @@ test("withholds small jumps, provisional grades, other clubs and unmatched ident
   }
   assert.equal(snapshot({generated:"broken"}),null);
 });
+
+test("the bounded verified home ledger supplies a new club final but not older history", () => {
+  const {homeRegularSeasonFeed}=require("../src/data/home-fixtures.mjs");
+  const ledger=require("../public/data/regular-season-results-2026.json");
+  const {standings}=require("../public/data/mls-cache-2026.json");
+  const finalTime=Date.parse("2026-11-08T01:00Z");
+  const finalFeed=homeRegularSeasonFeed({matches:[],ledger,standings,season:2026,club:"TOR",now:finalTime});
+  const last=finalFeed.clubLatest[0];
+  assert.equal(last.homeScore,4);
+  const visitTime=Date.parse(last.date)+1000;
+  const realPending={...last,phase:"regular",completed:false,inProgress:true,homeScore:1,awayScore:0};
+  const beforeFeed=homeRegularSeasonFeed({matches:[realPending],ledger:null,standings,season:2026,club:"TOR",now:visitTime});
+  const old=snapshot({club:"TOR",now:visitTime,generated:"2026-11-06T12:00Z",matches:beforeFeed.visitMatches});
+  const current=snapshot({club:"TOR",now:finalTime,generated:"2026-11-08T00:50Z",matches:finalFeed.visitMatches});
+  assert.deepEqual(changesSinceVisit(old,current,finalTime).map(r=>[r.feed,r.type,r.id,r.homeScore,r.awayScore]),
+    [["regular","result",last.id,4,1]]);
+  const afterGame=snapshot({club:"TOR",now:finalTime,generated:"2026-11-08T00:50Z",matches:[]});
+  assert.deepEqual(changesSinceVisit(afterGame,current,finalTime),[]);
+});

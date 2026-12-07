@@ -55,7 +55,12 @@ regular-season score ledger, that any five-match form can be traced to that
 ledger, and that Ask USFI was built from the candidate cache. If a check fails,
 the run should fail and leave the last verified snapshot live. Check the failing
 step in Actions before retrying; do not bypass a failed check to make the
-masthead look current. Optional editorial generation is separate from this gate.
+masthead look current. The site's Data Status view reports the public GitHub
+workflow attempt separately from the last successful data update, so a safety
+stop can be visible without publishing an invalid candidate. A passed workflow
+is not a publication receipt. Optional editorial generation is separate from
+this gate. If the optional market source is truncated, preserve the last
+individually dated estimates rather than replacing them with partial coverage.
 
 Keep one source of truth for public facts. Matchups and Ask USFI use verified
 season results, independent of the rolling schedule. Search and link previews

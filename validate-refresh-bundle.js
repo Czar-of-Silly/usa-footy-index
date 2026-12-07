@@ -4,6 +4,7 @@ const { isDeepStrictEqual } = require("node:util");
 const { requireFeedSeason } = require("./src/data/feed-season.js");
 const { refreshRevision, refreshHash, assertAsaCoverage, assertResultsAndForm } = require("./src/data/refresh-integrity.js");
 
+const { assertPublishedMarket } = require("./src/data/market-refresh-integrity.js");
 const { assertRefreshSources } = require("./src/data/refresh-source-integrity.js");
 
 function validateRefreshBundle(dir, baselineDir) {
@@ -38,7 +39,9 @@ function validateRefreshBundle(dir, baselineDir) {
     throw new Error("Ranking history is stale or incomplete");
   if (baselineDir) {
     const prior = file => JSON.parse(fs.readFileSync(path.join(baselineDir,file),"utf8"));
-    assertRefreshSources(cache,{previous:prior("mls-cache.json"),priorGuide:prior("salary-cache.json"),
+    const previous = prior("mls-cache.json");
+    assertPublishedMarket(cache,read("market-values-cache.json"),previous,prior("market-values-cache.json"));
+    assertRefreshSources(cache,{previous,priorGuide:prior("salary-cache.json"),
       guide:read("salary-cache.json"),stats:read("stats-cache.json"),roster:read("rosters-cache.json"),season:scope});
   }
   return season;
