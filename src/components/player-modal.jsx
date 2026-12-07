@@ -12,7 +12,7 @@ import { dv, fv, signedValue, sv } from "../util/format.mjs";
 
 // ─── PLAYER MODAL ────────────────────────────────────────────────────────────
 
-export function PlayerModal({player:p,onClose,onCompare,isInCompare,allSeasons,currentSeason,viewingSeason,gkCoverage,onDrillSeason,canDrillSeason,pctRanks,history,formCurve,seasonInfo,similarPlayers,onSelectPlayer,dark:isDarkMode}){
+export function PlayerModal({player:p,saveButton,onClose,onCompare,isInCompare,allSeasons,currentSeason,viewingSeason,gkCoverage,onDrillSeason,canDrillSeason,pctRanks,history,formCurve,seasonInfo,similarPlayers,onSelectPlayer,dark:isDarkMode}){
   const[shareMsg,setShareMsg]=useState("");
   const[hsError,setHsError]=useState(false);
   useEffect(()=>setHsError(false),[p?.id]);
@@ -58,6 +58,7 @@ export function PlayerModal({player:p,onClose,onCompare,isInCompare,allSeasons,c
           </div>
           <Badge grade={p.overall} rated={p.rated} size="lg"/>
         </div>
+        {saveButton&&<div style={{marginTop:12}}>{saveButton}</div>}
         <div role="note" aria-label="Player data coverage" style={{marginTop:14,padding:"10px 12px",background:T.card,borderLeft:`3px solid ${logTone}`,fontFamily:T.sans,color:T.textDim,fontSize:12,lineHeight:1.5}}>
           <div style={{fontWeight:700,color:logTone,fontSize:13}}>{logSummary.title}</div>
           <div>{logSummary.detail}</div>
