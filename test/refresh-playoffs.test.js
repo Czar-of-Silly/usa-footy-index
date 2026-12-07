@@ -58,3 +58,61 @@ test("empty/truncated feed, wrong-date fixtures, and unknown finished statuses f
   duplicate.sports[0].leagues[0].teams[1].team.id = "1";
   assert.throws(()=>verifiedClubMap(duplicate,clubs),/Unverified MLS club identity/);
 });
+
+const slots = { home:{id:"131556",abbreviation:"TBD Home"}, away:{id:"131554",abbreviation:"TBD Away"} };
+const cup = options => createEvent("401938809",{date:"2026-12-18T20:00Z",phase:"mls-cup",scores:[0,0],...options});
+function tbdCup(options) {
+  const event = cup(options);
+  event.status = structuredClone(event.competitions[0].status);
+  for (const c of event.competitions[0].competitors) {
+    c.team = { ...slots[c.homeAway] };
+    c.id = c.team.id;
+  }
+  return event;
+}
+
+test("ESPN bracket slots are not clubs and cannot mask missing, duplicate, or spoofed identities", () => {
+  const payload = structuredClone(teams);
+  const list = payload.sports[0].leagues[0].teams;
+  list.push({team:slots.home},{team:slots.away});
+  assert.deepEqual(verifiedClubMap(payload,clubs),identities);
+  list.push({team:slots.home});
+  assert.throws(()=>verifiedClubMap(payload,clubs),/Unverified MLS club identity/);
+  list.pop();
+  list.push({team:{id:"44",abbreviation:"TBD Home"}});
+  assert.throws(()=>verifiedClubMap(payload,clubs),/Unverified MLS club identity/);
+  list.pop();
+  list.push({team:{id:"131556",abbreviation:"Unexpected"}});
+  assert.throws(()=>verifiedClubMap(payload,clubs),/Unverified MLS club identity/);
+  list.pop();
+  list.shift();
+  assert.throws(()=>verifiedClubMap(payload,clubs),/Missing MLS club identities/);
+});
+
+test("only the announced future unresolved Cup fixture is withheld; verified finals can update", () => {
+  const next = build([createEvent("100",{completed:true,scores:[4,2]}),tbdCup()]);
+  assert.deepEqual(next.games.map(({id,homeScore,awayScore})=>[id,homeScore,awayScore]), [["100",4,2]]);
+  const resolved = build([createEvent("100",{completed:true,scores:[4,2]}),cup()],next);
+  assert.equal(resolved.games.find(g=>g.round==="cup")?.home,"t0");
+  assert.throws(()=>build([createEvent("100",{completed:true,scores:[4,2]}),tbdCup()],resolved),/Unverified playoff fixture/);
+});
+
+test("rejects an overdue, live, played, partial, mislabeled, or duplicated Cup placeholder", () => {
+  const other = createEvent("100",{completed:true});
+  const live = tbdCup();
+  live.competitions[0].status.type = {name:"STATUS_IN_PROGRESS",state:"in",completed:false};
+  const conflict = tbdCup();
+  conflict.status.type.state = "in";
+  const partial = tbdCup();
+  partial.competitions[0].competitors[1].team = {id:"2"};
+  const spoof = tbdCup();
+  spoof.competitions[0].competitors[1].team.abbreviation = "TBD Home";
+  const score = tbdCup();
+  score.competitions[0].competitors[1].score = "1";
+  for (const bad of [live, conflict, partial, spoof, score, tbdCup({date:now}), tbdCup({completed:true}),
+    tbdCup({phase:"western-conference-playoffs---finals"})]) {
+    assert.throws(()=>build([other,bad]),/Unverified playoff fixture/);
+  }
+  assert.throws(()=>build([other,tbdCup(),cup()]),/Unverified playoff fixture/);
+  assert.throws(()=>build([...Array(999).fill(other),tbdCup()]),/Incomplete playoff scoreboard/);
+});

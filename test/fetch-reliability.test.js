@@ -240,11 +240,12 @@ test("a page that adds no new ids ends the walk instead of looping forever", asy
 });
 
 // ── 12 ──────────────────────────────────────────────────────────────────────
-test("the data-quality gates are unchanged, so an outage cannot publish a thin cache", () => {
+test("a thin snapshot fails coverage gates, with real fixture counts scaling early-season floors", () => {
   const s = fetchData();
-  assert.match(s, /if \(withXG < 300\) issues\.push\(`Only \$\{withXG\} players with xG \(expected 400\+\) — ASA may have failed`\);/, "the ASA coverage gate is untouched");
+  assert.match(s, /advancedCoverageFloors\(regularSeasonResults\.results\.length\)/, "only the proved fixture count scales coverage floors");
+  assert.match(s, /if \(withXG < minXG\) issues\.push/, "the ASA xG coverage gate still blocks a failed feed");
   assert.match(s, /if \(totalPlayers < 600\) issues\.push/, "player-count gate untouched");
-  assert.match(s, /if \(withMlsStats < 200\) issues\.push/, "Opta coverage gate untouched");
+  assert.match(s, /if \(withMlsStats < minOpta\) issues\.push/, "the Opta gate still blocks a failed feed");
   assert.match(s, /if \(issues\.length > 0\) \{[\s\S]*?process\.exit\(1\);/, "and it still exits non-zero");
   assert.match(s, /if \(aer >= 200 && xg >= 50\) \{/, "the backup gate is untouched");
   // the helper is wired in, and the old unprotected one is gone

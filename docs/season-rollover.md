@@ -40,3 +40,21 @@ table by division does not calculate Division Series standings or playoff seeds.
 Revalidate the Sprint fixture-only preview with
 `node scripts/fetch-sprint-schedule.js`. The export contains only dates and club
 identities, not a preseason or synthetic standings table.
+
+## When a provider is incomplete
+
+A scheduled regular-season refresh should publish the player cache and its
+derived data as one verified snapshot. Compare Goals Added and expected-passing
+coverage with the last published snapshot **of the same season**, not the prior
+season's full-season totals. Verify that the standings reconcile with the
+regular-season score ledger, that any five-match form can be traced to that
+ledger, and that Ask USFI was built from the candidate cache. If a check fails,
+the run should fail and leave the last verified snapshot live. Check the failing
+step in Actions before retrying; do not bypass a failed check to make the
+masthead look current. Optional editorial generation is separate from this gate.
+
+The 2026 playoff updater runs separately. The Cup is not shown with invented
+opponents: only the provider's verified future placeholders are omitted.
+Confirmed fixtures and prior final scores must still pass the normal checks.
+Test that updater without changing files with
+`node scripts/refresh-playoffs.js --check` during its polling window.

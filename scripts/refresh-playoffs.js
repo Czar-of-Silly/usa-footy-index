@@ -14,6 +14,13 @@ const DATA_PATH = path.resolve(__dirname, "../public/data/playoffs-2026.json");
 // https://www.mlssoccer.com/news/major-league-soccer-announces-audi-2026-mls-cup-playoffs-schedule
 const PLAYOFF_DATES = { start: "2026-11-19", end: "2026-12-18" };
 const POLLING_DATES = { ...PLAYOFF_DATES, end: "2026-12-19" };
+// ESPN lists these bracket slots alongside the clubs before the MLS Cup teams qualify.
+const CUP_PLACEHOLDERS = {
+  home: { id: "131556", abbr: "TBD Home" },
+  away: { id: "131554", abbr: "TBD Away" },
+};
+const CUP_EVENT_ID = "401938809";
+const isPlaceholder = (team, slot) => String(team?.id) === slot.id && team?.abbreviation === slot.abbr;
 const FINAL_FIELDS = ["home", "away", "round", "conference", "homeScore", "awayScore", "homePens", "awayPens", "winner"];
 
 function isPollingWindow(time, current = CURRENT_SEASON) {
@@ -23,17 +30,37 @@ function isPollingWindow(time, current = CURRENT_SEASON) {
 function verifiedClubMap(payload, clubs) {
   const expected = new Set(clubs.map(t => t.abbr));
   const source = payload?.sports?.find(s => s.slug === "soccer")?.leagues?.find(l => l.slug === "usa.1");
-  if (expected.size !== 30 || !Array.isArray(source?.teams) || source.teams.length !== expected.size)
+  if (expected.size !== 30 || !Array.isArray(source?.teams))
     throw new Error("Missing MLS club identities");
   const byAbbr = Object.create(null), usedIds = new Set();
   for (const { team } of source.teams) {
     const id = String(team?.id ?? ""), abbr = team?.abbreviation;
+    if (Object.values(CUP_PLACEHOLDERS).some(slot => slot.id === id || slot.abbr === abbr)) {
+      if (usedIds.has(id) || !Object.values(CUP_PLACEHOLDERS).some(slot => isPlaceholder(team, slot)))
+        throw new Error("Unverified MLS club identity: " + abbr);
+      usedIds.add(id);
+      continue;
+    }
     if (!expected.has(abbr) || byAbbr[abbr] || !/^\d+$/.test(id) || usedIds.has(id))
       throw new Error("Unverified MLS club identity: " + abbr);
     byAbbr[abbr] = { id };
     usedIds.add(id);
   }
+  if (Object.keys(byAbbr).length !== expected.size) throw new Error("Missing MLS club identities");
   return byAbbr;
+}
+
+function isUnresolvedCup(event, season, now) {
+  if (String(event?.id) !== CUP_EVENT_ID || playoffRound(event, season)?.round !== "cup" ||
+      !dateInSeason(event.date, PLAYOFF_DATES) || !(Date.parse(event.date) > Date.parse(now)) ||
+      event.competitions?.length !== 1) return false;
+  const { competitors, status } = event.competitions[0];
+  const scheduled = s => s?.name === "STATUS_SCHEDULED" && s.state === "pre" && s.completed === false;
+  if (!scheduled(status?.type) || !scheduled(event.status?.type) || competitors?.length !== 2) return false;
+  return Object.entries(CUP_PLACEHOLDERS).every(([side, slot]) =>
+    competitors.some(c => c?.homeAway === side && isPlaceholder(c.team, slot) &&
+      (c.id == null || String(c.id) === slot.id) && c.winner !== true &&
+      (c.score == null || c.score === "0" || c.score === 0) && c.shootoutScore == null));
 }
 
 function buildPlayoffRefresh(payload, teamInfo, previous, now = new Date().toISOString()) {
@@ -43,10 +70,17 @@ function buildPlayoffRefresh(payload, teamInfo, previous, now = new Date().toISO
       new Set(previous.games.map(g => g.id)).size !== previous.games.length)
     throw new Error("Prior MLS playoff data has an invalid season or fixture");
 
-  const next = verifiedPlayoffs([payload], season, SCORE_LIMIT, teamInfo, previous);
+  // Check capacity before filtering. A truncated season response must never pass.
+  if (!Array.isArray(payload?.events) || payload.events.length >= SCORE_LIMIT)
+    throw new Error("Incomplete playoff scoreboard");
+  const knownIds = new Set(previous.games.map(g => String(g.id)));
+  const cupRows = payload.events.filter(e => String(e?.id) === CUP_EVENT_ID).length;
+  const events = payload.events.filter(event =>
+    cupRows !== 1 || knownIds.has(CUP_EVENT_ID) || !isUnresolvedCup(event, season, now));
+  const next = verifiedPlayoffs([{ ...payload, events }], season, SCORE_LIMIT, teamInfo, previous);
   if (!next.games.length) throw new Error("No verified MLS playoff fixtures returned");
   const current = new Map(next.games.map(g => [g.id, g]));
-  for (const event of payload.events) {
+  for (const event of events) {
     if (!playoffRound(event, season)) continue;
     const result = current.get(String(event.id));
     if (!dateInSeason(result.date, PLAYOFF_DATES)) throw new Error("Playoff fixture outside the announced window: " + event.id);

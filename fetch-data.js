@@ -18,6 +18,7 @@ const { seasonOptaRow, optaGradeFields } = require("./src/data/opta-season-stats
 const { optaSeasonDisplay, rosterLeagueAge } = require("./src/data/display-coverage.js");
 const { currentAdvancedCounts } = require("./src/data/advanced-counts.js");
 const { regularSeasonTeamForm } = require("./src/data/team-form.js");
+const { assertAsaCoverage, assertPreservedResults, assertResultsAndForm, advancedCoverageFloors } = require("./src/data/refresh-integrity.js");
 const { regularSeasonResultsFromScoreboard } = require("./src/data/regular-season-results.js");
 const { espnPoundsToKg, indexRosterWeights, publishedRosterWeight } = require("./src/data/roster-weight.js");
 const { espnInchesToCm, indexRosterHeights, publishedRosterHeight } = require("./src/data/roster-height.js");
@@ -44,6 +45,18 @@ const TEAM_MAP = {"ATL":"ATL","ATX":"ATX","CLT":"CLT","CHI":"CHI","CIN":"CIN","C
 const POS_MAP = {"G":"GK","GK":"GK","Goalkeeper":"GK","D":"Defender","DF":"Defender","Defender":"Defender","M":"Midfielder","MF":"Midfielder","Midfielder":"Midfielder","F":"Forward","FW":"Forward","Forward":"Forward"};
 function norm(a){return TEAM_MAP[a?.toUpperCase()]||TEAM_MAP[a]||(a||"").toUpperCase().slice(0,4);}
 
+function asaFields(xg = {}, ga = {}, pass = {}) {
+  const rounded = n => Number.isFinite(n) ? Math.round(n * 100) / 100 : null;
+  return {
+    xg:rounded(xg.xg), xa:rounded(xg.xa), kp:Number.isFinite(xg.kp) ? xg.kp : null,
+    pp:pass.pp || 0, xpp:pass.xpp || 0,
+    asaPassPct:pass.obs ? pass.pp : null, asaXPassPct:pass.exp ? pass.xpp : null,
+    passAboveExp:pass.poe ?? null,
+    gs:rounded(ga.shooting),gp:rounded(ga.passing),gdr:rounded(ga.dribbling),
+    gdf:rounded(ga.interrupting),gi:rounded(ga.receiving),totalGA:rounded(ga.total),
+  };
+}
+
 async function main() {
   console.log("\n  USA Footy Index — Data Fetcher v4");
   console.log("  ESPN + ASA + MLS Official (Opta) — ALL REAL DATA");
@@ -68,7 +81,7 @@ async function main() {
     }
     console.log(`          ✅ ${output.standings.length} teams`);
   } catch(e){console.error("          ❌",e.message);}
-  if(Object.keys(teamInfo).length<30){try{const d=await get(`${ESPN}/teams`);for(const e of(d?.sports?.[0]?.leagues?.[0]?.teams||[])){const t=e?.team;if(!t)continue;const a=norm(t.abbreviation);if(!a||teamInfo[a])continue;teamInfo[a]={id:t.id,name:t.displayName||t.name,conf:"Unknown",logo:t.logos?.[0]?.href||null};}}catch{}}
+  if(Object.keys(teamInfo).length<30){try{const d=await get(`${ESPN}/teams`);for(const e of(d?.sports?.[0]?.leagues?.[0]?.teams||[])){const t=e?.team;if(!t)continue;const a=norm(t.abbreviation);if(!Object.hasOwn(TEAM_MAP,t.abbreviation)||!a||teamInfo[a])continue;teamInfo[a]={id:t.id,name:t.displayName||t.name,conf:"Unknown",logo:t.logos?.[0]?.href||null};}}catch{}}
 
   console.log("  [ESPN] Rosters...");
   const roster=[]; let rc=0;
@@ -111,6 +124,13 @@ async function main() {
     gameIds=[];
     console.warn(`          ⚠️ ${e.message}`);
   }
+  if (!regularSeasonResults || !clubForm) throw new Error("Results and form did not reconcile; preserving the last complete snapshot");
+  regularSeasonResults.dataAsOf = output.generated;
+  clubForm.dataAsOf = output.generated;
+  const resultsFile = path.join(__dirname,"public","data","regular-season-results-" + SEASON.id + ".json");
+  const priorResults = fs.existsSync(resultsFile) ? JSON.parse(fs.readFileSync(resultsFile,"utf8")) : null;
+  assertPreservedResults(priorResults,regularSeasonResults,SEASON.id);
+  assertResultsAndForm(output,regularSeasonResults,clubForm);
   console.log(`          Found ${gameIds.length} games`);
   let bd=0, completeBoxscores=0;
   // Keep request bursts small and leave time for ASA/Opta if ESPN slows down.
@@ -212,7 +232,7 @@ async function main() {
   const asaPass=Object.create(null);
   try{
     const page=await collectPaged(get,(off)=>`${ASA}/players/xpass?season_name=${encodeURIComponent(asaSeason.seasonName)}&${asaStage}${off?`&offset=${off}`:""}`,(r)=>r.player_id,{delayMs:300});
-    for(const p of page.rows){const n=p.player_id;asaPass[n]={pp:p.pass_completion_percentage?Math.round(p.pass_completion_percentage*1000)/10:0,xpp:p.xpass_completion_percentage?Math.round(p.xpass_completion_percentage*1000)/10:0,poe:p.passes_completed_over_expected?Math.round(p.passes_completed_over_expected*100)/100:0,obs:Number.isFinite(p.pass_completion_percentage)&&p.attempted_passes>0,exp:Number.isFinite(p.xpass_completion_percentage)&&p.attempted_passes>0,att:p.attempted_passes||0};}
+    for(const p of page.rows){const n=p.player_id;asaPass[n]={pp:p.pass_completion_percentage?Math.round(p.pass_completion_percentage*1000)/10:0,xpp:p.xpass_completion_percentage?Math.round(p.xpass_completion_percentage*1000)/10:0,poe:Number.isFinite(p.passes_completed_over_expected)&&p.attempted_passes>0?Math.round(p.passes_completed_over_expected*100)/100:null,obs:Number.isFinite(p.pass_completion_percentage)&&p.attempted_passes>0,exp:Number.isFinite(p.xpass_completion_percentage)&&p.attempted_passes>0,att:p.attempted_passes||0};}
     console.log(`          ✅ ${Object.keys(asaPass).length} players (${page.requests} request${page.requests===1?"":"s"}, stopped: ${page.stop}${page.duplicates?`, ${page.duplicates} duplicate rows ignored`:""}${page.totalMismatch?`, ⚠ ${page.totalMismatch}`:""})`);
   }catch(e){console.error("          ❌",e.message);}
 
@@ -327,7 +347,7 @@ async function main() {
         retained = retainMissingPlayers(currentKeys, prev.players);
       }
     }
-  } catch (e) { console.warn("  [RETAIN] skipped: " + e.message); }
+  } catch (e) { throw new Error("Cannot verify the prior snapshot: " + e.message); }
   const retainedRoster=retained.map(p=>({name:p.n,team:p.t,_mls:{sportecId:p.sportecId}}));
   const seasonIds = [...new Set([...mlsRoster.map(r=>r._mls.sportecId),...retained.map(r=>r.sportecId)].filter(Boolean))]
     .filter(id=>verifiedSeasonStints(mlsStatsCache,optaSeason.year,id).some(row=>row.matches_played>0||row.normalized_player_minutes>0));
@@ -448,23 +468,8 @@ async function main() {
       ...scoring,
       ...currentShots(mlsStatsCache, optaSeason.year, sid, { matchLog, appearances, asa:xg, espnLog:e.matchLog }),
       fl, yc, rc,
-      // ASA
-      xg: Number.isFinite(xg.xg) ? Math.round(xg.xg * 100) / 100 : null,
-      xa: Number.isFinite(xg.xa) ? Math.round(xg.xa * 100) / 100 : null,
-      kp: Number.isFinite(xg.kp) ? xg.kp : null,
-      pp: pass.pp || 0,
-      xpp: pass.xpp || 0,
-      asaPassPct: pass.obs ? pass.pp : null,
-      asaXPassPct: pass.exp ? pass.xpp : null,
+      ...asaFields(xg, ga, pass),
       ...optaSeasonDisplay(mlsStatsCache,optaSeason.year,sid),
-      passAboveExp: pass.poe || 0,
-      // ASA Goals Added
-      gs: Number.isFinite(ga.shooting) ? Math.round(ga.shooting * 100) / 100 : null,
-      gp: Number.isFinite(ga.passing) ? Math.round(ga.passing * 100) / 100 : null,
-      gdr: Number.isFinite(ga.dribbling) ? Math.round(ga.dribbling * 100) / 100 : null,
-      gdf: Number.isFinite(ga.interrupting) ? Math.round(ga.interrupting * 100) / 100 : null,
-      gi: Number.isFinite(ga.receiving) ? Math.round(ga.receiving * 100) / 100 : null,
-      totalGA: Number.isFinite(ga.total) ? Math.round(ga.total * 100) / 100 : null,
       // ── [MLS STATS] Official MLS (Opta), joined by sportecId ──
       tk: ed.tackles ?? null,
       tkw: ed.tacklesWon ?? null,
@@ -580,7 +585,7 @@ async function main() {
     const ed=espnDef[id]||{};
     const opta=seasonOptaRow(mlsStatsCache,optaSeason.year,player.sportecId);
     const minutes = verifiedSeasonMinutes(asaXG[player.ids?.asa]?.mins, opta?.normalized_player_minutes);
-    output.players.push({ ...player, ...minutes, available:minutes.m>0, gradeCoverageVersion:1,optaClubCount:new Set((mlsStatsCache.scoringStints[player.sportecId]||[]).map(r=>r.team_id)).size,
+    output.players.push({ ...player, ...asaFields(asaXG[ids.asa],asaGA[ids.asa],asaPass[ids.asa]), ...minutes, available:minutes.m>0, gradeCoverageVersion:1,optaClubCount:new Set((mlsStatsCache.scoringStints[player.sportecId]||[]).map(r=>r.team_id)).size,
       tk:ed.tackles??null,tkw:ed.tacklesWon??null,blk:ed.blockedShots??null,intc:ed.interceptions??null,
       ...optaGradeFields(opta), ...optaSeasonDisplay(mlsStatsCache,optaSeason.year,player.sportecId), ...currentAdvancedCounts(mlsStatsCache, optaSeason.year, player.sportecId), ids, g: current.g ?? player.g, as: current.as ?? player.as,
       fl, yc, rc, matchLog, matchLogCoverage: matchLogCoverage(matchLog.length, appearances),
@@ -599,12 +604,13 @@ async function main() {
   try { marketStore = JSON.parse(fs.readFileSync(path.join(__dirname,"public","data","market-values-cache.json"),"utf8")); } catch {}
   applyMarketValues(output, marketStore);
 
+  output.sourceCoverage.asa = assertAsaCoverage(output,{ season:output.season,players:priorRows });
   const json = JSON.stringify(output);
   const mb = (Buffer.byteLength(json) / 1048576).toFixed(2);
 
   // Count what we got
   const withXG = output.players.filter(p => p.xg > 0).length;
-  const withGA = output.players.filter(p => p.totalGA !== 0).length;
+  const withGA = output.players.filter(p => Number.isFinite(p.totalGA)).length;
   const withTkl = output.players.filter(p => p.tk > 0).length;
   const withMV = output.players.filter(p => p.mv > 0).length;
   const withSalary = output.players.filter(p => p.salary > 0).length;
@@ -642,10 +648,12 @@ async function main() {
   const totalPlayers = output.players.length;
   if (totalPlayers < 600) issues.push(`Only ${totalPlayers} players (expected 600+)`);
   if (output.standings.length < 28) issues.push(`Only ${output.standings.length} teams (expected 30)`);
-  if (withXG < 300) issues.push(`Only ${withXG} players with xG (expected 400+) — ASA may have failed`);
+  // Scale the legacy late-season count floors to the known early-season fixture sample.
+  const { minXG, minOpta } = advancedCoverageFloors(regularSeasonResults.results.length);
+  if (withXG < minXG) issues.push(`Only ${withXG} players with xG (need ${minXG} for this fixture sample) — ASA may have failed`);
   // [MLS STATS] assert official Opta coverage instead of Sofascore tackles/MV.
   const withMlsStats = output.players.filter(p => (p.arl||0) > 0 || (p.clr||0) > 0 || (p.oxg||0) > 0 || (p.sv||0) > 0).length;
-  if (withMlsStats < 200) issues.push(`Only ${withMlsStats} players with MLS Opta stats (expected 400+) — stats-cache.json stale or fetch-mls-stats failed`);
+  if (withMlsStats < minOpta) issues.push(`Only ${withMlsStats} players with MLS Opta stats (need ${minOpta} for this fixture sample)`);
 
   if (issues.length > 0) {
     console.log(`\n  🚨 DATA QUALITY ISSUES DETECTED:`);
@@ -657,12 +665,12 @@ async function main() {
   const outDir = path.join(__dirname, "public", "data"); // [PATHFIX] app reads public/data
   if (!fs.existsSync(outDir)) fs.mkdirSync(outDir, { recursive: true });
   fs.writeFileSync(path.join(outDir, "mls-cache.json"), json);
-  if (Object.keys(clubForm?.clubs || {}).length) {
+  {
     fs.writeFileSync(path.join(outDir, "team-form-" + SEASON.id + ".json"), JSON.stringify(clubForm) + "\n");
     console.log(`  ✅ Verified league form for ${Object.keys(clubForm.clubs).length} clubs`);
   }
 
-  if (regularSeasonResults) {
+  {
     fs.writeFileSync(path.join(outDir, "regular-season-results-" + SEASON.id + ".json"), JSON.stringify(regularSeasonResults) + "\n");
     console.log(`  ✅ Verified ${regularSeasonResults.results.length} regular-season results`);
   }
