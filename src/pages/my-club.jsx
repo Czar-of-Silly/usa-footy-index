@@ -2,7 +2,6 @@
 import standingsOrder from "../analytics/standings.js";
 import { computeForm } from "../analytics/form.mjs";
 import { posGroupOf } from "../analytics/matchup.mjs";
-import { powerRankFor } from "../analytics/power-rank.mjs";
 import { CardButton, TeamBadge } from "../components/ui.jsx";
 import { homePlayoffSlate, playoffScoreLine } from "../data/home-fixtures.mjs";
 import { HomePlayoffSlate } from "./home-playoff-slate.jsx";
@@ -39,13 +38,12 @@ export function FollowClubCTA({onPick,isMobile}){
   </div>;
 }
 
-export function MyClubDesk({abbr,teams,standings,matches,players,logos,isMobile,onChange,onPlayer,onTeam,onMatchup,onCard,verifiedForm,playoffGames}){
+export function MyClubDesk({abbr,teams,standings,matches,players,logos,isMobile,onChange,onPlayer,onTeam,onMatchup,onCard,verifiedForm,playoffGames,powerRank}){
   const t=teams.find(x=>x.abbr===abbr)||MLS_TEAMS.find(x=>x.abbr===abbr);
   if(!t)return null;
   const s=standings.find(x=>x.team===abbr)||{};
   const tableRank=standingsOrder.standingsRankMap(standings).get(abbr)??null;
   const gradeRank=(()=>{const o=[...teams].filter(x=>x.overall!=null).sort((a,b)=>b.overall-a.overall).map(x=>x.abbr);const i=o.indexOf(abbr);return i<0?null:i+1;})();
-  const powerRank=powerRankFor(abbr,teams,standings,matches);
   const now=Date.now();
   const next=matches.filter(m=>!m.completed&&m.date&&(m.home===abbr||m.away===abbr)&&Date.parse(m.date)>now-3*3600e3&&!/postpon|cancel/i.test(m.status||"")).sort((a,b)=>a.date.localeCompare(b.date))[0]||null;
   const recent=matches.filter(m=>m.completed&&m.date&&(m.home===abbr||m.away===abbr)).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,5).reverse();

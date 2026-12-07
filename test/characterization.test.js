@@ -47,9 +47,11 @@ test("computeForm reproduces exactly", () => {
 test("indexLean reproduces exactly", () => {
   for (const [k, v] of Object.entries(FX.indexLean)) { const [gd, pg] = k.split("|").map(x => x === "null" ? null : Number(x)); assert.deepEqual(E.indexLean(gd, pg), v, k); }
 });
-test("powerRankFor reproduces exactly", () => {
-  const teams = cache.standings.map(s => { let ws = 0, wt = 0; for (const p of inter) { if (p.raw.t !== s.team || p.raw.departed) continue; const x = grades[p.id]; if (!x) continue; ws += x.overall * (p.raw.m || 0); wt += (p.raw.m || 0); } return { abbr: s.team, overall: wt > 0 ? ws / wt : 55 }; });
-  for (const s of cache.standings) assert.equal(E.powerRankFor(s.team, teams, cache.standings, cache.matches), FX.powerRank[s.team], s.team);
+test("league-wide power ranks reproduce exactly on the frozen cache", () => {
+  const teams = cache.standings.map(s => { let ws = 0, wt = 0, count = 0; for (const p of inter) { if (p.raw.t !== s.team || p.raw.departed) continue; const x = grades[p.id]; if (!x) continue; ws += x.overall * (p.raw.m || 0); wt += (p.raw.m || 0); count++; } return { abbr: s.team, overall: wt > 0 ? ws / wt : 55, count }; });
+  const power = E.buildPowerRankings(teams, cache.standings);
+  assert.ok(power.every(t => t.powerReduced), "the frozen cache has no verified form file");
+  assert.deepEqual(Object.fromEntries(power.map(t => [t.abbr,t.powerRank])), FX.powerRank);
 });
 test("route resolution reproduces exactly", () => {
   const r = FX.routes; for (const k of ["/table", "/data-status", "/about-the-index", "/valuations", "/matchups"]) assert.equal(E.PATH_TABS[k], r[k], k);

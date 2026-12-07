@@ -1,5 +1,9 @@
 // pages/matchup.jsx — extracted verbatim from the former inline app (Phase 5.3). Do not edit behaviour here without tests.
 import standingsOrder from "../analytics/standings.js";
+import resultsApi from "../data/regular-season-results.js";
+import teamFormApi from "../data/team-form.js";
+import { seasonConfig } from "../season/catalog.js";
+import { useMemo } from "../ui/runtime.jsx";
 import { computeForm } from "../analytics/form.mjs";
 import { indexLean, posGroupOf } from "../analytics/matchup.mjs";
 import { CardButton, TeamBadge } from "../components/ui.jsx";
@@ -7,7 +11,8 @@ import { MLS_TEAMS } from "../data/teams.mjs";
 import { T, gc } from "../theme.mjs";
 import { fmtET, fmtETTime } from "../util/format.mjs";
 
-export function MatchupView({home,away,teams,standings,matches,players,logos,onPlayer,onTeam,onCard,isMobile}){
+export function MatchupView({home,away,teams,standings,matches,season,results,teamForm,players,logos,onPlayer,onTeam,onCard,isMobile}){
+  const verifiedResults=useMemo(()=>resultsApi.verifiedRegularSeasonResults(results,season,standings),[results,season,standings]);
   const tf=(ab)=>teams.find(t=>t.abbr===ab)||MLS_TEAMS.find(t=>t.abbr===ab)&&{...MLS_TEAMS.find(t=>t.abbr===ab),overall:null};
   const st={};standings.forEach(s=>{st[s.team]=s;});
   const pair=(m)=>(m.home===home&&m.away===away)||(m.home===away&&m.away===home);
@@ -16,15 +21,13 @@ export function MatchupView({home,away,teams,standings,matches,players,logos,onP
   const hAb=fixture?fixture.home:home,aAb=fixture?fixture.away:away;
   const H=tf(hAb),A=tf(aAb);
   if(!H||!A)return <div style={{padding:40,textAlign:"center",fontFamily:T.serif,fontStyle:"italic",color:T.textDim}}>That matchup isn't in the record.</div>;
-  const tableRanks=standingsOrder.standingsRankMap(standings);
+  const tableRanks=standingsOrder.standingsRankMap(standings,seasonConfig(season));
   const rank=(ab)=>tableRanks.get(ab)??null;
   const played=(ab)=>{const s=st[ab]||{};return (s.w||0)+(s.d||0)+(s.l||0);};
   const ppg=(ab)=>{const g=played(ab);return g?((st[ab]||{}).pts||0)/g:null;};
-  const lastN=(ab,n)=>matches.filter(m=>m.completed&&(m.home===ab||m.away===ab)&&m.date).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,n).reverse();
-  const resOf=(m,ab)=>{const gf=m.home===ab?+(m.homeScore||0):+(m.awayScore||0),ga=m.home===ab?+(m.awayScore||0):+(m.homeScore||0);return gf>ga?"W":gf===ga?"D":"L";};
-  const form=(ab)=>{const r=lastN(ab,5).map(m=>resOf(m,ab));return{res:r,pts:r.reduce((s,x)=>s+(x==="W"?3:x==="D"?1:0),0),n:r.length};};
+  const form=(ab)=>resultsApi.matchupClubForm(verifiedResults,ab,teamFormApi.publishedClubForm(teamForm,season,st[ab]));
   const fH=form(hAb),fA=form(aAb);
-  const h2h=matches.filter(m=>m.completed&&pair(m)&&m.date).sort((a,b)=>b.date.localeCompare(a.date));
+  const h2h=resultsApi.matchupResults(verifiedResults,hAb,aAb);
   const roster=(ab)=>players.filter(p=>p.team===ab&&!p.departed&&p.rosterConfirmed!==false&&p.rated!==false&&p.overall!=null).sort((a,b)=>b.overall-a.overall);
   const rH=roster(hAb),rA=roster(aAb);
   const best=(r,g)=>r.find(p=>posGroupOf(p)===g)||null;
@@ -39,7 +42,7 @@ export function MatchupView({home,away,teams,standings,matches,players,logos,onP
   const pg=(ppg(hAb)!=null&&ppg(aAb)!=null)?ppg(hAb)-ppg(aAb):null;
   const proj=indexLean(gd,pg);
   const stamp=(g)=>g==null?<span style={{fontFamily:T.serif,fontWeight:700,color:T.textMute}}>NR</span>:<span style={{display:"inline-flex",flexDirection:"column",alignItems:"center",border:`2px solid ${gc(g)}`,padding:"8px 14px 6px",transform:"rotate(-3deg)"}}><span style={{fontFamily:T.display,fontWeight:900,fontSize:36,lineHeight:1,color:gc(g)}}>{Math.round(g)}</span><span style={{fontFamily:T.mono,fontSize:10,letterSpacing:1.2,color:gc(g),marginTop:3}}>TEAM GRADE</span></span>;
-  const pills=(res)=><div style={{display:"flex",gap:4}}>{res.length?res.map((r,i)=><span key={i} aria-label={r==="W"?"win":r==="D"?"draw":"loss"} style={{display:"inline-flex",alignItems:"center",justifyContent:"center",width:22,height:22,fontFamily:T.mono,fontWeight:700,fontSize:12,color:T.bg,background:r==="W"?T.green:r==="D"?T.textDim:T.red}}>{r}</span>):<span style={{fontFamily:T.serif,fontStyle:"italic",fontSize:12,color:T.textMute}}>No results on record</span>}</div>;
+  const pills=(res)=><div style={{display:"flex",gap:4}}>{res.length?res.map((r,i)=><span key={i} aria-label={r==="W"?"win":r==="D"?"draw":"loss"} style={{display:"inline-flex",alignItems:"center",justifyContent:"center",width:22,height:22,fontFamily:T.mono,fontWeight:700,fontSize:12,color:T.bg,background:r==="W"?T.green:r==="D"?T.textDim:T.red}}>{r}</span>):<span style={{fontFamily:T.serif,fontStyle:"italic",fontSize:12,color:T.textMute}}>Verified regular-season form unavailable</span>}</div>;
   const club=(t,ab,f,align)=>{const s=st[ab]||{};const rk=rank(ab);return <div style={{display:"flex",flexDirection:"column",alignItems:align==="right"&&!isMobile?"flex-end":"flex-start",gap:8,minWidth:0}}>
     <div onClick={()=>onTeam&&onTeam(ab)} style={{display:"flex",alignItems:"center",gap:12,cursor:"pointer",flexDirection:align==="right"&&!isMobile?"row-reverse":"row"}}><TeamBadge abbr={ab} size={64} logo={logos[ab]}/><div style={{minWidth:0,textAlign:align==="right"&&!isMobile?"right":"left"}}><div style={{fontFamily:T.display,fontWeight:700,fontSize:isMobile?20:26,color:T.ink,lineHeight:1.1}}>{t.name}</div><div style={{fontFamily:T.mono,fontSize:12,color:T.textDim,marginTop:4}}>{t.conf||s.conf||""}{rk?` \u00b7 #${rk} on points`:""}</div><div style={{fontFamily:T.mono,fontSize:12,color:T.textDim}}>{s.w!=null?`${s.w}-${s.d}-${s.l} \u00b7 ${s.pts} pts`:"\u2014"}</div></div></div>
     <div style={{display:"flex",alignItems:"center",gap:14,flexDirection:align==="right"&&!isMobile?"row-reverse":"row"}}>{stamp(t.overall)}<div><div style={{fontFamily:T.mono,fontSize:11,letterSpacing:1.2,color:T.textMute,marginBottom:4}}>{f.n?`LAST ${f.n}`:"FORM"}</div>{pills(f.res)}</div></div>
@@ -92,8 +95,8 @@ export function MatchupView({home,away,teams,standings,matches,players,logos,onP
       <div style={{fontFamily:T.serif,fontSize:12,color:T.textDim,marginTop:8,lineHeight:1.5}}>Built from the team-grade gap{gd!=null?` (${gd>0?"+":""}${Math.round(gd)} to ${hAb})`:""}, the points-per-game gap{pg!=null?` (${pg>0?"+":""}${pg.toFixed(2)} to ${hAb})`:""}, and a fixed home-advantage term. It does not use injuries, lineups or odds.</div>
     </div>}
 
-    {sect("This season, head to head",h2h.length?`${h2h.length} meeting${h2h.length>1?"s":""}`:"No meetings on record yet")}
-    {h2h.map((m,i)=><div key={i} style={{display:"flex",justifyContent:"space-between",padding:"7px 2px",borderBottom:`1px dotted ${T.borderLt}`,fontFamily:T.mono,fontSize:12}}><span>{m.home} <b>{m.homeScore}\u2013{m.awayScore}</b> {m.away}</span><span style={{color:T.textMute}}>{fmtET(m.date)}</span></div>)}
+    {sect("Regular-season head to head",h2h===null?"Verified match history unavailable":h2h.length?`${h2h.length} meeting${h2h.length>1?"s":""}`:"No regular-season meetings")}
+    {h2h?.map(m=><div key={m.id} style={{display:"flex",justifyContent:"space-between",padding:"7px 2px",borderBottom:`1px dotted ${T.borderLt}`,fontFamily:T.mono,fontSize:12}}><span>{m.home} <b>{`${m.homeScore}–${m.awayScore}`}</b> {m.away}</span><span style={{color:T.textMute}}>{fmtET(m.date)}</span></div>)}
   </div>;
 }
 

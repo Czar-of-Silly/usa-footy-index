@@ -29,6 +29,11 @@ export function meanKnownAge(players) {
 // grading adapter: it supplies defaults and accepts legacy archive aliases.
 const knownCount = value => typeof value === "number" && Number.isInteger(value) && value >= 0 ? value : null;
 
+export function formatShots(player) {
+  const shots = knownCount(player?.shots), onTarget = knownCount(player?.shotsOnTarget);
+  return shots === null && onTarget === null ? "—" : `${shots ?? "—"}/${onTarget ?? "—"}`;
+}
+
 export function playerDisplayMetrics(row, currentSeason) {
   // The legacy archive importer wrote zero for discipline without sourcing it.
   const sourcedDiscipline = currentSeason || row.matchLogCoverage != null;

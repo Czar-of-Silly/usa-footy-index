@@ -20,7 +20,7 @@ export function GradeFlow({isMobile}){
   </div>;
 }
 
-export function MethodologyView({season,currentSeason,cacheMeta,pipeStatus,rankHistory,players,teams,isMobile,onTab,onGrading}){
+export function MethodologyView({season,currentSeason,cacheMeta,pipeStatus,rankHistory,players,teams,standings,isMobile,onTab,onGrading}){
   // 6B preflight: pipeline health and ranking snapshots describe the CURRENT cache. Under an archive
   // season they are not merely stale — they are about a different season entirely.
   const _aux=archiveAuxiliary(season,currentSeason,{pipeStatus,rankHistory});/*6B-METHARCHIVE*/
@@ -33,6 +33,8 @@ export function MethodologyView({season,currentSeason,cacheMeta,pipeStatus,rankH
   const withMV=players.filter(p=>+p.marketValue>0).length;
   const withLog=players.filter(p=>p.matchLog&&p.matchLog.length>=5).length;
   const snaps=Array.isArray(rankHistory)?rankHistory:[];
+  const clubsInTable=new Set((standings||[]).map(row=>row.team).filter(Boolean));
+  const gradedClubs=teams.filter(t=>clubsInTable.has(t.abbr)&&t.count>0&&Number.isFinite(t.overall)).length;
   const planned=nextRefreshUTC();
   const nxt=!isArchive&&feedWindowContains(season,planned)?planned:null;
   const updating=!isArchive&&feedWindowContains(season,Date.now());
@@ -63,7 +65,7 @@ export function MethodologyView({season,currentSeason,cacheMeta,pipeStatus,rankH
       {cacheMeta?.salaryGuide?.asOf&&Row("MLSPA salary guide date",cacheMeta.salaryGuide.asOf)}
       {!isArchive&&Row("Players with multi-club Opta totals",String(players.filter(p=>p.optaClubCount>1&&p.rated).length))}
       {Row("Flagged departed",String(departed))}
-      {Row("Clubs graded",String(teams.filter(t=>t.overall!=null).length)+" / 30")}
+      {Row("Clubs graded",clubsInTable.size?gradedClubs+" / "+clubsInTable.size:"—")}
       {Row("Sources on last run",cacheMeta&&cacheMeta.sources&&cacheMeta.sources.length?cacheMeta.sources.join(" · "):"—",null)}
       {!isArchive&&cacheMeta&&Row("ESPN player boxscores",espnCoverage.label,espnCoverage.status==="ok")}
       {steps&&Object.entries(steps).map(([k,v])=>Row("Pipeline · "+k,v+(k==="articles"&&pipeStatus.articleReasonLabel?" — "+pipeStatus.articleReasonLabel:""),v==="ok"))}
@@ -99,7 +101,7 @@ export function MethodologyView({season,currentSeason,cacheMeta,pipeStatus,rankH
         recent-form term is not part of the number at all. */}
     {isArchive
       ? P(<><b>Power rank</b> blends the two: {K("62.5% points share + 37.5% team grade")}. The {season} archive carries no fixture-level data, so the recent-form term is omitted rather than filled with a neutral estimate, and the remaining weights are renormalised. It is the Index's season-level blend of results and roster grade for that archive {"\u2014"} not a reading of form.</>)
-      : P(<><b>Power rank</b> blends the two with recent form: {K("50% points share + 30% team grade + 20% last-five form")}. It is the site's ranking of who is strongest <i>right now</i>.</>)}
+      : P(<><b>Power rank</b> blends the two with recent form: {K("50% points share + 30% team grade + 20% last-five form")}. If recent form is unavailable, the remaining weights are 62.5% points share and 37.5% team grade. Club filters do not change the league-wide power ranks. During the regular season, this is a view of who is strongest right now; afterward it shows the last verified regular-season record.</>)}
     {P(<>They disagree often, and that is information: a club with the best grade and a mid-table record is underperforming its talent, or its best players are missing. The front page labels its lead as a <b>Team Grade Leader</b> for exactly this reason; the Power Rankings live on the Table tab. {isArchive?<>Movement arrows on the Table compare the power rank to that season{"\u2019"}s own points table; week-over-week movement is a current-season measure and is not claimed for an archive.</>:<>Movement arrows on the Table only show week-over-week change once a genuine prior snapshot exists ({snaps.length} on file); until then they compare against the points table and say so.</>}</>)}
 
     {H("Passing and carrying metrics","metric-coverage")}
@@ -114,7 +116,7 @@ export function MethodologyView({season,currentSeason,cacheMeta,pipeStatus,rankH
     {P(<>Front-page briefs use confirmed results and recorded statistics. Claude can review the copy against those facts, but it cannot add claims or put a draft on the site. If the review is unavailable, the verified briefs still run. Briefs expire after seven days.</>)}
 
     {H("Sources","sources")}
-    {P(<><b>ESPN</b> — rosters, standings, schedule, supplementary regular-season box scores, headshots and club logos. <b>American Soccer Analysis</b> — expected goals and assists, Goals Added (including dribbling value), expected passing, and the fallback for regular-season goals and primary assists. When available, ASA season minutes include stoppage time. That denominator is used for per-90 rates and can differ from MLS normalized minutes. Verified MLS season minutes are used when ASA minutes are unavailable. If neither is available, the player keeps their profile but is not graded. <b>MLS Official (Opta)</b> — regular-season match minutes and box scores, goals and primary assists, chances created, key passes, aerials, clearances, pressures, difficult passes, nutmegs, goalkeeper save quality and distribution. <b>MLS Players Association</b> — the salary guide. <b>Transfermarkt</b> — community-dataset estimates matched by player and club, shown in approximate USD. A valuation date is the original source date, not when the file was downloaded. Estimates without a verified date are labeled undated. Bargain and value-efficiency rankings only use valuations less than 30 days old. Season assist totals on the Index count primary assists only. MLS headline totals can include secondary assists.</>)}
+    {P(<><b>ESPN</b> — rosters, standings, schedule, supplementary regular-season box scores, headshots and club logos. <b>American Soccer Analysis</b> — expected goals and assists, Goals Added (including dribbling value), expected passing, and the fallback for regular-season goals and primary assists. When available, ASA season minutes include stoppage time. That denominator is used for per-90 rates and can differ from MLS normalized minutes. Verified MLS season minutes are used when ASA minutes are unavailable. If neither is available, the player keeps their profile but is not graded. <b>MLS Official (Opta)</b> — regular-season match minutes and box scores, goals and primary assists, chances created, key passes, aerials, clearances, pressures, difficult passes, nutmegs, goalkeeper save quality and distribution. <b>MLS Players Association</b> — the salary guide. <b>Transfermarkt</b> — community-dataset estimates matched by player and club, shown in approximate USD. A valuation date is the original source date, not when the file was downloaded. Estimates without a verified date are labeled undated. Bargain and value-efficiency rankings only use valuations less than 30 days old. Current-season shots and shots on target use verified MLS season totals or complete MLS match logs when available. Other sources are labeled and can count attempts differently. Season assist totals on the Index count primary assists only. MLS headline totals can include secondary assists.</>)}
     {P(<>The Index is independent and not affiliated with Major League Soccer, its clubs, or any data provider.</>)}
 
     {H("Update schedule","schedule")}

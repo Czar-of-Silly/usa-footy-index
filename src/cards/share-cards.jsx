@@ -103,17 +103,19 @@ export async function cardTOTW({spot,xi,weekLabel,weekNo,logos={}}){
 }
 
 // 3) POWER RANKINGS — top 10
-export async function cardPowerRankings({rows,moveLabel,logos}){
+export async function cardPowerRankings({rows,moveLabel,movementMode,logos}){
+  const subset=rows.some((t,i)=>t.powerRank!==i+1);
+  const basis=rows.every(t=>t.powerReduced)?"62.5% points · 37.5% team grade":rows.some(t=>t.powerReduced)?"Points · team grade · verified form where available":"50% points · 30% team grade · 20% last-five form";
   const imgs=await Promise.all(rows.slice(0,10).map(t=>cardLoadImg(logos[t.abbr])));
   await makeCard(cardFile("power-rankings"),(x)=>{
-    const b=cardFrame(x,{kicker:"Power Rankings \u00b7 Top 10",title:"MLS Power Rankings",sub:"50% points \u00b7 30% team grade \u00b7 20% last-five form \u00b7 "+moveLabel});
+    const b=cardFrame(x,{kicker:subset?"Power Rankings · League-wide ranks":"Power Rankings · Top 10",title:"MLS Power Rankings",sub:basis+" · "+moveLabel});
     const rowH=44,top=b.y-6;
     rows.slice(0,10).forEach((t,i)=>{const col=i<5?0:1,row=i<5?i:i-5;const px=48+col*560,py=top+row*rowH;
       x.fillStyle=T.card;x.fillRect(px,py,540,rowH-6);x.strokeStyle=T.borderLt;x.strokeRect(px,py,540,rowH-6);
       x.fillStyle=i<3?T.accent:T.textMute;x.font="700 20px "+F_DISPLAY;x.fillText(String(t.powerRank||i+1),px+12,py+27);
       cardBadge(x,imgs[i],t.abbr,px+62,py+(rowH-6)/2,30);
       x.fillStyle=T.ink;x.font="600 16px "+F_SERIF;x.fillText(cardTrunc(x,t.name,220),px+86,py+25);
-      const mv=t.movement!=null?t.movement:t.vsTable;const mtxt=mv>0?"\u25b2"+mv:mv<0?"\u25bc"+Math.abs(mv):"\u2014";x.fillStyle=mv>0?T.green:mv<0?T.red:T.textMute;x.font="700 13px "+F_MONO;x.fillText(mtxt,px+320,py+25);
+      const mv=movementMode?t.movement:t.vsTable;const mtxt=mv>0?"\u25b2"+mv:mv<0?"\u25bc"+Math.abs(mv):"\u2014";x.fillStyle=mv>0?T.green:mv<0?T.red:T.textMute;x.font="700 13px "+F_MONO;x.fillText(mtxt,px+320,py+25);
       x.fillStyle=T.textDim;x.font="400 11px "+F_MONO;x.fillText((t.pts||0)+" pts",px+372,py+25);
       x.fillStyle=gc(t.overall);x.font="700 16px "+F_DISPLAY;x.textAlign="right";x.fillText(String(Math.round(t.overall)),px+500,py+26);x.fillStyle=T.textMute;x.font="400 9px "+F_MONO;x.fillText("GRD",px+526,py+25);x.textAlign="left";
     });

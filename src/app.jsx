@@ -1,7 +1,8 @@
 // src/app.jsx — application root (Phase 5.3 source split). Built to public/app.js by `npm run build`.
-import { assistsCoverageComplete, AVAILABLE_SEASONS, bestXI, classifySeasonParam, compareClearedNotice, planSeasonChange, buildNameIndex, buildPercentiles, canDrillThrough, compareUnknownLast, CURRENT_SEASON, goalContribution, goldenBootOrder, GROUP_LABEL, GROUP_SINGULAR, impactPerGame, mvpScore, normalizeGroup, parseSeasonParam, posGroupKey, positionalRanks, POS_GROUPS, powerScore, profileSimilarity, resolveExactName, seasonCacheFile, seasonLabel, seasonLeaderboard, seasonOverview, SEASONS_OLDEST_FIRST, strongestSubgrade, teamGradeRanking, withSeason } from "./analytics/archive.mjs";
+import { assistsCoverageComplete, AVAILABLE_SEASONS, bestXI, classifySeasonParam, compareClearedNotice, planSeasonChange, buildNameIndex, buildPercentiles, canDrillThrough, compareUnknownLast, CURRENT_SEASON, goalContribution, goldenBootOrder, GROUP_LABEL, GROUP_SINGULAR, impactPerGame, mvpScore, normalizeGroup, parseSeasonParam, posGroupKey, positionalRanks, POS_GROUPS, profileSimilarity, resolveExactName, seasonCacheFile, seasonLabel, seasonLeaderboard, seasonOverview, SEASONS_OLDEST_FIRST, strongestSubgrade, teamGradeRanking, withSeason } from "./analytics/archive.mjs";
 import { buildIdentityIndex, canCompareAcrossSeasons, coverageWarning, gradeDifference, identityKey, JOIN, resolve as resolveIdentity, samePlayerAcrossSeasons } from "./analytics/identity.mjs";/*6D*/
 import { matchRating, recordedFormTrend } from "./analytics/form.mjs";
+import { buildPowerRankings, comparablePowerSnapshots } from "./analytics/power-rank.mjs";
 import { cardMatchPreview, cardMovers, cardPowerRankings, cardTOTW, setDataGenerated } from "./cards/share-cards.jsx";
 import { PlayerModal } from "./components/player-modal.jsx";
 import { Badge, BottomSheet, CardButton, ColHead, Logo, MiniSpark, MiniSparkline, MobilePlayerCard, MobileSortBar, MobileStatCard, NavIcon, PlayerSearch, PosGlyph, Select, StatChip, TableWrap, TeamBadge, TopCards } from "./components/ui.jsx";
@@ -27,7 +28,7 @@ import { feedWindowContains, auxiliarySeasonMatches, divisionFor, seasonConfig }
 import { DARK, LIGHT, T, gb, gc, gl, vc } from "./theme.mjs";
 import { TM_GAM, TM_GAM_AS_OF, tmEvaluate, tmSuggestReturns } from "./trade/trade-rules.mjs";
 import { goalsPer90, recordedExpectedGoals, recordedGoalCount, seasonComparisonNote, usesLegacyStatsArchive } from "./ui/season-comparison.mjs";
-import { formatHeight, formatPct, hasPlayed, keeperDisplay, meanKnownAge, passingDisplay, playerDisplayMetrics, rankableMarketValue, searchPlayers, sourceAge, sourceHeight } from "./ui/player-display.mjs";
+import { formatHeight, formatPct, formatShots, hasPlayed, keeperDisplay, meanKnownAge, passingDisplay, playerDisplayMetrics, rankableMarketValue, searchPlayers, sourceAge, sourceHeight } from "./ui/player-display.mjs";
 import { assistLeaders, assistWire } from "./ui/assist-leaders.mjs";
 import { useEffect, useMemo, useRef, useState } from "./ui/runtime.jsx";
 import standingsOrder from "./analytics/standings.js";
@@ -116,7 +117,8 @@ function MLSAnalytics(){
   const[articles,setArticles]=useState([]);
   const[cacheMeta,setCacheMeta]=useState(null);
   const[rankHistory,setRankHistory]=useState(null);
-  const[teamFormData,setTeamFormData]=useState(null);
+  const[teamFormData,setTeamFormData]=useState(undefined);
+  const[regularSeasonResults,setRegularSeasonResults]=useState(null);
   const[homePlayoffs,setHomePlayoffs]=useState([]);
   const[playoffFeedReady,setPlayoffFeedReady]=useState(false);
   const[pipeStatus,setPipeStatus]=useState(null);
@@ -235,7 +237,7 @@ function MLSAnalytics(){
 
   // ── DATA LOAD ──────────────────────────────────────────────────────────────
   useEffect(()=>{let cancelled=false;async function load(){setLoading(true);setErrMsg(null);setLoadProgress(0);
-    setCacheMeta(null);setRankHistory(null);setPipeStatus(null);setArticles([]);setTeamFormData(null);setClubRecord(null);
+    setCacheMeta(null);setRankHistory(null);setPipeStatus(null);setArticles([]);setTeamFormData(undefined);setRegularSeasonResults(null);setClubRecord(null);
     let _logos={};
     setLoadMsg("Fetching player data...");setLoadProgress(10);
     let allRaw=[], seasonClubRecord=null;
@@ -264,8 +266,9 @@ function MLSAnalytics(){
       setMatchesData(leagueMatches(cache.matches,season));
       // Only seasons with a verified provider scope can have a league-form file.
       if(seasonConfig(season)?.providers) {
-        fetch(`/data/team-form-${season}.json`).then(r=>r.ok?r.json():null).then(data=>{if(!cancelled)setTeamFormData(data);}).catch(()=>{});
-      }
+        fetch(`/data/team-form-${season}.json`).then(r=>r.ok?r.json():null).then(data=>{if(!cancelled)setTeamFormData(data);}).catch(()=>{if(!cancelled)setTeamFormData(null);});
+        fetch(`/data/regular-season-results-${season}.json`).then(r=>r.ok?r.json():null).then(data=>{if(!cancelled)setRegularSeasonResults(data);}).catch(()=>{});
+      }else setTeamFormData(null);
       if(season===CURRENT_SEASON){/*6B-ARTGATE*/fetch("./data/articles.json").then(r=>r.ok?r.json():[]).then(a=>{if(!cancelled)setArticles(Array.isArray(a)?a.filter(x=>x?.status==="approved"&&x.editorialSource==="verified-data"&&auxiliarySeasonMatches(x,season)):[]);}).catch(()=>{if(!cancelled)setArticles([]);});}else setArticles([]);
       allRaw=cache.players||[];
       if(!allRaw.length)throw new Error("No players in cache. Run: npm run fetch");
@@ -291,7 +294,7 @@ function MLSAnalytics(){
         clubStintsById.get(row.id).push({...row,club});
       }
       const final=inter.map((p,i)=>{const stats=playerDisplayMetrics(srcRows[i],!usesLegacyStatsArchive(season));const r=p.raw,g=grades[p.id]||{};const tm=MLS_TEAMS.find(t=>t.abbr===r.t)||{};const source=srcRows[i];const modern=!usesLegacyStatsArchive(season);const fmt=(v,n)=>Number.isFinite(v)?v.toFixed(n):null;
-        return{id:p.id,name:r.n,team:r.t,teamName:tm.name||r.t,position:r.p||"MF",/*6B-ZERO*/overall:g.overall??null,attack:g.attack??null,passing:g.passing??null,defense:g.defense??null,creativity:g.creativity??null,carrying:g.carrying??null,gkBasis:g.gkBasis??null,optaClubCount:source.optaClubCount??null,...stats,...recordedExpectedGoals(srcRows[i]),goals:r.g||0,recordedGoals:recordedGoalCount(srcRows[i]?.g),assists:rowAssists(srcRows[i]||r,season),/*6D-ROWASSISTS*/ids:(srcRows[i]&&srcRows[i].ids)||null,identityJoin:(srcRows[i]&&srcRows[i].identityJoin)||null,xGoals:fmt(source.xg,1),xAssists:fmt(source.xa,1),xg90:stats.mins>0?fmt(p.xg90,2):null,xa90:stats.mins>0?fmt(p.xa90,2):null,totalGA:stats.mins>0?fmt(p.tga,2):null,passGA:fmt(source.gp,2),...passingDisplay(source,modern),tackles:r.tk??null,tacklesWon:source.tkw??null,blocks:source.blk??null,departed:!!r.departed,rosterConfirmed:!modern||(!source.missingRuns&&!r.departed),clubStints:clubStintsById.get(source.sportecId)??[],tacklePct:(r.tk>=8&&source.tkw!=null?Math.round(100*source.tkw/r.tk):null),shots:r.sh??null,shotsOnTarget:r.so??null,marketValue:source.mv||0,marketValueAsOf:source.mvAsOf??null,teamLogo:_logos[r.t]||null,age:sourceAge(source.a),heightCm:sourceHeight(source.ht),heightSource:source.htSource==="ESPN"?"ESPN":null,weightKg:r.wt??null,weightSource:srcRows[i]?.wtSource==="ESPN"?"ESPN":null,keyPasses:source.kp??null,sca:source.sca??null,pressures:source.prs??null,interceptions:source.intc??null,aerials:source.arl??null,headshot:r.headshot||null,salary:source.salarySource==="MLSPA"?r.sal:0,salaryAsOf:source.salaryAsOf??null,salaryLabel:source.baseSalary>0&&!source.guaranteedComp?"Base salary":"Guaranteed comp.",...keeperDisplay(source,modern),officialXg:source.oxg??null,chances:source.chc??null,goalOpps:source.gop??null,aerialPct:source.arlPct??null,aerialAtt:source.arl!=null&&source.arlLost!=null?source.arl+source.arlLost:null,clearances:source.clr??null,pressureRes:source.presR??null,escapeRate:source.esc??null,distance:source.dist??null,topSpeed:source.spd??null,foulsSuffered:source.flSuf??null,xSaves:source.xsv??null,keeperEff:source.gkEff??null,isDP:!!r.isDP,isU22:!!r.isU22,isInternational:!!r.isIntl,isHomegrown:!!r.isHG,isLoanedOut:!!r.isLoaned,rosterCategory:r.rosterCat,rosterLeagueAge:source.rosterLeagueAge??null,sportecId:r.sportecId,rated:hasPlayed(stats)&&Number.isFinite(g.overall),prevTeam:r.prevTeam||null,localHeadshot:r.localHeadshot||null};});
+        return{id:p.id,name:r.n,team:r.t,teamName:tm.name||r.t,position:r.p||"MF",/*6B-ZERO*/overall:g.overall??null,attack:g.attack??null,passing:g.passing??null,defense:g.defense??null,creativity:g.creativity??null,carrying:g.carrying??null,gkBasis:g.gkBasis??null,optaClubCount:source.optaClubCount??null,...stats,...recordedExpectedGoals(srcRows[i]),goals:r.g||0,recordedGoals:recordedGoalCount(srcRows[i]?.g),assists:rowAssists(srcRows[i]||r,season),/*6D-ROWASSISTS*/ids:(srcRows[i]&&srcRows[i].ids)||null,identityJoin:(srcRows[i]&&srcRows[i].identityJoin)||null,xGoals:fmt(source.xg,1),xAssists:fmt(source.xa,1),xg90:stats.mins>0?fmt(p.xg90,2):null,xa90:stats.mins>0?fmt(p.xa90,2):null,totalGA:stats.mins>0?fmt(p.tga,2):null,passGA:fmt(source.gp,2),...passingDisplay(source,modern),tackles:r.tk??null,tacklesWon:source.tkw??null,blocks:source.blk??null,departed:!!r.departed,rosterConfirmed:!modern||(!source.missingRuns&&!r.departed),clubStints:clubStintsById.get(source.sportecId)??[],tacklePct:(r.tk>=8&&source.tkw!=null?Math.round(100*source.tkw/r.tk):null),shots:r.sh??null,shotsOnTarget:r.so??null,shotSource:source.shotSource??null,matchShotCoverage:source.matchShotCoverage??null,marketValue:source.mv||0,marketValueAsOf:source.mvAsOf??null,teamLogo:_logos[r.t]||null,age:sourceAge(source.a),heightCm:sourceHeight(source.ht),heightSource:source.htSource==="ESPN"?"ESPN":null,weightKg:r.wt??null,weightSource:srcRows[i]?.wtSource==="ESPN"?"ESPN":null,keyPasses:source.kp??null,sca:source.sca??null,pressures:source.prs??null,interceptions:source.intc??null,aerials:source.arl??null,headshot:r.headshot||null,salary:source.salarySource==="MLSPA"?r.sal:0,salaryAsOf:source.salaryAsOf??null,salaryLabel:source.baseSalary>0&&!source.guaranteedComp?"Base salary":"Guaranteed comp.",...keeperDisplay(source,modern),officialXg:source.oxg??null,chances:source.chc??null,goalOpps:source.gop??null,aerialPct:source.arlPct??null,aerialAtt:source.arl!=null&&source.arlLost!=null?source.arl+source.arlLost:null,clearances:source.clr??null,pressureRes:source.presR??null,escapeRate:source.esc??null,distance:source.dist??null,topSpeed:source.spd??null,foulsSuffered:source.flSuf??null,xSaves:source.xsv??null,keeperEff:source.gkEff??null,isDP:!!r.isDP,isU22:!!r.isU22,isInternational:!!r.isIntl,isHomegrown:!!r.isHG,isLoanedOut:!!r.isLoaned,rosterCategory:r.rosterCat,rosterLeagueAge:source.rosterLeagueAge??null,sportecId:r.sportecId,rated:hasPlayed(stats)&&Number.isFinite(g.overall),prevTeam:r.prevTeam||null,localHeadshot:r.localHeadshot||null};});
       setLoadProgress(100);
       setPlayers(final);
       // 6B.1 drill-through landing: reopen the same player in the destination season, but only on a
@@ -395,6 +398,7 @@ function MLSAnalytics(){
   // 6C: clubs ranked by Team Grade inside the selected season, tied grades sharing a rank. Reads
   // the season's own enrichedTeams — no cross-season pooling.
   const teamRank=useMemo(()=>teamGradeRanking(enrichedTeams),[enrichedTeams]);/*6C-TEAMRANK*/
+  const leaguePower=useMemo(()=>teamFormData===undefined?[]:buildPowerRankings(enrichedTeams,standingsData,{formData:teamFormData,season}),[enrichedTeams,standingsData,teamFormData,season]);
   const teamOpts=useMemo(()=>[["All","All Teams"],...MLS_TEAMS.map(t=>[t.abbr,t.name])],[]);
   const POS={All:null,Forward:["Forward","FW"],Midfielder:["Midfielder","MF"],Defender:["Defender","DF","DEF"],GK:["GK","Goalkeeper"]};
   const _keyMap={};
@@ -1202,7 +1206,7 @@ function MLSAnalytics(){
               {meta&&<div style={{fontFamily:T.mono,fontSize:11.5,letterSpacing:"0.1em",textTransform:"uppercase",color:T.textDim,fontWeight:600,marginTop:8}}>{meta}</div>}
             </div>);
           const clubDesk=myClub?<MyClubDesk abbr={myClub} teams={enrichedTeams} standings={standingsData} matches={matchesData} players={players} logos={teamLogos} isMobile={isMobile} onChange={setMyClub}
-              verifiedForm={publishedClubForm(teamFormData,season,standingsData.find(s=>s.team===myClub))} playoffGames={season===2026?homePlayoffs:[]}
+              powerRank={leaguePower.find(t=>t.abbr===myClub)?.powerRank??null} verifiedForm={publishedClubForm(teamFormData,season,standingsData.find(s=>s.team===myClub))} playoffGames={season===2026?homePlayoffs:[]}
               onPlayer={p=>setSel(p)} onTeam={ab=>{setExpandTeam(ab);setTeamLevel(1);goTab("teams");}} onMatchup={(h,a)=>openMatchup(h,a)}
               onCard={fx=>{const st={};standingsData.forEach(s=>{st[s.team]=s;});const teams=enrichedTeams.map(t=>{const s=st[t.abbr]||{};return{...t,pts:s.pts,w:s.w,dr:s.d,l:s.l};});cardMatchPreview({m:fx,teams,logos:teamLogos,matches:matchesData});}}/>
             :<FollowClubCTA onPick={setMyClub} isMobile={isMobile}/>;
@@ -1373,7 +1377,7 @@ function MLSAnalytics(){
               <div>
                 <div className="sec-rule" style={{position:"relative",display:"flex",justifyContent:"space-between",alignItems:"baseline",borderBottom:`3px solid ${T.ink}`,paddingBottom:7,marginBottom:4}}>
                   <span style={{fontFamily:T.display,fontWeight:700,fontSize:18,color:T.ink}}>Team Grades</span>
-                  <button type="button" onClick={()=>{goTab("teams");}} style={{background:"none",border:0,padding:0,fontFamily:T.mono,fontSize:11.5,letterSpacing:"0.16em",textTransform:"uppercase",color:T.accent,fontWeight:700,cursor:"pointer"}}>Full 30</button>
+                  <button type="button" onClick={()=>{goTab("teams");}} style={{background:"none",border:0,padding:0,fontFamily:T.mono,fontSize:11.5,letterSpacing:"0.16em",textTransform:"uppercase",color:T.accent,fontWeight:700,cursor:"pointer"}}>All clubs</button>
                 </div>
                 {enrichedTeams.slice(0,5).map((t,i)=>{
                   return <div key={t.abbr} onClick={()=>setTab("teams")} style={{display:"flex",alignItems:"center",gap:9,padding:"9px 0",borderBottom:`1px dotted ${T.borderLt}`,fontFamily:T.mono,fontSize:12.5,cursor:"pointer"}}>
@@ -1383,7 +1387,7 @@ function MLSAnalytics(){
                     <span style={{fontWeight:700,color:T.blue}}>{t.overall}</span>
                   </div>;
                 })}
-                <div style={{fontFamily:T.serif,fontStyle:"italic",fontSize:12.5,color:T.textDim,marginTop:12,marginBottom:34,lineHeight:1.5}}>Minutes-weighted composite team grades. Every player counted. <button type="button" onClick={()=>{goTab("rankings");}} style={{background:"none",border:0,padding:0,color:T.accent,cursor:"pointer",fontStyle:"normal",fontFamily:T.mono,fontSize:11.5,letterSpacing:"0.1em",textTransform:"uppercase"}}>Power Rankings are on the Table tab</button></div>
+                <div style={{fontFamily:T.serif,fontStyle:"italic",fontSize:12.5,color:T.textDim,marginTop:12,marginBottom:34,lineHeight:1.5}}>Minutes-weighted composite grades for graded players on each club’s roster. <button type="button" onClick={()=>{goTab("rankings");}} style={{background:"none",border:0,padding:0,color:T.accent,cursor:"pointer",fontStyle:"normal",fontFamily:T.mono,fontSize:11.5,letterSpacing:"0.1em",textTransform:"uppercase"}}>Power Rankings are on the Table tab</button></div>
                 {(()=>{
                   const fw=[...graded].filter(p=>p.position==="FW").sort((a,b)=>b.overall-a.overall)[0]||sortedG[0];
                   const gk=[...graded].filter(p=>(p.saves||0)>0).sort((a,b)=>(b.saves||0)-(a.saves||0))[0];
@@ -1471,7 +1475,7 @@ function MLSAnalytics(){
               {!isMobile&&<div style={{fontSize:12,color:T.textDim,fontFamily:T.mono,textAlign:"center"}}>{p.xg90}</div>}
               {!isMobile&&<div style={{fontSize:14,color:T.textDim,fontFamily:T.mono,textAlign:"center"}}>{formatPct(p.passComp)}</div>}
               {!isMobile&&<div style={{fontSize:14,color:T.textDim,fontFamily:T.mono,textAlign:"center"}}>{sv(p.clearances)}</div>}
-              {!isMobile&&<div style={{fontSize:13,color:T.textDim,textAlign:"center"}}>{p.shots!=null?`${p.shots}/${p.shotsOnTarget}`:"—"}</div>}
+              {!isMobile&&<div title={p.shotSource||undefined} style={{fontSize:13,color:T.textDim,textAlign:"center"}}>{formatShots(p)}{p.shotSource&&p.shotSource!=="MLS (Opta)"&&<small style={{display:"block",fontSize:10}}>{p.shotSource}</small>}</div>}
               {!isMobile&&<div style={{fontSize:13,color:T.textDim,textAlign:"center"}}>{sv(p.fouls)}</div>}
               <div style={{fontSize:isMobile?12:14,color:+p.totalGA>=0?T.green:T.red,fontWeight:700,fontFamily:T.mono,textAlign:"center"}}>{signedValue(p.totalGA)}</div>
             </div>)}
@@ -1799,7 +1803,7 @@ function MLSAnalytics(){
             <div style={{marginTop:28,padding:"18px 22px",background:T.card,border:`1px solid ${T.borderLt}`,borderRadius:0}}>
               <div style={{fontSize:11.5,color:T.textMute,fontWeight:700,letterSpacing:2,fontFamily:T.sans,marginBottom:8}}>HOW SEASON RATING WORKS</div>
               <div style={{fontSize:12,color:T.textDim,fontFamily:T.sans,lineHeight:1.7}}>
-                The Season Rating is a cumulative performance index built from real match-level data. When per-game boxscore data is available (via ESPN), each player gets a per-match rating based on goals (+12), assists (+8), shots on target (+2), shots (+0.5), minutes played, fouls (-1), cards (-3/-10). The form sparkline shows this real game-by-game trajectory. The cumulative grade combines the weighted composite of all six grade categories (30% Overall, 15% Attack, 15% Passing, 15% Defense, 12.5% Creativity, 12.5% Carrying), plus bonuses for Goals Added contribution, minutes durability, and goal involvement. Players with fewer than 450 minutes are tagged as provisional (PROV). Use the Min. Mins filter to focus on established starters or see the full roster.{SEASON_ASSISTS_OK[season]===false?" This season's source carries no real assist counts, so the goal-involvement term is computed from goals alone and Impact/90 omits its assist term. Nothing is substituted for the missing value — the figures on this page are therefore built from fewer inputs than a season where assists exist, and are marked with an asterisk where that applies.":""}
+                Season Rating combines the player’s season grades with Goals Added, minutes and recorded goal involvement. Primary assists count where sourced; an unavailable assist count is marked as missing and is not treated as zero. The 2024 and 2025 archives carry sourced primary assists for nearly every player but do not have match-by-match logs. Where supported, the form sparkline is a separate rating based on box scores and verified MLS minutes. Players under 450 minutes are marked provisional (PROV).
               </div>
             </div>
           </div>;
@@ -1877,9 +1881,10 @@ function MLSAnalytics(){
           </div>}
           <div style={{marginBottom:16}}>{tableView.options.length>1&&<Select label={tableView.label} value={tableGroup} onChange={setTableGroup} width={150} options={tableView.options}/>}
             </div>
+          {isArchiveSeason&&expandTeam&&!standingsData.some(row=>row.team===expandTeam)&&<p role="status" style={{fontFamily:T.sans,fontSize:13,color:T.textDim,marginBottom:12}}>This club is not in the {viewingSeasonLabel} standings.</p>}
           <TableWrap><div>
             <div style={{display:"grid",gridTemplateColumns:isMobile?"26px 1fr 46px 66px 22px":"36px 1fr 50px 52px 80px 36px",padding:isMobile?"8px 8px":"10px 14px",background:T.card,fontSize:12,color:T.textMute,fontWeight:600,letterSpacing:.8,borderBottom:`2px solid ${T.ink}`,fontFamily:T.sans,textTransform:"uppercase"}}><div>Rk</div><div>Team</div><ColHead label="Grade" sortKey="overall" currentSort={sortKey} currentDir={sortDir} onSort={toggleSort} center/>{!isMobile&&<ColHead label="Plrs" sortKey="rosterCount" currentSort={sortKey} currentDir={sortDir} onSort={toggleSort} center/>}<ColHead label={isMobile?"Known $":"Known Squad $"} sortKey="squadValue" currentSort={sortKey} currentDir={sortDir} onSort={toggleSort} center/><div></div></div>
-            {enrichedTeams.filter(t=>tableGroup==="All"||clubGroup(t)===tableGroup).sort((a,b)=>compareUnknownLast(sortKey==="overall"&&!a.count?null:a[sortKey],sortKey==="overall"&&!b.count?null:b[sortKey],sortDir==="asc"?1:-1)).map((t,i)=>{
+            {enrichedTeams.filter(t=>(!isArchiveSeason||standingsData.some(row=>row.team===t.abbr))&&(tableGroup==="All"||clubGroup(t)===tableGroup)).sort((a,b)=>compareUnknownLast(sortKey==="overall"&&!a.count?null:a[sortKey],sortKey==="overall"&&!b.count?null:b[sortKey],sortDir==="asc"?1:-1)).map((t,i)=>{
               const isOpen=expandTeam===t.abbr;
               const level=isOpen?teamLevel:0;
               const rosterTbl="1fr 40px 44px 36px 36px 48px 48px 42px 42px 50px";
@@ -2093,7 +2098,8 @@ function MLSAnalytics(){
             ? (a,b)=>compareUnknownLast(a[sortKey],b[sortKey],sortDir==="asc"?1:-1)||ptsCompare(a,b)
             : null;
           const ranked=tableRows(rows,{config:activeFormat,group:tableGroup,groupOf:clubGroup,compare:ptsCompare,sort:altSort});
-          const powerRows=(tableView.single?rows:ranked).filter(t=>t.count>0);
+          const visibleClubs=new Set(ranked.map(t=>t.abbr));
+          const powerRows=leaguePower.filter(t=>visibleClubs.has(t.abbr));
           return <div style={{animation:"fadeUp .4s ease"}}>
           <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-end",marginBottom:16,flexWrap:"wrap",gap:10}}>
             <div>
@@ -2142,37 +2148,12 @@ function MLSAnalytics(){
           })()}
           {/* Power Rankings — composite algorithm */}
           {powerRows.length>0&&(()=>{
-            // Power score: 50% normalized points + 30% team OVR + 20% recent form
-            const maxPts=Math.max(...powerRows.map(t=>t.pts),1);
+            // Compare only to the league-wide table or a compatible league-wide snapshot.
+            const snapWk=pickWeekAgo(comparablePowerSnapshots(rankHistory,leaguePower),cacheMeta?.coverageRevisionAt??cacheMeta?.generated);
             const powerRanked=powerRows.map(t=>{
-              const normPts=(t.pts/maxPts)*100;
-              const normGrade=t.overall||50;
-              // Recent form from matchesData
-              const teamMatches=[...matchesData].filter(m=>m.completed&&(m.home===t.abbr||m.away===t.abbr)).sort((a,b)=>(b.date||"").localeCompare(a.date||"")).slice(0,5);
-              let formPts=0;
-              teamMatches.forEach(m=>{
-                const hs=+(m.homeScore||0),as=+(m.awayScore||0);
-                const isHome=m.home===t.abbr;
-                const won=isHome?(hs>as):(as>hs);
-                const drew=hs===as;
-                formPts+=won?3:drew?1:0;
-              });
-              // 6C: a season with no fixture list has no form to read. Feeding the blend a neutral
-              // 50 invented a fifth of the published score; the term is dropped and the remaining
-              // weights renormalised instead, and the header says so.
-              const verifiedForm=publishedClubForm(teamFormData,season,standingsData.find(s=>s.team===t.abbr));
-              const formScore=verifiedForm ? verifiedForm.recent/15*100 : teamMatches.length>0?(formPts/(teamMatches.length*3))*100:null;/*6C-POWERFORM*/
-              const ps=powerScore({normPts,normGrade,formScore});
-              return{...t,power:ps.value,powerReduced:ps.reduced,formScore:formScore==null?null:Math.round(formScore),recentRecord:verifiedForm?.results.length ?? teamMatches.length};
-            }).sort((a,b)=>b.power-a.power).map((t,i)=>({...t,powerRank:i+1}));
-            // Points-table rank computed independently of the user's current sort
-            // Real week-over-week movement only when a genuine prior snapshot exists
-            const snapWk=pickWeekAgo(rankHistory,cacheMeta&&cacheMeta.generated);
-            powerRanked.forEach(t=>{
               const ptsRank=pointsRanks.get(t.abbr);
-              t.vsTable=ptsRank==null?null:ptsRank-t.powerRank; // positive = ranked higher than the points table
-              const prev=snapWk&&snapWk.power&&snapWk.power[t.abbr];
-              t.movement=Number.isFinite(prev)?prev-t.powerRank:null; // null = no real history yet
+              const prev=snapWk?.power?.[t.abbr];
+              return {...t,vsTable:ptsRank==null?null:ptsRank-t.powerRank,movement:Number.isFinite(prev)?prev-t.powerRank:null};
             });
             const powerReduced=powerRanked.some(t=>t.powerReduced);
             const moveLabel=snapWk?("Arrows: movement since "+fmtET(snapWk.date))
@@ -2187,15 +2168,15 @@ function MLSAnalytics(){
               <div style={{padding:"14px 18px",borderBottom:`1px solid ${T.borderLt}`,display:"flex",justifyContent:"space-between",alignItems:"center"}}>
                 <div>
                   <div style={{fontFamily:T.display,fontWeight:700,fontSize:18,color:T.ink}}>Power Rankings</div>
-                  <div style={{fontSize:11,color:T.textMute,fontFamily:T.sans}}>{powerBasis} {"\u00b7"} {moveLabel}</div>
+                  <div style={{fontSize:11,color:T.textMute,fontFamily:T.sans}}>{powerBasis} {"\u00b7"} League-wide ranks {"\u00b7"} {moveLabel}</div>
                 </div>
-                <CardButton label="Share card" onClick={()=>cardPowerRankings({rows:powerRanked,moveLabel:snapWk?"movement since "+fmtET(snapWk.date):"arrows vs points table",logos:teamLogos})}/>
+                <CardButton label="Share card" onClick={()=>cardPowerRankings({rows:powerRanked,movementMode:Boolean(snapWk),moveLabel:snapWk?"movement since "+fmtET(snapWk.date):"arrows vs points table",logos:teamLogos})}/>
               </div>
               <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(min(100%,280px),1fr))",gap:0}}>
                 {powerRanked.slice(0,12).map((t,i)=>(
                   <div key={t.abbr} style={{display:"flex",alignItems:"center",gap:10,padding:"10px 16px",borderBottom:`1px solid ${T.borderLt}`,borderRight:`1px solid ${T.borderLt}`,background:i<3?T.card:"transparent"}}>
                     <span style={{fontFamily:T.display,fontWeight:900,fontSize:i<3?22:16,color:i<3?T.gold:i<6?T.green:T.textDim,width:24,textAlign:"center"}}>{t.powerRank}</span>
-                    {(()=>{const mv=t.movement!=null?t.movement:t.vsTable;const ttl=t.movement!=null?"Change since last snapshot":"Power rank vs points-table rank";return <span title={ttl} style={{fontSize:12,width:24,textAlign:"center",fontFamily:T.mono,fontWeight:700,color:mv>0?T.green:mv<0?T.red:T.textMute}}>{mv>0?`↑${mv}`:mv<0?`↓${Math.abs(mv)}`:"—"}</span>;})()}
+                    {(()=>{const mv=snapWk?t.movement:t.vsTable;const ttl=snapWk?"Change since last snapshot":"Power rank vs league-wide points-table rank";return <span title={ttl} style={{fontSize:12,width:24,textAlign:"center",fontFamily:T.mono,fontWeight:700,color:mv>0?T.green:mv<0?T.red:T.textMute}}>{mv>0?`↑${mv}`:mv<0?`↓${Math.abs(mv)}`:"—"}</span>;})()}
                     <TeamBadge abbr={t.abbr} size={26} logo={teamLogos[t.abbr]}/>
                     <div style={{flex:1,minWidth:0}}>
                       <div style={{fontFamily:T.serif,fontWeight:700,fontSize:13,color:T.ink,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{t.name}</div>
@@ -2345,23 +2326,18 @@ function MLSAnalytics(){
           {/* ── WEEKLY POWER SHIFT ── */}
           {(()=>{
             if(!powerRows.length)return null;
-            const stMap={};standingsData.forEach(s=>{stMap[s.team]=s;});
-            const maxPts=Math.max(...standingsData.map(s=>s.pts||0),1);
-            const ranked=enrichedTeams.map(t=>{
-              const s=stMap[t.abbr]||{};
-              const normPts=((s.pts||0)/maxPts)*100;
-              const power=Math.round(normPts*0.5+t.overall*0.5);
+            const powerShiftRows=powerRows.map(t=>{
               const ptsRank=pointsRanks.get(t.abbr);
-              return{...t,...s,power,ptsRank};
-            }).sort((a,b)=>b.power-a.power).map((t,i)=>({...t,powerRank:i+1,shift:t.ptsRank==null?null:t.ptsRank-(i+1)}));
-            const maxPower=Math.max(...ranked.map(t=>t.power),1);
+              return {...t,shift:ptsRank==null?null:ptsRank-t.powerRank};
+            });
+            const maxPower=Math.max(...leaguePower.map(t=>t.power),1);
             return <div style={{marginTop:24}}>
               <div style={{fontFamily:T.display,fontWeight:700,fontSize:20,color:T.ink,marginBottom:4}}>Power Shift</div>
-              <div style={{fontSize:12,color:T.textMute,fontFamily:T.sans,marginBottom:14}}>How team power rankings compare to pure points standings. Positive = outperforming their record.</div>
+              <div style={{fontSize:12,color:T.textMute,fontFamily:T.sans,marginBottom:14}}>League-wide power rank compared with league-wide points-table rank. A positive shift means a higher power rank.</div>
               <div style={{background:T.surface,border:`1px solid ${T.border}`,borderRadius:0,overflow:"hidden"}}>
-                {ranked.slice(0,isMobile?12:16).map((t,i)=>(
+                {powerShiftRows.slice(0,isMobile?12:16).map((t,i)=>(
                   <div key={t.abbr} style={{display:"flex",alignItems:"center",gap:8,padding:"7px 14px",borderBottom:`1px solid ${T.borderLt}`}}>
-                    <div style={{fontFamily:T.display,fontWeight:900,fontSize:14,color:i<3?T.gold:T.textMute,width:22,textAlign:"center"}}>{i+1}</div>
+                    <div style={{fontFamily:T.display,fontWeight:900,fontSize:14,color:i<3?T.gold:T.textMute,width:22,textAlign:"center"}}>{t.powerRank}</div>
                     <TeamBadge abbr={t.abbr} size={22} logo={teamLogos[t.abbr]}/>
                     <div style={{fontFamily:T.serif,fontWeight:700,fontSize:12,color:T.ink,width:isMobile?36:120}}>{isMobile?t.abbr:(t.name||t.abbr)}</div>
                     <div style={{flex:1,height:8,background:`${T.border}30`,borderRadius:0,overflow:"hidden"}}>
@@ -3109,10 +3085,10 @@ function MLSAnalytics(){
           onCard={fx=>{const st={};standingsData.forEach(s=>{st[s.team]=s;});const teams=enrichedTeams.map(t=>{const s=st[t.abbr]||{};return{...t,pts:s.pts,w:s.w,dr:s.d,l:s.l};});cardMatchPreview({m:fx,teams,logos:teamLogos,matches:matchesData});}}/>}
 
         {/* ═══ METHODOLOGY & DATA STATUS (Phase 4e) ═══ */}
-        {!loading&&tab==="methodology"&&<MethodologyView season={season} currentSeason={CURRENT_SEASON} cacheMeta={cacheMeta} pipeStatus={pipeStatus} rankHistory={rankHistory} players={players} teams={enrichedTeams} isMobile={isMobile} onTab={goTab} onGrading={()=>setShowGrading(true)}/>}
+        {!loading&&tab==="methodology"&&<MethodologyView season={season} currentSeason={CURRENT_SEASON} cacheMeta={cacheMeta} pipeStatus={pipeStatus} rankHistory={rankHistory} players={players} teams={enrichedTeams} standings={standingsData} isMobile={isMobile} onTab={goTab} onGrading={()=>setShowGrading(true)}/>}
 
         {/* ═══ MATCHUP PREVIEW (Phase 4c) ═══ */}
-        {!loading&&tab==="matchup"&&matchup&&<MatchupView home={matchup.home} away={matchup.away} teams={enrichedTeams} standings={standingsData} matches={matchesData} players={players} logos={teamLogos} isMobile={isMobile}
+        {!loading&&tab==="matchup"&&matchup&&<MatchupView season={season} results={regularSeasonResults} teamForm={teamFormData} home={matchup.home} away={matchup.away} teams={enrichedTeams} standings={standingsData} matches={matchesData} players={players} logos={teamLogos} isMobile={isMobile}
           onPlayer={p=>setSel(p)} onTeam={ab=>{setExpandTeam(ab);setTeamLevel(1);goTab("teams");}}
           onCard={fx=>{const st={};standingsData.forEach(s=>{st[s.team]=s;});const teams=enrichedTeams.map(t=>{const s=st[t.abbr]||{};return{...t,pts:s.pts,w:s.w,dr:s.d,l:s.l};});cardMatchPreview({m:fx,teams,logos:teamLogos,matches:matchesData});}}/>}
 

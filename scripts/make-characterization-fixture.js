@@ -71,7 +71,9 @@ for (const [k, p] of [["forward", formPlayer], ["defender", formDef]]) if (p) { 
 // matchup lean + power rank (needs team grades = app's enrichedTeams logic: minutes-weighted mean of overall, departed excluded)
 const teams = cache.standings.map(s => { let ws = 0, wt = 0, count = 0; for (const p of inter) { if (p.raw.t !== s.team || p.raw.departed) continue; const x = grades[p.id]; if (!x) continue; ws += x.overall * (p.raw.m || 0); wt += (p.raw.m || 0); count++; } return { abbr: s.team, overall: wt > 0 ? ws / wt : 55, count }; });
 const lean = {}; for (const [gd, pg] of [[3, 0.26], [-3, -0.26], [0, 0], [10, 1], [null, 0.5], [null, null]]) lean[String(gd) + "|" + String(pg)] = E.indexLean(gd, pg);
-const power = {}; for (const s of cache.standings) power[s.team] = E.powerRankFor(s.team, teams, cache.standings, cache.matches);
+const power = E.buildPowerRankings
+  ? Object.fromEntries(E.buildPowerRankings(teams, cache.standings).map(s => [s.abbr, s.powerRank]))
+  : Object.fromEntries(cache.standings.map(s => [s.team, E.powerRankFor(s.team, teams, cache.standings, cache.matches)]));
 
 // routes
 const routes = { "/table": E.PATH_TABS["/table"], "/data-status": E.PATH_TABS["/data-status"], "/about-the-index": E.PATH_TABS["/about-the-index"], "/valuations": E.PATH_TABS["/valuations"], "/matchups": E.PATH_TABS["/matchups"], slugs: ["Lionel Messi", "Émil Forsberg", "Heung-min Son", "Dániel Gazdag"].map(E.slugify) };
