@@ -17,6 +17,7 @@ import { Badge, BottomSheet, CardButton, ColHead, Logo, MiniSpark, MiniSparkline
 import { espnBoxscoreHealth } from "./data/source-health.js";
 import { latestAttemptWarning, verifiedAttemptResponse } from "./data/refresh-attempt.mjs";
 import { homePlayoffSlate, homeRegularSeasonFeed } from "./data/home-fixtures.mjs";
+import { freshHomeArticles, HOME_LEAD_WAIT_MS, settleHomeLead } from "./data/home-editorial.mjs";
 import { leagueMatches } from "./data/playoffs.js";
 import { publishedClubForm } from "./data/team-form.js";
 import { findUpcomingFixture, isUpcomingFixture } from "./data/scheduled-fixtures.mjs";
@@ -129,7 +130,8 @@ function MLSAnalytics(){
   const[standingsData,setStandingsData]=useState([]);
   const[clubRecord,setClubRecord]=useState(null);
   const[matchesData,setMatchesData]=useState([]);
-  const[articles,setArticles]=useState([]);
+  const[articles,setArticles]=useState(null);
+  const[homeLead,setHomeLead]=useState(null);
   const[cacheMeta,setCacheMeta]=useState(null);
   const watchlist=usePlayerWatchlist({players,season,cacheMeta:loading||errMsg?null:cacheMeta,currentSeason:CURRENT_SEASON});
   const[rankHistory,setRankHistory]=useState(null);
@@ -265,7 +267,7 @@ function MLSAnalytics(){
 
   // ── DATA LOAD ──────────────────────────────────────────────────────────────
   useEffect(()=>{let cancelled=false;async function load(){setLoading(true);setErrMsg(null);setLoadProgress(0);
-    setCacheMeta(null);setRankHistory(null);setPipeStatus(null);setArticles([]);setTeamFormData(undefined);setRegularSeasonResults(null);setClubRecord(null);
+    setCacheMeta(null);setRankHistory(null);setPipeStatus(null);setArticles(null);setHomeLead(null);setTeamFormData(undefined);setRegularSeasonResults(null);setClubRecord(null);
     let _logos={};
     setLoadMsg("Fetching player data...");setLoadProgress(10);
     let allRaw=[], seasonClubRecord=null;
@@ -821,6 +823,16 @@ function MLSAnalytics(){
     navMode.current="push";
     try{document.title=pageTitle();const abs=window.location.origin+u;const c=document.querySelector('link[rel="canonical"]');if(c)c.setAttribute("href",abs);const og=document.querySelector('meta[property="og:url"]');if(og)og.setAttribute("content",abs);}catch(e){}
   },[tab,sel,expandTeam,comparePlayers,slugIndex,matchup,matchesData,season,tableGroup,scoutRequest]);
+  // Commit the lead once. If the optional editorial response is slow, the
+  // team-grade fallback stays put and late stories appear in the roundup.
+  useEffect(()=>{
+    if(loading||tab!=="front"||homeLead?.season===season||(cacheMeta?.season!==season&&!errMsg))return;
+    const context={rows:articles,season,currentSeason:CURRENT_SEASON,generated:cacheMeta?.generated};
+    const next=settleHomeLead(homeLead,context);
+    if(next){setHomeLead(next);return;}
+    const timer=setTimeout(()=>setHomeLead(previous=>settleHomeLead(previous,{...context,timedOut:true})),HOME_LEAD_WAIT_MS);
+    return ()=>clearTimeout(timer);
+  },[loading,tab,season,homeLead,articles,cacheMeta?.season,cacheMeta?.generated,errMsg]);
   const homeRegular=useMemo(()=>!loading&&tab==="front"
     ? homeRegularSeasonFeed({matches:matchesData,ledger:regularSeasonResults,standings:standingsData,season,club:myClub})
     : null,[loading,tab,matchesData,regularSeasonResults,standingsData,season,myClub]);
@@ -1269,13 +1281,10 @@ function MLSAnalytics(){
         {!loading&&tab==="front"&&(()=>{
           const graded=ratedPlayers;
           const sortedG=[...graded].sort((a,b)=>b.overall-a.overall);
-          // Editorial freshness gate: an article must be <= 7 days old AND no more than 7 days behind the data it sits next to
-          const FRESH_MS=7*864e5;const dataT=cacheMeta&&cacheMeta.generated?Date.parse(cacheMeta.generated):Date.now();
-          // Phase 6A: articles.json only ever holds current-season reporting. Under an archive season
-          // the lead story and secondary cards would present 2026 news as though it were that season's.
-          const freshArticles=season!==CURRENT_SEASON?[]:articles.filter(a=>{const t=a.created?Date.parse(a.created):NaN;return Number.isFinite(t)&&(Date.now()-t)<=FRESH_MS&&(dataT-t)<=FRESH_MS;});
-          const sortedArt=[...freshArticles].sort((a,b)=>(b.created||"").localeCompare(a.created||""));
-          const leadArticle=sortedArt[0]||null;const restArticles=sortedArt.slice(1,3);
+          const leadPending=homeLead?.season!==season;
+          const leadArticle=leadPending?null:homeLead.article;
+          const restArticles=freshHomeArticles(articles,{season,currentSeason:CURRENT_SEASON,generated:cacheMeta?.generated})
+            .filter(a=>a!==leadArticle).slice(0,2);
           const leadTeam=teamRank.ordered[0];
           const clubHeroPlayer=leadArticle?null:leadTeam?.topRated;
           const showClubPortrait=Boolean(clubHeroPlayer?.localHeadshot||clubHeroPlayer?.headshot);
@@ -1327,9 +1336,15 @@ function MLSAnalytics(){
               </div>
             </div>}
             {returning}
-            {(leadArticle||leadTeam)&&<article className="home-lead-story" aria-labelledby="home-lead-headline" style={{display:"grid",gridTemplateColumns:isMobile||!showClubPortrait?"minmax(0,1fr)":"minmax(0,1.5fr) minmax(0,1fr)",gap:isMobile?20:40,padding:isMobile?"14px 12px 18px":"26px 28px 30px",background:"#F1E6CB",border:`1px solid ${T.border}`,borderTop:`2px solid ${T.ink}`,boxShadow:"0 2px 0 rgba(93,68,37,.12), 0 6px 14px rgba(62,42,23,.10)",alignItems:"center"}}>
+            {leadPending&&<div role="status" aria-label="Loading the lead" style={{minHeight:isMobile?110:130,padding:"16px 14px",background:T.surface,border:`1px solid ${T.border}`,borderTop:`2px solid ${T.ink}`}}>
+              <div style={kicker}>The Lead</div><p style={{fontFamily:T.serif,fontSize:14,marginTop:7,color:T.textDim}}>Preparing today’s lead story…</p>
+            </div>}
+            {!leadPending&&!leadArticle&&!leadTeam&&<article className="home-lead-story" aria-labelledby="home-lead-headline" style={{padding:"14px",background:T.surface,border:`1px solid ${T.border}`,borderTop:`2px solid ${T.ink}`}}>
+              <div style={kicker}>The Lead</div><h2 id="home-lead-headline" style={{fontFamily:T.display,fontSize:22,color:T.ink}}>No verified lead story is available.</h2>
+            </article>}
+            {!leadPending&&(leadArticle||leadTeam)&&<article className="home-lead-story" aria-labelledby="home-lead-headline" style={{display:"grid",gridTemplateColumns:isMobile||!showClubPortrait?"minmax(0,1fr)":"minmax(0,1.5fr) minmax(0,1fr)",gap:isMobile?20:40,padding:isMobile?"14px 12px 18px":"26px 28px 30px",background:"#F1E6CB",border:`1px solid ${T.border}`,borderTop:`2px solid ${T.ink}`,boxShadow:"0 2px 0 rgba(93,68,37,.12), 0 6px 14px rgba(62,42,23,.10)",alignItems:"center"}}>
               <div style={{minWidth:0}}>
-                <div style={kicker}>{leadArticle?leadArticle.kicker:"The Lead \u00b7 Team Grade Leader"}</div>
+                <div style={kicker}>{leadArticle?"The Lead · "+leadArticle.kicker:"The Lead · Team Grade Leader"}</div>
                 <h2 id="home-lead-headline" style={{fontFamily:T.display,fontWeight:900,fontSize:isMobile?30:46,lineHeight:1.08,letterSpacing:"-0.01em",color:T.ink,margin:"8px 0 12px",overflowWrap:"anywhere"}}>
                   {leadArticle?leadArticle.headline:`${tname(leadTeam.abbr)} Sit Atop the Index`}
                 </h2>
