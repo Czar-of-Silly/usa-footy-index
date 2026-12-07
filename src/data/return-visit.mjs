@@ -21,10 +21,12 @@ function fixtures(rows, club) {
 export function visitSnapshot({ season, club = null, generated, matches, playoffs, players, now = Date.now() }) {
   if (!Number.isFinite(Date.parse(generated)) || !players?.length) return null;
   const grades = Object.create(null);
+  const conflicts = new Set();
   for (const p of players) {
     const key = identityKey(p);
-    if (key && p.rated && !p.departed && p.mins >= 450 && Number.isFinite(p.overall) && (!club || p.team === club)) {
-      grades[key] = { name: p.name, grade: Math.round(p.overall) };
+    if (key && p.rated && !p.departed && p.rosterConfirmed !== false && p.mins >= 450 && Number.isFinite(p.overall) && (!club || p.team === club)) {
+      if (Object.hasOwn(grades,key)) { delete grades[key]; conflicts.add(key); }
+      else if (!conflicts.has(key)) grades[key] = { name: p.name, grade: Math.round(p.overall) };
     }
   }
   return { v: 1, season, club, seenAt: now, generated, regular: fixtures(matches, club), playoffs: fixtures(playoffs, club), grades };
@@ -57,4 +59,34 @@ export function changesSinceVisit(previous, current, now = Date.now()) {
   return [results.sort((a, b) => Date.parse(b.date) - Date.parse(a.date))[0],
     kickoffs.sort((a, b) => Date.parse(a.date) - Date.parse(b.date))[0],
     grades.sort((a, b) => (b.grade - b.old) - (a.grade - a.old) || a.name.localeCompare(b.name))[0]].filter(Boolean);
+}
+
+// A same-edition, same-club comparison needs two successful rating snapshots.
+export function clubGradeMover(previous, current, now = Date.now()) {
+  if (previous?.v !== 1 || current?.v !== 1 || !current.club ||
+      current.club !== previous.club || current.season !== previous.season ||
+      !Number.isFinite(previous.seenAt) || previous.seenAt > now ||
+      !(Date.parse(current.generated) > Date.parse(previous.generated))) return null;
+  const candidates = [];
+  for (const [key, row] of Object.entries(current.grades || {})) {
+    const old = previous.grades?.[key]?.grade;
+    if (!Number.isFinite(old) || !Number.isFinite(row.grade) || !row.name) continue;
+    const delta = row.grade - old;
+    if (Math.abs(delta) >= 3) candidates.push({ name: row.name, old, grade: row.grade, delta });
+  }
+  return candidates.sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta) || a.name.localeCompare(b.name))[0] ?? null;
+}
+
+// Takes only the canonical Scout fixture index: no projected scores or placeholder kickoffs.
+export function clubVisitFixtures(index, club, now = Date.now()) {
+  if (!club || !index || !Number.isFinite(now)) return { last: null, next: null };
+  const date = f => Date.parse(f?.date);
+  const own = f => f && f.home !== f.away && [f.home, f.away].includes(club) && Number.isFinite(date(f));
+  const order = (a,b) => date(a)-date(b) || String(a.id).localeCompare(String(b.id));
+  const finals = (index.finals || []).filter(f => own(f) && date(f) <= now && f.completed === true &&
+    [f.homeScore, f.awayScore].every(n => Number.isSafeInteger(n) && n >= 0));
+  const upcoming = (index.upcoming || []).filter(f => own(f) && date(f) > now && !f.completed && !f.inProgress &&
+    !/postpon|cancel|abandon|suspend/i.test(f.status || ''));
+  const pack = game => game ? { game, phase: game.competition === 'playoffs' ? 'playoff' : 'regular-season' } : null;
+  return { last: pack(finals.sort((a,b)=>order(b,a))[0]), next: pack(upcoming.sort(order)[0]) };
 }

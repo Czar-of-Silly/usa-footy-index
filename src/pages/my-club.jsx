@@ -107,7 +107,7 @@ export function MyClubDesk({abbr,teams,standings,players,logos,isMobile,onChange
 
 
 // A short mobile entry point; the full desk remains available on demand.
-export function MobileMyClub({ abbr, homeRegular, playoffGames, playoffFeedReady = true, logos, onPick, children }) {
+export function MobileMyClub({ abbr, homeRegular, playoffGames, playoffFeedReady = true, verifiedFixtures, updates, logos, onPick, children }) {
   const [open,setOpen] = useState(false);
   const [failedLogo,setFailedLogo] = useState(null);
   const crest = logos?.[abbr];
@@ -130,8 +130,8 @@ export function MobileMyClub({ abbr, homeRegular, playoffGames, playoffFeedReady
   const withPhase = (game,phase)=>game?{game,phase}:null;
   const candidates = (regular,postseason)=>[withPhase(regular,"regular-season"),withPhase(postseason,"playoff")].filter(Boolean);
   const leagueNext = clubGame(homeRegular?.clubNext) && isUpcomingFixture(homeRegular.clubNext,now) ? homeRegular.clubNext : null;
-  const next = candidates(leagueNext,playoff.upcoming.find(game=>isUpcomingFixture(game,now))).sort(byDate)[0];
-  const last = candidates(homeRegular?.clubLatest?.find(verifiedFinal),playoff.latest.find(verifiedFinal)).sort((a,b)=>byDate(b,a))[0];
+  const next = verifiedFixtures ? verifiedFixtures.next : candidates(leagueNext,playoff.upcoming.find(game=>isUpcomingFixture(game,now))).sort(byDate)[0];
+  const last = verifiedFixtures ? verifiedFixtures.last : candidates(homeRegular?.clubLatest?.find(verifiedFinal),playoff.latest.find(verifiedFinal)).sort((a,b)=>byDate(b,a))[0];
   const label = {fontFamily:T.mono,fontWeight:700,fontSize:11,letterSpacing:".035em",color:T.accent,display:"block",lineHeight:1.25};
   const facts = {fontFamily:T.sans,fontSize:12,lineHeight:1.35,color:T.textDim,minWidth:0,overflowWrap:"anywhere",padding:"7px 9px 8px"};
   const value = text => <strong style={{display:"block",fontSize:13,color:T.ink,marginTop:2}}>{text}</strong>;
@@ -160,6 +160,7 @@ export function MobileMyClub({ abbr, homeRegular, playoffGames, playoffFeedReady
         </div>
       </> : <p style={facts}>{playoffFeedReady?"No confirmed match on the schedule":"No verified match to show yet"}</p>}
     </div>
+    {updates}
     <div id="home-my-club-details" className="home-club-details" hidden={!open}>
       {open&&<div style={{overflow:"clip"}}>{children}</div>}
     </div>

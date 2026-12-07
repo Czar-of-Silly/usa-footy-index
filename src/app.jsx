@@ -7,6 +7,10 @@ import { fixtureDifficulty } from "./analytics/fixture-difficulty.mjs";
 import { opponentScout } from "./analytics/opponent-scout.mjs";
 import { readScoutRequest, scoutBattle, scoutFixtureFor, scoutFixtureIndex, scoutFixtureKey, scoutFixturePath } from "./data/scout-fixtures.mjs";
 import { OpponentScout } from "./pages/opponent-scout.jsx";
+import { BuildYourXI } from "./components/build-your-xi.jsx";
+import { ClubDebate } from "./components/club-debate.jsx";
+import { clubVisitFixtures } from "./data/return-visit.mjs";
+import { editorialLeadPlayer } from "./data/home-lead-portrait.mjs";
 import { cardFile, cardMatchPreview, cardMovers, cardTOTW, renderPowerRankingsCard, setDataGenerated } from "./cards/share-cards.jsx";
 import { ShareActions } from "./components/share-actions.jsx";
 import { WhoStarts } from "./components/who-starts.jsx";
@@ -29,6 +33,7 @@ import { preparePlayerForGrading, validatePlayer } from "./grading/prepare-playe
 import { AskDesk } from "./pages/ask.jsx";
 import { FixtureDifficulty } from "./pages/fixture-difficulty.jsx";
 import { CompactWire, HomeReturn } from "./pages/home-return.jsx";
+import { HomeFanDesk } from "./pages/home-fan-desk.jsx";
 import { usePlayerWatchlist, PlayerWatchlist, PlayerSaveButton } from "./pages/player-watchlist.jsx";
 import { HomePlayoffSlate } from "./pages/home-playoff-slate.jsx";
 import { MatchupView } from "./pages/matchup.jsx";
@@ -140,6 +145,8 @@ function MLSAnalytics(){
   const[homePlayoffs,setHomePlayoffs]=useState([]);
   const[playoffFeedReady,setPlayoffFeedReady]=useState(false);
   const[scoutRequest,setScoutRequest]=useState(null);
+  const[xiSearch,setXiSearch]=useState("");
+  const[debateSearch,setDebateSearch]=useState("");
   const[scoutNow,setScoutNow]=useState(()=>Date.now());
   const[pipeStatus,setPipeStatus]=useState(null);
   const[refreshAttempt,setRefreshAttempt]=useState(null);
@@ -562,6 +569,8 @@ function MLSAnalytics(){
     // previous season's slugs against the new index.
     if(plan.clearCompare){setComparePlayers([]);setCompareNotice(compareClearedNotice(plan.from,plan.year));}/*6C.1-COMPARESYNC*/
     setScoutRequest(null);
+    setXiSearch("");
+    setDebateSearch("");
     setSel(null);
     setSeason(plan.year);
   };
@@ -674,24 +683,26 @@ function MLSAnalytics(){
     return cats.map(c=>{let pool=ratedPlayers.filter(p=>parseFloat(p[c.k])>0);if(c.minField)pool=pool.filter(p=>(parseFloat(p[c.minField])||0)>=c.minVal);const sorted=pool.sort((a,b)=>(parseFloat(b[c.k])||0)-(parseFloat(a[c.k])||0));return{...c,top:sorted.slice(0,5)};}).filter(c=>c.top.length>0);
   },[players]);
 
-  const TABS=[{id:"front",l:"Front Page"},{id:"ask",l:"Ask USFI"},{id:"players",l:"Player Grades"},{id:"season",l:"Season Rating"},{id:"defense",l:"Defense"},{id:"passing",l:"Passing"},{id:"teams",l:"Teams"},{id:"rankings",l:"Table"},{id:"matchups",l:"Matchups"},{id:"scout",l:"Opponent Scout"},{id:"playoffs",l:"Playoffs"},{id:"leaders",l:"Leaders"},{id:"valuations",l:"Values"},{id:"positions",l:"Positional"},{id:"compare",l:"Compare"+(comparePlayers.length?` (${comparePlayers.length})`:"")},{id:"trade",l:"Trade Machine"}];
+  const TABS=[{id:"front",l:"Front Page"},{id:"ask",l:"Ask USFI"},{id:"players",l:"Player Grades"},{id:"season",l:"Season Rating"},{id:"defense",l:"Defense"},{id:"passing",l:"Passing"},{id:"teams",l:"Teams"},{id:"rankings",l:"Table"},{id:"matchups",l:"Matchups"},{id:"scout",l:"Opponent Scout"},{id:"xi",l:"Build Your XI"},{id:"debate",l:"Club Debate"},{id:"playoffs",l:"Playoffs"},{id:"leaders",l:"Leaders"},{id:"valuations",l:"Values"},{id:"positions",l:"Positional"},{id:"compare",l:"Compare"+(comparePlayers.length?` (${comparePlayers.length})`:"")},{id:"trade",l:"Trade Machine"}];
   const[moreOpen,setMoreOpen]=useState(false);const[searchOpen,setSearchOpen]=useState(false);
   const[matchup,setMatchup]=useState(null);
   const[myClub,setMyClubState]=useState(()=>readMyClub());
   const setMyClub=(v)=>{writeMyClub(v);setMyClubState(v);};
   const PRIMARY_IDS=["front","players","teams"];
-  const NAV_LABEL={front:"Home",players:"Players",teams:"Teams",rankings:"Rankings",matchups:"Matchups",scout:"Opponent Scout",playoffs:"Playoffs",ask:"Ask USFI",season:"Season Rating",defense:"Defense",passing:"Passing",positions:"Positional",leaders:"Leaders",compare:"Compare",trade:"Trade Machine",valuations:"Values",methodology:"Methodology & data status"};
+  const NAV_LABEL={front:"Home",players:"Players",teams:"Teams",rankings:"Rankings",matchups:"Matchups",scout:"Opponent Scout",xi:"Build Your XI",debate:"Club Debate",playoffs:"Playoffs",ask:"Ask USFI",season:"Season Rating",defense:"Defense",passing:"Passing",positions:"Positional",leaders:"Leaders",compare:"Compare",trade:"Trade Machine",valuations:"Values",methodology:"Methodology & data status"};
   const PRIMARY_NAV=["front","players","teams","rankings","matchups","playoffs","ask"];
-  const MORE_GROUPS=[["Analytics",["season","defense","passing","positions","leaders"]],["Tools",["scout","compare","trade","valuations"]],["About",["methodology"]]];
+  const MORE_GROUPS=[["Analytics",["season","defense","passing","positions","leaders"]],["Tools",["scout","xi","debate","compare","trade","valuations"]],["About",["methodology"]]];
   const[moreMenuOpen,setMoreMenuOpen]=useState(false);
   const moreMenuRef=useRef(null);
   useEffect(()=>{if(!moreMenuOpen)return;const onDoc=(e)=>{if(moreMenuRef.current&&!moreMenuRef.current.contains(e.target))setMoreMenuOpen(false);};const onKey=(e)=>{if(e.key==="Escape")setMoreMenuOpen(false);};document.addEventListener("mousedown",onDoc);document.addEventListener("keydown",onKey);return()=>{document.removeEventListener("mousedown",onDoc);document.removeEventListener("keydown",onKey);};},[moreMenuOpen]);
   const MORE_IDS=TABS.map(t=>t.id).filter(id=>!PRIMARY_IDS.includes(id)).concat(["methodology"]);
-  const TAB_BLURB={ask:"Ask questions of the Index record",season:"Full-season composite ratings",defense:"Defensive grades and stats",passing:"Passing grades and stats",rankings:"Standings and Power Rankings",leaders:"Stat leaders, TOTW, Best XI",valuations:"Market values and value efficiency",positions:"Positional breakdowns",compare:"Head-to-head radar",trade:"Build and grade a trade",matchups:"Every upcoming fixture, previewed",scout:"Scout confirmed opponents and save your own pick",methodology:"How the grades work, and live data status"};
+  const TAB_BLURB={ask:"Ask questions of the Index record",season:"Full-season composite ratings",defense:"Defensive grades and stats",passing:"Passing grades and stats",rankings:"Standings and Power Rankings",leaders:"Stat leaders, TOTW, Best XI",valuations:"Market values and value efficiency",positions:"Positional breakdowns",compare:"Head-to-head radar",trade:"Build and grade a trade",matchups:"Every upcoming fixture, previewed",scout:"Scout confirmed opponents and save your own pick",xi:"Build an MLS lineup and challenge a friend",debate:"The weekly question for your MLS club",methodology:"How the grades work, and live data status"};
   // Default sort per section — applied on first visit only; afterwards the user's own sort is remembered per section
   const TAB_SORT={teams:["overall","desc"],rankings:["pts","desc"],defense:["defense","desc"],passing:["passing","desc"],valuations:["marketValue","desc"],players:["overall","desc"],season:["overall","desc"]};
   const sortMemo=useRef({});
   const goTab=(id)=>{
+    if(id==="xi"&&tab!=="xi")setXiSearch("");
+    if(id==="debate"&&tab!=="debate")setDebateSearch("");
     setMoreOpen(false);setSearchOpen(false);
     if(id!==tab){
       sortMemo.current[tab]=[sortKey,sortDir];
@@ -754,6 +765,16 @@ function MLSAnalytics(){
       setCompareNotice(null);
     }
     if(t==="scout")setScoutRequest(readScoutRequest(q));
+    if(t==="xi"){
+      const lineup = new URLSearchParams();
+      for(const name of ["season","formation","xi","challenge","versus"])for(const value of q.getAll(name).slice(0,2))if(value.length<=1120)lineup.append(name,value);
+      setXiSearch(lineup.size?"?"+lineup.toString():"");
+    }
+    if(t==="debate"){
+      const debate = new URLSearchParams();
+      for(const name of ["season","club","week","players","pick"])for(const value of q.getAll(name).slice(0,2))if(value.length<=260)debate.append(name,value);
+      setDebateSearch(debate.size?"?"+debate.toString():"");
+    }
     if(t==="rankings"){
       const settings=standingsView(seasonConfig(wantSeason));
       const group=listedPowerGroup(q.get("group"),settings.options);
@@ -775,10 +796,12 @@ function MLSAnalytics(){
       if(tab==="matchup"&&matchup)return "/matchup/"+(routedFixture?.home??matchup.home).toLowerCase()+"-v-"+(routedFixture?.away??matchup.away).toLowerCase();
       if(tab==="compare")return comparePath(comparePlayers,slugIndex)||ROUTE_PATHS.compare;
       if(tab==="rankings")return powerSharePath(tableGroup);
+      if(tab==="xi")return ROUTE_PATHS.xi+xiSearch;
+      if(tab==="debate")return ROUTE_PATHS.debate+debateSearch;
       if(tab==="scout")return scoutRequest?.invalid?"/opponent-scout?fixture=invalid":scoutFixturePath(scoutRequest);
       return ROUTE_PATHS[tab]||"/";
     })();
-    return withSeason(base,season,{current:CURRENT_SEASON});/*6C-URLSEASON*/
+    return withSeason(base,season,{current:((tab==="xi"&&xiSearch)||(tab==="debate"&&debateSearch))?null:CURRENT_SEASON});/*6C-URLSEASON*/
   };
   // A shared card still describes this year's data after the site advances to the next season.
   const shareUrlFor=path=>path?publicShareUrl(withSeason(path,season,{current:null})):null;
@@ -818,11 +841,14 @@ function MLSAnalytics(){
     // flight the intermediate states (player cleared, cache swapping) must not write history, or a
     // single click would leave two or three entries behind and Back would stutter.
     if(drillPending.current)return;/*6C-NOCHURN*/
-    const u=currentUrl();const cur=window.location.pathname+window.location.search;
+    const canonical=currentUrl();
+    const recapAnchor=tab==="scout"&&window.location.pathname===ROUTE_PATHS.scout&&window.location.hash==="#weekly-pick-recap";
+    const u=canonical+(recapAnchor?"#weekly-pick-recap":"");
+    const cur=window.location.pathname+window.location.search+window.location.hash;
     if(u!==cur){const write=navMode.current==="replace"?"replaceState":"pushState";try{window.history[write]({u},"",u);}catch(e){}}
     navMode.current="push";
-    try{document.title=pageTitle();const abs=window.location.origin+u;const c=document.querySelector('link[rel="canonical"]');if(c)c.setAttribute("href",abs);const og=document.querySelector('meta[property="og:url"]');if(og)og.setAttribute("content",abs);}catch(e){}
-  },[tab,sel,expandTeam,comparePlayers,slugIndex,matchup,matchesData,season,tableGroup,scoutRequest]);
+    try{document.title=pageTitle();const abs=window.location.origin+(["xi","debate"].includes(tab)?withSeason(ROUTE_PATHS[tab],season):canonical);const c=document.querySelector('link[rel="canonical"]');if(c)c.setAttribute("href",abs);const og=document.querySelector('meta[property="og:url"]');if(og)og.setAttribute("content",abs);}catch(e){}
+  },[tab,sel,expandTeam,comparePlayers,slugIndex,matchup,matchesData,season,tableGroup,scoutRequest,xiSearch,debateSearch]);
   // Commit the lead once. If the optional editorial response is slow, the
   // team-grade fallback stays put and late stories appear in the roundup.
   useEffect(()=>{
@@ -1286,7 +1312,7 @@ function MLSAnalytics(){
           const restArticles=freshHomeArticles(articles,{season,currentSeason:CURRENT_SEASON,generated:cacheMeta?.generated})
             .filter(a=>a!==leadArticle).slice(0,2);
           const leadTeam=teamRank.ordered[0];
-          const clubHeroPlayer=leadArticle?null:leadTeam?.topRated;
+          const clubHeroPlayer=leadArticle?editorialLeadPlayer(leadArticle,players,season):leadTeam?.topRated;
           const showClubPortrait=Boolean(clubHeroPlayer?.localHeadshot||clubHeroPlayer?.headshot);
           const leadForm=publishedClubForm(teamFormData,season,standingsData.find(s=>s.team===leadTeam?.abbr));
           const completed=[...matchesData].filter(m=>m.completed).sort((a,b)=>(b.date||"").localeCompare(a.date||"")).slice(0,8);
@@ -1323,10 +1349,14 @@ function MLSAnalytics(){
               onPlayer={p=>setSel(p)} onTeam={ab=>{setExpandTeam(ab);setTeamLevel(1);goTab("teams");}} onMatchup={(h,a)=>openMatchup(h,a)}
               onCard={fx=>{const st={};standingsData.forEach(s=>{st[s.team]=s;});const teams=enrichedTeams.map(t=>{const s=st[t.abbr]||{};return{...t,pts:s.pts,w:s.w,dr:s.d,l:s.l};});cardMatchPreview({m:fx,teams,logos:teamLogos,matches:matchesData});}}/>
             :<FollowClubCTA onPick={setMyClub} isMobile={isMobile}/>;
-          const returning=season===CURRENT_SEASON&&cacheMeta?.season===season&&<HomeReturn key={season+":"+(myClub||"league")} season={season}
-            club={myClub} generated={cacheMeta.generated} matches={homeRegular.visitMatches} playoffs={playoffFeedReady?homePlayoffs:null} players={players}/>;
+          const verifiedClubFixtures=myClub?clubVisitFixtures(scoutCurrent?scoutIndex:null,myClub,scoutNow):null;
+          const clubUpdates=verifiedClubFixtures?{...verifiedClubFixtures,teamName:scoutTeamName(myClub),feedReady:season!==2026||playoffFeedReady,
+            scoutUrl:withSeason(scoutFixturePath(verifiedClubFixtures.next?.game),season),
+            onScout:evt=>openScout(evt,verifiedClubFixtures.next?.game)}:null;
+          const returning=!errMsg&&season===CURRENT_SEASON&&cacheMeta?.season===season&&<HomeReturn key={season+":"+(myClub||"league")} season={season}
+            club={myClub} generated={cacheMeta.generated} matches={homeRegular.visitMatches} playoffs={playoffFeedReady?homePlayoffs:null} players={players} clubInfo={clubUpdates} compact={isMobile}/>;
           return <div style={{maxWidth:1200,margin:"0 auto",padding:"0 24px",animation:"fadeUp .4s ease"}}>
-            {isMobile&&season===CURRENT_SEASON&&<MobileMyClub key={myClub||"no-club"} abbr={myClub} homeRegular={homeRegular} playoffGames={homePlayoffs} playoffFeedReady={playoffFeedReady} logos={teamLogos} onPick={setMyClub}>{clubDesk}</MobileMyClub>}
+            {isMobile&&season===CURRENT_SEASON&&<MobileMyClub key={myClub||"no-club"} abbr={myClub} homeRegular={homeRegular} playoffGames={homePlayoffs} playoffFeedReady={season!==2026||playoffFeedReady} verifiedFixtures={verifiedClubFixtures} updates={myClub?returning:null} logos={teamLogos} onPick={setMyClub}>{clubDesk}</MobileMyClub>}
             {!isMobile&&season===CURRENT_SEASON&&wireItems.length>0&&<div style={{display:"flex",alignItems:"center",overflow:"hidden",border:`1px solid ${T.border}`,borderTop:"none",marginBottom:28,background:T.surface}}>
               <span style={{flex:"none",fontFamily:T.mono,fontSize:11.5,fontWeight:700,letterSpacing:"0.2em",color:T.bg,background:T.ink,padding:"7px 14px 6px"}}>THE WIRE</span>
               <div className="wire-track" style={{flex:1,overflow:"hidden",whiteSpace:"nowrap"}}>
@@ -1335,7 +1365,7 @@ function MLSAnalytics(){
                 </div>
               </div>
             </div>}
-            {returning}
+            {(!isMobile||!myClub)&&returning}
             {leadPending&&<div role="status" aria-label="Loading the lead" style={{minHeight:isMobile?110:130,padding:"16px 14px",background:T.surface,border:`1px solid ${T.border}`,borderTop:`2px solid ${T.ink}`}}>
               <div style={kicker}>The Lead</div><p style={{fontFamily:T.serif,fontSize:14,marginTop:7,color:T.textDim}}>Preparing today’s lead story…</p>
             </div>}
@@ -1369,31 +1399,56 @@ function MLSAnalytics(){
                 {leadArticle?.key==="golden-boot"&&<a href="/leaders" style={{display:"inline-block",background:T.ink,color:T.bg,padding:"12px 16px",fontFamily:T.mono,fontWeight:700,fontSize:12,textDecoration:"none"}}>See Scoring Leaders</a>}
               </div>
               {showClubPortrait&&<div style={{position:"relative",justifySelf:isMobile?"center":"end",width:"100%",maxWidth:330}}>
-                <div className="stamp-strike" style={{position:"absolute",top:16,right:isMobile?4:-10,zIndex:3,fontFamily:T.mono,fontWeight:700,color:T.accent,border:`3px solid ${T.accent}`,padding:"7px 13px 5px",textAlign:"center",background:"rgba(225,205,172,.85)"}}>
+                {Number.isFinite(clubHeroPlayer.overall)&&<div className="stamp-strike" style={{position:"absolute",top:16,right:isMobile?4:-10,zIndex:3,fontFamily:T.mono,fontWeight:700,color:T.accent,border:`3px solid ${T.accent}`,padding:"7px 13px 5px",textAlign:"center",background:"rgba(225,205,172,.85)"}}>
                   <span style={{fontSize:30,letterSpacing:"-0.02em",display:"block"}}>{clubHeroPlayer.overall}</span>
                   <span style={{fontSize:10,letterSpacing:"0.24em",display:"block",marginTop:3}}>INDEX GRADE</span>
-                </div>
-                <div onClick={()=>setSel(clubHeroPlayer)} style={{aspectRatio:"4/4.6",overflow:"hidden",border:`3px solid ${T.ink}`,boxShadow:`0 0 0 4px ${T.bg}, 0 0 0 5px ${T.ink}`,position:"relative",background:T.card,cursor:"pointer"}}>
+                </div>}
+                <button type="button" aria-label={"View "+clubHeroPlayer.name+"’s player profile"} onClick={()=>setSel(clubHeroPlayer)} style={{width:"100%",display:"block",textAlign:"left",padding:0,aspectRatio:"4/4.6",overflow:"hidden",border:`3px solid ${T.ink}`,boxShadow:`0 0 0 4px ${T.bg}, 0 0 0 5px ${T.ink}`,position:"relative",background:T.card,cursor:"pointer"}}>
                   {(clubHeroPlayer.localHeadshot||clubHeroPlayer.headshot)&&<img src={clubHeroPlayer.localHeadshot||clubHeroPlayer.headshot} alt={clubHeroPlayer.name} style={{width:"100%",height:"100%",objectFit:"cover",objectPosition:"top",filter:"grayscale(.85) sepia(.4) contrast(1.12) brightness(1.02)"}} onError={e=>{e.target.style.display="none";}}/>}
                   <div style={{position:"absolute",inset:0,backgroundImage:"radial-gradient(circle, rgba(35,31,25,.5) 1px, transparent 1.5px)",backgroundSize:"4px 4px",mixBlendMode:"overlay",pointerEvents:"none"}}></div>
                   <div style={{position:"absolute",left:0,right:0,bottom:0,background:"linear-gradient(transparent, rgba(35,31,25,.78))",padding:"26px 14px 10px"}}>
                     <div style={{fontFamily:T.display,fontWeight:900,fontSize:20,color:"#E8DCC0",lineHeight:1.05}}>{clubHeroPlayer.name}</div>
-                    <div style={{fontFamily:T.mono,fontSize:11,letterSpacing:"0.16em",textTransform:"uppercase",color:"#C9BA97",marginTop:4}}>{clubHeroPlayer.position} {"\u00b7"} {tname(clubHeroPlayer.team)} {"\u00b7"} Club&apos;s Top Grade</div>
+                    <div style={{fontFamily:T.mono,fontSize:11,letterSpacing:"0.16em",textTransform:"uppercase",color:"#C9BA97",marginTop:4}}>{clubHeroPlayer.position} {"\u00b7"} {tname(clubHeroPlayer.team)} {"\u00b7"} {leadArticle?"Story spotlight":"Club’s Top Grade"}</div>
                   </div>
-                </div>
+                </button>
               </div>}
             </article>}
             {isMobile&&season===CURRENT_SEASON&&<CompactWire items={wireItems}/>}
+            {isMobile&&season===CURRENT_SEASON&&<HomeFanDesk
+              xiHref={ROUTE_PATHS.xi} debateHref={ROUTE_PATHS.debate}
+              scoutHref={withSeason(scoutFixturePath(nextClubScout),season)} recapHref={ROUTE_PATHS.scout+"#weekly-pick-recap"}
+              compareHref={ROUTE_PATHS.compare}
+              scoutDescription={nextClubScout
+                ?scoutTeamName(nextClubScout.home)+" vs "+scoutTeamName(nextClubScout.away)+" · "+fmtETTime(nextClubScout.date)
+                :myClub?"No confirmed kickoff for "+scoutTeamName(myClub)+". Browse MLS matchups."
+                :"Check upcoming MLS fixtures and make a pick."}
+              onXI={e=>{if(!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey){e.preventDefault();goTab("xi");}}}
+              onDebate={e=>{if(!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey){e.preventDefault();goTab("debate");}}}
+              onScout={e=>openScout(e,nextClubScout)}
+              onCompare={e=>{if(!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey){e.preventDefault();goTab("compare");}}}/>}
             {season===CURRENT_SEASON&&<PlayerWatchlist watchlist={watchlist} onPlayer={setSel} onBrowse={()=>goTab("players")}/>}
-            {season===CURRENT_SEASON&&<section aria-label="Opponent Scout preview" style={{border:`1px solid ${T.border}`,borderLeft:`3px solid ${T.accent}`,background:T.surface,padding:"9px 12px",margin:"0 0 16px",display:"flex",flexWrap:"wrap",gap:8,alignItems:"center",justifyContent:"space-between"}}>
+            {!isMobile&&season===CURRENT_SEASON&&<section aria-label="Opponent Scout preview" style={{border:`1px solid ${T.border}`,borderLeft:`3px solid ${T.accent}`,background:T.surface,padding:"9px 12px",margin:"0 0 16px",display:"flex",flexWrap:"wrap",gap:8,alignItems:"center",justifyContent:"space-between"}}>
               <div style={{minWidth:0}}><h2 style={{fontFamily:T.display,fontSize:18,color:T.ink}}>Opponent Scout</h2>
                 <p style={{fontFamily:T.sans,fontSize:12,color:T.textDim}}>{nextClubScout
                   ?scoutTeamName(nextClubScout.home)+" vs "+scoutTeamName(nextClubScout.away)+" · "+fmtETTime(nextClubScout.date)
                   :myClub?"No confirmed upcoming match for "+scoutTeamName(myClub)+". Browse the league’s confirmed fixtures."
                   :"Scout confirmed MLS matchups and make your own pick."}</p></div>
               <a href={withSeason(scoutFixturePath(nextClubScout),season)} onClick={e=>openScout(e,nextClubScout)} style={{display:"inline-flex",alignItems:"center",minHeight:44,padding:"0 10px",background:T.ink,color:T.bg,textDecoration:"none",fontFamily:T.sans,fontSize:12,fontWeight:700}}>Open Opponent Scout →</a>
+              <a href={ROUTE_PATHS.scout+"#weekly-pick-recap"} style={{color:T.ink,fontFamily:T.sans,fontSize:13,fontWeight:700,minHeight:44,display:"inline-flex",alignItems:"center"}}>Weekly Pick Recap</a>
             </section>}
-            {season===CURRENT_SEASON&&<section aria-label="Who starts debate" style={{display:"flex",alignItems:"center",justifyContent:"space-between",flexWrap:"wrap",gap:8,padding:"9px 12px",margin:"0 0 16px",background:T.surface,border:`1px solid ${T.border}`,borderLeft:`3px solid ${T.accent}`}}>
+            {!isMobile&&season===CURRENT_SEASON&&<section aria-label="Build Your XI" style={{display:"flex",alignItems:"center",justifyContent:"space-between",flexWrap:"wrap",gap:8,padding:"9px 12px",margin:"0 0 16px",background:T.surface,border:`1px solid ${T.border}`,borderLeft:`3px solid ${T.accent}`}}>
+              <div style={{minWidth:0}}><h2 style={{fontFamily:T.display,fontSize:18,color:T.ink}}>Build Your XI</h2>
+                <p style={{fontFamily:T.sans,fontSize:13,color:T.textDim}}>Pick eleven MLS players and challenge a friend to build their own.</p></div>
+              <a href={ROUTE_PATHS.xi} onClick={e=>{if(!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey){e.preventDefault();goTab("xi");}}}
+                style={{display:"inline-flex",alignItems:"center",minHeight:44,padding:"0 10px",background:T.ink,color:T.bg,textDecoration:"none",fontFamily:T.sans,fontSize:13,fontWeight:700}}>Build a lineup</a>
+            </section>}
+            {!isMobile&&season===CURRENT_SEASON&&<section aria-label="Club Debate of the Week" style={{display:"flex",alignItems:"center",justifyContent:"space-between",flexWrap:"wrap",gap:8,padding:"9px 12px",margin:"0 0 16px",background:T.surface,border:`1px solid ${T.border}`,borderLeft:`3px solid ${T.accent}`}}>
+              <div style={{minWidth:0}}><h2 style={{fontFamily:T.display,fontSize:18,color:T.ink}}>Club Debate of the Week</h2>
+                <p style={{fontFamily:T.sans,fontSize:13,color:T.textDim}}>Compare two players from your club and make your case.</p></div>
+              <a href={ROUTE_PATHS.debate} onClick={e=>{if(!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey){e.preventDefault();goTab("debate");}}}
+                style={{display:"inline-flex",alignItems:"center",minHeight:44,padding:"0 10px",background:T.ink,color:T.bg,textDecoration:"none",fontFamily:T.sans,fontSize:13,fontWeight:700}}>Join the debate</a>
+            </section>}
+            {!isMobile&&season===CURRENT_SEASON&&<section aria-label="Who starts debate" style={{display:"flex",alignItems:"center",justifyContent:"space-between",flexWrap:"wrap",gap:8,padding:"9px 12px",margin:"0 0 16px",background:T.surface,border:`1px solid ${T.border}`,borderLeft:`3px solid ${T.accent}`}}>
               <div style={{minWidth:0}}><h2 style={{fontFamily:T.display,fontSize:18,color:T.ink}}>Who starts?</h2>
                 <p style={{fontFamily:T.sans,fontSize:12,color:T.textDim}}>Two players. One spot. Share your pick.</p></div>
               <a href={ROUTE_PATHS.compare} onClick={e=>{if(!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey){e.preventDefault();goTab("compare");}}}
@@ -3176,6 +3231,10 @@ function MLSAnalytics(){
         {tab==="playoffs"&&<PlayoffsView logos={teamLogos} viewingSeason={season}/>}
         {!loading&&["matchups","playoffs"].includes(tab)&&season===CURRENT_SEASON&&<p style={{maxWidth:980,margin:"12px auto",fontFamily:T.sans,fontSize:13}}>
           <a href={withSeason(ROUTE_PATHS.scout,season)} onClick={e=>openScout(e,null)} style={{color:T.accent,fontWeight:700}}>Opponent Scout: confirmed matchups and fan picks →</a></p>}
+        {!loading&&!errMsg&&cacheMeta?.season===season&&tab==="xi"&&<BuildYourXI key={season+":"+xiSearch} players={players} season={season} currentSeason={CURRENT_SEASON} search={xiSearch}/>}
+        {!loading&&!errMsg&&cacheMeta?.season===season&&tab==="debate"&&<ClubDebate players={players} season={season} currentSeason={CURRENT_SEASON}
+          generated={cacheMeta?.generated} club={myClub} search={debateSearch}
+          previewOrigin={window.location.origin==="https://usfi-fan-features-preview.czar-of-silly.chatgpt.site"?window.location.origin:undefined}/>}
         {!loading&&tab==="scout"&&<section style={{maxWidth:960,margin:"0 auto"}}>
           <div style={{display:"flex",alignItems:"baseline",flexWrap:"wrap",gap:"4px 12px",marginBottom:10}}>
             <label htmlFor="scout-fixture" style={{fontFamily:T.sans,fontWeight:700,color:T.ink}}>Confirmed MLS fixtures</label>

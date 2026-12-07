@@ -104,7 +104,7 @@ test("current-season-only modules are gated on the selected season", () => {
   assert.match(app, /\{season!==CURRENT_SEASON&&<div role="note"/, "archive notice shown for historical seasons");
   assert.match(app, /!isMobile&&season===CURRENT_SEASON&&wireItems\.length>0&&/, "desktop wire gated to the current season");
   assert.match(app, /isMobile&&season===CURRENT_SEASON&&<CompactWire/, "mobile wire gated to the current season");
-  assert.match(app, /const returning=season===CURRENT_SEASON&&cacheMeta\?\.season===season&&<HomeReturn/, "return card cannot appear in archives");
+  assert.match(app, /const returning=!errMsg&&season===CURRENT_SEASON&&cacheMeta\?\.season===season&&<HomeReturn/, "return card cannot appear in archives");
   assert.match(app, /DESK ROW: slate · movers ═══ \*\/\}\s*\{season===CURRENT_SEASON&&/, "fixture slate / movers gated to the current season");
 });
 

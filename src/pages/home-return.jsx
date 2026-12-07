@@ -2,14 +2,14 @@ import { useEffect, useMemo, useState } from "../ui/runtime.jsx";
 import { T } from "../theme.mjs";
 import { fmtETTime } from "../util/format.mjs";
 import { playoffScoreLine } from "../data/home-fixtures.mjs";
-import { changesSinceVisit, visitScope, visitSnapshot } from "../data/return-visit.mjs";
+import { changesSinceVisit, clubGradeMover, visitScope, visitSnapshot } from "../data/return-visit.mjs";
 
 function read(key) {
   try { return JSON.parse(window.localStorage.getItem(key) || "null"); }
   catch { return null; }
 }
 
-export function HomeReturn({ season, club, generated, matches, playoffs, players }) {
+export function HomeReturn({ season, club, generated, matches, playoffs, players, clubInfo, compact = false }) {
   const [key] = useState(() => visitScope(season, club));
   const [previous] = useState(() => read(key));
   const snapshot = useMemo(() => visitSnapshot({ season, club, generated, matches, playoffs, players }),
@@ -18,11 +18,31 @@ export function HomeReturn({ season, club, generated, matches, playoffs, players
     if (!snapshot) return;
     // Keep the last successful playoff comparison point if the optional feed is down.
     const saved = read(key);
+    if (Date.parse(saved?.generated) > Date.parse(snapshot.generated)) return;
     const next = snapshot.playoffs === null && Array.isArray(saved?.playoffs)
       ? { ...snapshot, playoffs: saved.playoffs } : snapshot;
     try { window.localStorage.setItem(key, JSON.stringify(next)); }
     catch { /* Private browsing or full storage: the page works without a baseline. */ }
   }, [key, snapshot]);
+  if (club && clubInfo) {
+    const mover = clubGradeMover(previous, snapshot);
+    const { last, next, teamName, feedReady, scoutUrl, onScout } = clubInfo;
+    const label = {fontFamily:T.mono,fontWeight:700,fontSize:11,color:T.accent};
+    const detail = {fontFamily:T.sans,fontSize:13,lineHeight:1.45,color:T.text,overflowWrap:"anywhere",minWidth:0};
+    const grade = mover && <p style={detail}><strong style={label}>Biggest grade move:</strong>{" "}
+      <span className="home-update-highlight" style={{"--home-update-tint":T.accent+"30"}}>{mover.name} · {mover.old} → {mover.grade} ({mover.delta > 0 ? "+" : ""}{mover.delta})</span>
+    </p>;
+    if (compact) return grade ? <div aria-label="What changed for My Club" style={{borderTop:`1px solid ${T.borderLt}`,padding:"7px 9px"}}>{grade}</div> : null;
+    return <section aria-labelledby="return-visit-title" style={{border:`1px solid ${T.border}`,borderLeft:`3px solid ${T.accent}`,background:T.surface,padding:"10px 12px",margin:"10px 0 12px",minWidth:0}}>
+      <h2 id="return-visit-title" style={{fontFamily:T.display,fontSize:18,color:T.ink,marginBottom:5}}>What changed for {teamName}</h2>
+      <div style={{display:"flex",flexWrap:"wrap",gap:"6px 22px"}}>
+        <p style={detail}><strong style={label}>Latest {last?.phase ?? "verified"} result:</strong>{" "}{last ? playoffScoreLine(last.game) : "No verified result available"}</p>
+        <p style={detail}><strong style={label}>Next confirmed matchup:</strong>{" "}{next ? <a style={{color:T.ink}} href={scoutUrl} onClick={onScout}>{next.game.home} vs {next.game.away} · {fmtETTime(next.game.date)}</a> : feedReady ? "None on the schedule" : "No verified kickoff yet"}</p>
+        {grade}
+      </div>
+      {!mover && <p style={{...detail,marginTop:5,color:T.textDim}}>{previous ? "No comparable grade move of 3 points or more since your last visit." : "Grade changes will appear after your first visit and a ratings refresh."}</p>}
+    </section>;
+  }
   const changes = changesSinceVisit(previous, snapshot);
   if (!changes.length) return null;
   const copy = row => {

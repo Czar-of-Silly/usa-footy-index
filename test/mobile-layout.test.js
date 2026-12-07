@@ -31,3 +31,24 @@ test("known aliases still resolve; unknown and malformed routes do not silently 
   assert.equal(decodeRouteSegment("%E0%A4%A"),null);
   assert.equal(decodeRouteSegment("leo%2Dmessi"),"leo-messi");
 });
+
+test("one compact current-season Fan Desk follows The Lead on mobile without desktop CTA duplicates",()=>{
+  const app=source("src/app.jsx"),desk=source("src/pages/home-fan-desk.jsx");
+  assert.match(app,/isMobile&&season===CURRENT_SEASON&&<HomeFanDesk/);
+  assert.ok(app.indexOf('className="home-lead-story"')<app.indexOf("<HomeFanDesk"));
+  for(const title of ["Opponent Scout preview","Build Your XI","Club Debate of the Week","Who starts debate"]){
+    assert.ok(app.includes('!isMobile&&season===CURRENT_SEASON&&<section aria-label="'+title+'"'));
+  }
+  for(const destination of ["xiHref","debateHref","scoutHref","recapHref","compareHref"]){
+    assert.match(desk,new RegExp(destination));
+  }
+  assert.match(desk,/aria-labelledby="home-fan-desk-title"/);
+  assert.match(desk,/minHeight:48/);
+});
+
+test("a historical Opponent Scout matchup distinguishes verified and closed states",()=>{
+  const scout=source("src/pages/opponent-scout.jsx");
+  assert.match(scout,/isFinal\?"Verified final":kickoffPassed\?"Kickoff passed"/);
+  assert.match(scout,/\{canPick&&<div role="group" aria-label=\{pickHeading\}/);
+  assert.match(scout,/!chosen&&!canPick&&<p style=\{note\}>Picks are closed for this match/);
+});

@@ -32,6 +32,8 @@ const SECTIONS = {
   "/playoffs": ["MLS Cup Playoffs", "MLS postseason results by round, best-of-three series and playoff format previews for the 2027 Sprint and 2027–28 seasons."],
   "/matchups": ["MLS Matchups \u2014 Every Fixture, Previewed", "Every upcoming MLS fixture with team grade, points, last-five form, key player battles and a clearly labelled Index lean."],
   "/opponent-scout": ["Opponent Scout", "Scout verified MLS matchups, explore regular-season form and share your own fixture pick."],
+  "/build-your-xi": ["Build Your XI", "Pick a formation, choose eleven MLS players from the selected season, and share your lineup."],
+  "/club-debate": ["Club Debate of the Week", "Compare two MLS club players using the same season numbers, make your pick, and share your case."],
   "/methodology": ["Methodology & Data Status \u2014 How the Index Works", "How USA Footy Index grades MLS players: per-90 rates, shrinkage, percentile ranks, position weights, the 42\u201399 scale, team grade vs table vs power rank, sources, update schedule and limitations."],
   "/data-status": "/methodology", "/about-the-index": "/methodology",
 };

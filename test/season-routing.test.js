@@ -130,12 +130,12 @@ test("the canonical list and the caches on disk agree", () => {
 // ── navigation consistency across the app ──────────────────────────────────
 test("the season is applied through one wrapper, so no route can forget it", () => {
   const s = app();
-  assert.match(s, /return withSeason\(base,season,\{current:CURRENT_SEASON\}\);/, "currentUrl wraps every route");
+  assert.match(s, /return withSeason\(base,season,\{current:\(\(tab==="xi"&&xiSearch\)\|\|\(tab==="debate"&&debateSearch\)\)\?null:CURRENT_SEASON\}\);/, "currentUrl wraps every route and shared XIs and club debates keep their explicit season");
   // 6C.1: applyRoute now reads through the classifying parser (same single parser, richer result),
   // so it can tell a clean URL from one naming a season we do not hold.
   assert.match(s, /const seasonParam=classifySeasonParam\(loc\.search\|\|""/, "applyRoute reads the season back");
   assert.match(s, /const wantSeason=seasonParam\.season;/, "and uses the season it resolved to");
-  const sync = s.match(/\/\/ state → URL, title, canonical[\s\S]*?const u=currentUrl\(\);[\s\S]*?\},\[([^\]]+)\]\);/);
+  const sync = s.match(/\/\/ state → URL, title, canonical[\s\S]*?const canonical=currentUrl\(\);[\s\S]*?\},\[([^\]]+)\]\);/);
   assert.ok(sync, "the URL sync effect calls the shared currentUrl wrapper");
   const dependencies = sync[1].split(",").map(token => token.trim());
   assert.ok(dependencies.includes("season"), "a season change re-syncs the URL");

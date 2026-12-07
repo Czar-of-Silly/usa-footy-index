@@ -1,4 +1,9 @@
 import { useEffect, useMemo, useState } from "../ui/runtime.jsx";
+import { ShareActions } from "../components/share-actions.jsx";
+import { renderPlayerStockCard, signedMove, stockWatchDate, stockWatchMinutes } from "../cards/player-stock-watch.jsx";
+import { withSeason } from "../analytics/archive.mjs";
+import { playerSlugIndex } from "../routing/routes.mjs";
+import { verifiedPlayerPath } from "../routing/social-routes.mjs";
 import { T } from "../theme.mjs";
 import { WATCHLIST_KEY, WATCHLIST_LIMIT, advanceWatchlist, decodeWatchlist, encodeWatchlist,
   watchlistIndex, watchlistRows, watchlistSelection } from "../data/player-watchlist.mjs";
@@ -13,6 +18,7 @@ export function usePlayerWatchlist({players, season, cacheMeta, currentSeason}) 
   const [entries, setEntries] = useState(initial.entries);
   const [storageAvailable, setStorageAvailable] = useState(initial.available);
   const index = useMemo(() => watchlistIndex(players,season),[players,season]);
+  const slugIndex = useMemo(() => playerSlugIndex(players || []),[players]);
   const active = season === currentSeason && players?.length && cacheMeta?.season === season;
   useEffect(() => {
     if (active) setEntries(old => advanceWatchlist(old,index,cacheMeta,season));
@@ -29,6 +35,10 @@ export function usePlayerWatchlist({players, season, cacheMeta, currentSeason}) 
   const selection = player => watchlistSelection(player,entries,index,season);
   return {
     rows, storageAvailable,
+    stockPlayerUrl(player) {
+      const path=verifiedPlayerPath(player,slugIndex);
+      return path ? withSeason(path,season,{current:null}) : null;
+    },
     isSaved: player => !!selection(player).entry,
     canSave: player => selection(player).canSave,
     toggle(player) {
@@ -95,6 +105,7 @@ export function PlayerWatchlist({watchlist,onPlayer,onBrowse}) {
             </div>
             <button type="button" aria-label={`Remove ${row.name} from watchlist`} title="Remove from watchlist"
               onClick={()=>watchlist.remove(row.id)} style={{...lineButton,border:0,width:44,padding:0,fontSize:17,color:T.accent}}><span aria-hidden="true">★</span></button>
+            {row.stockMove&&<StockWatchShare name={row.name} club={row.club} move={row.stockMove} url={watchlist.stockPlayerUrl?.(row.player)}/>}
           </li>;
         })}
       </ul>
@@ -103,4 +114,13 @@ export function PlayerWatchlist({watchlist,onPlayer,onBrowse}) {
     </>}
     {!watchlist.storageAvailable&&<p role="status" style={{fontFamily:T.sans,fontSize:11,color:T.textDim,marginTop:6}}>Your browser can’t save this list. Changes only last until you reload.</p>}
   </section>;
+}
+
+function StockWatchShare({name,club,move,url}) {
+  const text=`${name}: ${move.from.grade} to ${move.to.grade} (${signedMove(move.delta)}) in the ${move.season} USA Footy Index. ${stockWatchDate(move.from.generated)}: ${stockWatchMinutes(move.from.minutes)}. ${stockWatchDate(move.to.generated)}: ${stockWatchMinutes(move.to.minutes)}.`;
+  return <div aria-label={`Player Stock Watch: ${name}`} style={{gridColumn:"1 / -1",minWidth:0,padding:"0 0 8px"}}>
+    <ShareActions url={url} title={`${name} · Player Stock Watch`} text={text} label="Share grade move"
+      filename={name+" stock watch "+move.season}
+      imageKey={JSON.stringify(move)} makeImage={()=>renderPlayerStockCard({name,club,move})}/>
+  </div>;
 }

@@ -59,7 +59,7 @@ test("verified finals cannot cross seasons, competitions, fixture identities, or
 test("refuses unsuitable fixture and handles denied or malformed local storage",async()=>{
   const a=await api;
   for(const malformed of [{...base,date:"2026-12-12"},{...base,away:"CLB"},{...base,id:null},
-    {...base,cancelled:true},{...base,inProgress:true},{...base,completed:true}]) {
+    {...base,cancelled:true},{...base,status:"Postponed"},{...base,status:"Cancelled"},{...base,inProgress:true},{...base,completed:true}]) {
     assert.equal(a.scoutSavePick(2026,malformed,"draw",before,"home"),null);
   }
   assert.equal(a.writeScoutPick(null,2026,base,"draw",before,null).status,"unavailable");

@@ -18,7 +18,7 @@ export function scoutChoices(f) {
 }
 export function scoutCanPick(season,f,now,previous) {
   const kickoff=kickoffOf(f?.date), key=scoutIdentity(season,f);
-  return Boolean(key&&scoutChoices(f).length&&!f.completed&&!f.inProgress&&!f.cancelled&&
+  return Boolean(key&&scoutChoices(f).length&&!f.completed&&!f.inProgress&&!f.cancelled&&!/postpon|cancel|abandon|suspend/i.test(f.status||"")&&
     Number.isFinite(now)&&Number.isFinite(kickoff)&&now<kickoff&&
     (!previous||(previous.key===key&&now<kickoffOf(previous.date)&&now>=previous.savedAt)));
 }

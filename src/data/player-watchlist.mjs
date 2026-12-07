@@ -6,6 +6,7 @@ const validKey = /^(?:asa|(?:sportec|opta):\d{4}):[a-z0-9_-]{1,96}$/i;
 const cleanId = v => ["string","number"].includes(typeof v) && /^[a-z0-9_-]{1,96}$/i.test(String(v)) ? String(v) : null;
 const cleanName = value => typeof value === "string" && value.trim() ? value.trim().slice(0, 150) : null;
 const validGrade = value => Number.isFinite(value) && value >= 0 && value <= 100;
+const validMinutes = value => Number.isSafeInteger(value) && value >= 450;
 const date = value => typeof value === "string" ? Date.parse(value) : NaN;
 
 export function watchPlayerKeys(player, season) {
@@ -24,7 +25,15 @@ function readPoint(value) {
       typeof value.method !== "string" || !value.method || value.method.length > 120 ||
       (value.grade !== null && !validGrade(value.grade))) return null;
   const delta = Number.isInteger(value.delta) && Math.abs(value.delta) < 100 && value.delta !== 0 ? value.delta : null;
-  return { generated:value.generated, season:value.season, method:value.method, grade:value.grade, delta:value.grade === null ? null : delta };
+  const minutes = validMinutes(value.minutes) && value.grade !== null ? value.minutes : null;
+  const from = value.from;
+  const previous = minutes !== null && delta !== null && from && validMinutes(from.minutes) &&
+    from.minutes <= minutes && Number.isInteger(from.grade) && validGrade(from.grade) &&
+    value.grade - from.grade === delta && date(from.generated) < date(value.generated) &&
+    from.season === value.season && from.method === value.method
+    ? { generated:from.generated, season:from.season, method:from.method, grade:from.grade, minutes:from.minutes } : null;
+  return { generated:value.generated, season:value.season, method:value.method, grade:value.grade,
+    delta:value.grade === null ? null : delta, minutes, from:previous };
 }
 
 export function decodeWatchlist(raw) {
@@ -101,15 +110,20 @@ function comparisonGrade(row) {
 
 function advance(point, meta, row) {
   const grade = comparisonGrade(row);
+  const minutes = grade !== null && validMinutes(row.mins) ? row.mins : null;
   const sameSeason = point?.season === meta.season;
   if (sameSeason && date(meta.generated) < date(point.generated)) return point;
   // Same refresh may have editorial/coverage corrections. Do not report those as performance moves.
   if (sameSeason && meta.generated === point.generated && meta.method === point.method) {
-    return point.grade === grade ? point : {...meta, grade, delta:null};
+    if (point.grade !== grade || (point.minutes != null && point.minutes !== minutes))
+      return {...meta, grade, delta:null, minutes, from:null};
+    return (point.minutes ?? null) === minutes ? point : {...meta, grade, delta:point.delta, minutes, from:null};
   }
   const delta = sameSeason && point.method === meta.method && Number.isFinite(point.grade) && grade !== null &&
     date(meta.generated) > date(point.generated) ? grade - point.grade : null;
-  return {...meta, grade, delta:delta || null};
+  const from = delta && minutes !== null && validMinutes(point?.minutes) && point.minutes <= minutes
+    ? {generated:point.generated,season:point.season,method:point.method,grade:point.grade,minutes:point.minutes} : null;
+  return {...meta, grade, delta:delta || null, minutes, from};
 }
 
 export function advanceWatchlist(entries, index, cacheMeta, season) {
@@ -141,7 +155,14 @@ export function watchlistRows(entries, index, cacheMeta, season) {
     const point = meta && advance(entry.point,meta,player);
     const delta = point && point.season === season && point.generated === meta.generated && point.method === meta.method
       ? point.delta : null;
-    return {id:entry.id, name:cleanName(player?.name) || entry.name, player, grade, delta,
+    // Only captured comparisons travel on the card. Legacy storage can retain its
+    // private delta label but never invent previous dates or minutes for sharing.
+    const verified = delta !== null ? readPoint(point) : null;
+    const stockMove = verified?.from && verified.minutes === player?.mins && verified.grade === grade
+      ? { season, delta,
+          from:{ generated:verified.from.generated, grade:verified.from.grade, minutes:verified.from.minutes },
+          to:{ generated:verified.generated, grade:verified.grade, minutes:verified.minutes } } : null;
+    return {id:entry.id, name:cleanName(player?.name) || entry.name, player, grade, delta, stockMove,
       provisional:grade !== null && player.mins < 450,
       club:player?.rosterConfirmed === true && !player.departed ? (player.teamName || player.team || null) : null,
       departed:player?.departed === true,
