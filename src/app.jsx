@@ -21,6 +21,7 @@ import { preparePlayerForGrading, validatePlayer } from "./grading/prepare-playe
 import { AskDesk } from "./pages/ask.jsx";
 import { FixtureDifficulty } from "./pages/fixture-difficulty.jsx";
 import { CompactWire, HomeReturn } from "./pages/home-return.jsx";
+import { usePlayerWatchlist, PlayerWatchlist, PlayerSaveButton } from "./pages/player-watchlist.jsx";
 import { HomePlayoffSlate } from "./pages/home-playoff-slate.jsx";
 import { MatchupView } from "./pages/matchup.jsx";
 import { PlayoffsView } from "./pages/playoffs.jsx";
@@ -121,6 +122,7 @@ function MLSAnalytics(){
   const[matchesData,setMatchesData]=useState([]);
   const[articles,setArticles]=useState([]);
   const[cacheMeta,setCacheMeta]=useState(null);
+  const watchlist=usePlayerWatchlist({players,season,cacheMeta:loading||errMsg?null:cacheMeta,currentSeason:CURRENT_SEASON});
   const[rankHistory,setRankHistory]=useState(null);
   const[teamFormData,setTeamFormData]=useState(undefined);
   const[regularSeasonResults,setRegularSeasonResults]=useState(null);
@@ -1244,8 +1246,7 @@ function MLSAnalytics(){
           const returning=season===CURRENT_SEASON&&cacheMeta?.season===season&&<HomeReturn key={season+":"+(myClub||"league")} season={season}
             club={myClub} generated={cacheMeta.generated} matches={homeRegular.visitMatches} playoffs={playoffFeedReady?homePlayoffs:null} players={players}/>;
           return <div style={{maxWidth:1200,margin:"0 auto",padding:"0 24px",animation:"fadeUp .4s ease"}}>
-            {isMobile&&season===CURRENT_SEASON&&<MobileMyClub key={myClub||"no-club"} abbr={myClub} homeRegular={homeRegular} playoffGames={homePlayoffs} onPick={setMyClub}>{clubDesk}</MobileMyClub>}
-            {isMobile&&season===CURRENT_SEASON&&<CompactWire items={wireItems}/>}
+            {isMobile&&season===CURRENT_SEASON&&<MobileMyClub key={myClub||"no-club"} abbr={myClub} homeRegular={homeRegular} playoffGames={homePlayoffs} playoffFeedReady={playoffFeedReady} logos={teamLogos} onPick={setMyClub}>{clubDesk}</MobileMyClub>}
             {!isMobile&&season===CURRENT_SEASON&&wireItems.length>0&&<div style={{display:"flex",alignItems:"center",overflow:"hidden",border:`1px solid ${T.border}`,borderTop:"none",marginBottom:28,background:T.surface}}>
               <span style={{flex:"none",fontFamily:T.mono,fontSize:11.5,fontWeight:700,letterSpacing:"0.2em",color:T.bg,background:T.ink,padding:"7px 14px 6px"}}>THE WIRE</span>
               <div className="wire-track" style={{flex:1,overflow:"hidden",whiteSpace:"nowrap"}}>
@@ -1296,6 +1297,8 @@ function MLSAnalytics(){
                 </div>
               </div>}
             </article>}
+            {isMobile&&season===CURRENT_SEASON&&<CompactWire items={wireItems}/>}
+            {season===CURRENT_SEASON&&<PlayerWatchlist watchlist={watchlist} onPlayer={setSel} onBrowse={()=>goTab("players")}/>}
             {/* ═══ HISTORICAL SEASON NOTICE (Phase 6A) ═══ */}
             {/* HISTORICAL_NOTICE: articles, the wire ticker, ranking history, pipeline status and the
                 fixture slate are all current-season data. When an archive season is selected we say so
@@ -3395,7 +3398,7 @@ function MLSAnalytics(){
         </div>
       </footer>
 
-      {sel&&<PlayerModal player={sel} onClose={()=>setSel(null)} onCompare={addCompare} isInCompare={comparePlayers.some(c=>c.id===sel.id)} allSeasons={ALL_SEASONS} currentSeason={CURRENT_SEASON} viewingSeason={season} gkCoverage={GK_COVERAGE} onDrillSeason={drillToSeason} canDrillSeason={canDrillSeason} pctRanks={pctRanks[sel.id]} history={playerHistory[sel.id]} formCurve={genFormCurve(sel)} seasonInfo={seasonRatings.ratings.find(r=>r.id===sel.id)||null} similarPlayers={findSimilar(sel.id)} onSelectPlayer={setSel} dark={dark}/>}
+      {sel&&<PlayerModal player={sel} saveButton={<PlayerSaveButton watchlist={watchlist} player={sel}/>} onClose={()=>setSel(null)} onCompare={addCompare} isInCompare={comparePlayers.some(c=>c.id===sel.id)} allSeasons={ALL_SEASONS} currentSeason={CURRENT_SEASON} viewingSeason={season} gkCoverage={GK_COVERAGE} onDrillSeason={drillToSeason} canDrillSeason={canDrillSeason} pctRanks={pctRanks[sel.id]} history={playerHistory[sel.id]} formCurve={genFormCurve(sel)} seasonInfo={seasonRatings.ratings.find(r=>r.id===sel.id)||null} similarPlayers={findSimilar(sel.id)} onSelectPlayer={setSel} dark={dark}/>}
     </div>
   );
 }

@@ -87,13 +87,51 @@ const mobile=props=>markupText(root.exports.MobileMyClub({abbr:"TOR",homeRegular
 
 test("mobile My Club shows Toronto's actual last league result and keeps Crew playoffs distinct", t => {
   t.mock.method(Date,"now",()=>Date.parse("2026-12-07T16:00Z"));
-  assert.match(mobile(),/Last regular-season result · PHI 4–1 TOR · Nov 7/);
+  assert.match(mobile(),/Last regular-season result PHI 4–1 TOR Nov 7/);
   assert.doesNotMatch(mobile(),/No confirmed match/);
-  assert.match(mobile({abbr:"CLB",homeRegular:useFeed({club:"CLB"})}),/Last playoff result · NE 2–1 CLB/);
-  assert.match(mobile({abbr:"NE",homeRegular:useFeed({club:"NE"})}),/Next playoff match · NE vs CLT/);
+  assert.match(mobile({abbr:"CLB",homeRegular:useFeed({club:"CLB"})}),/Last playoff result NE 2–1 CLB/);
+  const ne = mobile({abbr:"NE",homeRegular:useFeed({club:"NE"})});
+  assert.match(ne,/Last playoff result NE 2–1 CLB/);
+  assert.match(ne,/Next playoff match NE vs CLT Dec 12, 6:30 PM ET/);
   const newRegular={...scheduled,home:"TOR",date:"2026-12-08T22:00Z",phase:"regular"};
-  assert.match(mobile({homeRegular:useFeed({matches:[newRegular]})}),/Next regular-season match · TOR vs VAN/);
+  const tor = mobile({homeRegular:useFeed({matches:[newRegular]})});
+  assert.match(tor,/Last regular-season result PHI 4–1 TOR/);
+  assert.match(tor,/Next regular-season match TOR vs VAN Dec 8, 5:00 PM ET/);
   const absent=mobile({homeRegular:useFeed({ledger:null})});
   assert.match(absent,/No confirmed match on the schedule/);
   assert.doesNotMatch(absent,/PHI 4–1 TOR/);
+});
+
+test("mobile club card does not announce live, unconfirmed or placeholder games as a scheduled kickoff", t => {
+  const now = Date.parse("2026-12-07T16:00Z");
+  t.mock.method(Date,"now",()=>now);
+  const ne={...scheduled,id:"ne-next",home:"NE",away:"CLT",date:"2026-12-12T23:30Z"};
+  const irrelevant={...ne,id:"unrelated",home:"VAN",date:"2026-12-08T00:30Z"};
+  const cancelled={...ne,id:"cancelled",status:"Canceled",date:"2026-12-08T00:30Z"};
+  const pending={...ne,id:"awaiting",status:"TBD",date:"2026-12-08T00:30Z"};
+  const placeholder={...ne,id:"placeholder",away:"TBD",date:"2026-12-08T00:30Z"};
+  const live={...ne,id:"live",inProgress:true,date:"2026-12-07T15:55Z"};
+  const futureFinal={...completed,id:"future-final",date:"2026-12-08T00:30Z"};
+  const homeRegular={clubNext:{...futureFinal,completed:false,status:"Postponed"},clubLatest:[]};
+  const playoffGames=[irrelevant,cancelled,pending,placeholder,live,completed,futureFinal,ne];
+  assert.match(mobile({abbr:"NE",homeRegular,playoffGames}),/Last playoff result NE 2–1 CLB Dec 5.*Next playoff match NE vs CLT Dec 12/);
+  const missing=mobile({abbr:"NE",homeRegular,playoffGames:playoffGames.slice(0,-1),playoffFeedReady:false});
+  assert.match(missing,/No verified kickoff yet/);
+  assert.doesNotMatch(missing,/Next playoff match|Next regular-season match/);
+});
+
+test("mobile My Club uses the supplied crest and keeps details collapsed behind an accessible control", () => {
+  const logo="https://example.test/tor.svg";
+  const render=root.exports.MobileMyClub({abbr:"TOR",homeRegular:useFeed(),playoffGames:playoffs,logos:{TOR:logo},children:"Detailed club desk"});
+  const nodes=n=>Array.isArray(n)?n.flatMap(nodes):n&&typeof n==="object"?[n,...nodes(n.children)]:[];
+  const all=nodes(render), crest=all.find(n=>n.tag==="img"&&n.props?.src===logo), button=all.find(n=>n.props?.["aria-controls"]);
+  assert.equal(crest.props.alt,"");
+  assert.equal(crest.props.width,32);
+  assert.equal(typeof crest.props.onError,"function");
+  const fallback=nodes(root.exports.MobileMyClub({abbr:"TOR",homeRegular:useFeed(),playoffGames:[]}));
+  assert.ok(fallback.some(n=>n.props?.abbr==="TOR" && n.props.size===32));
+  assert.equal(button.props["aria-expanded"],false);
+  assert.equal(button.props.style.minHeight,44);
+  assert.equal(all.find(n=>n.props?.id===button.props["aria-controls"]).props.hidden,true);
+  assert.doesNotMatch(markupText(render),/Detailed club desk/);
 });
