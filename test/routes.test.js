@@ -55,6 +55,7 @@ test("edge metaFor: sections, aliases, players, teams, matchups, 404s", async ()
   const mu = mod.metaFor("/matchup/orl-v-atl", routes, "", null, { now: Date.parse("2026-09-09T00:00Z") }); assert.equal(mu.meta.url, "https://usfootyindex.com/matchup/atl-v-orl", "venue from fixture wins"); assert.equal(mu.meta.jsonld.startDate, "2026-09-09T23:30Z");
   assert.equal(mod.metaFor("/matchup/zzz-v-atl", routes).status, 404);
   assert.equal(mod.metaFor("/matchups", null).status, 200);
+  assert.equal(mod.metaFor("/opponent-scout", null, "?competition=playoffs&fixture=401938766&season=2026").status, 200);
   assert.equal(mod.metaFor("/not-a-page", null).status, 404);
 });
 
