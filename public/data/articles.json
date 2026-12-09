@@ -2,10 +2,10 @@
  {
   "key": "results",
   "kicker": "Matchday · Final scores",
-  "headline": "Playoff results · Dec 5",
-  "dek": "1 verified final score on Dec 5 (Eastern time).",
-  "body": "New England Revolution 2–1 Columbus Crew.",
-  "created": "2026-12-06T00:30:00.000Z",
+  "headline": "Playoff results · Dec 6",
+  "dek": "3 verified final scores on Dec 6 (Eastern time).",
+  "body": "Vancouver Whitecaps 4–2 San Jose Earthquakes. FC Dallas 0–2 St. Louis CITY SC. Charlotte FC 3–1 FC Cincinnati.",
+  "created": "2026-12-06T23:30:00.000Z",
   "status": "approved",
   "editorialSource": "verified-data",
   "season": 2026
@@ -16,7 +16,7 @@
   "headline": "3-way tie at 13 primary assists",
   "dek": "Albert Rusnák, Cristian Espinoza, and Evander share the lead with 13 regular-season primary assists.",
   "body": "Albert Rusnák (Seattle Sounders FC): 13; Cristian Espinoza (Nashville SC): 13; Evander (FC Cincinnati): 13. Only primary assists are counted. MLS headline totals can also include secondary assists.",
-  "created": "2026-12-06T19:03:51.196Z",
+  "created": "2026-12-09T20:58:39.341Z",
   "status": "approved",
   "editorialSource": "verified-data",
   "season": 2026
@@ -28,7 +28,7 @@
   "dek": "Leo Messi has 26 goals, 4 clear of Petar Musa.",
   "body": "Leo Messi has 26 goals, 4 clear of Petar Musa. The top totals in the season's MLS scoring table: Leo Messi (Inter Miami CF): 26; Petar Musa (FC Dallas): 22; Sam Surridge (Nashville SC): 21.",
   "status": "approved",
-  "created": "2026-12-06T19:03:51.196Z",
+  "created": "2026-12-09T20:58:39.341Z",
   "editorialSource": "verified-data",
   "season": 2026
  }
