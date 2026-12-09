@@ -36,7 +36,7 @@ function currentScoring(cache, year, id, asa) {
 
 // Match renamed players by canonical ID, not their spelling. Names are used only
 // to retain compatibility with older cache rows lacking a canonical ID.
-function retainMissingPlayers(current, previous) {
+function retainMissingPlayers(current, previous, historicalSalaryIds = new Set()) {
   const ids = new Set();
   const idlessNames = new Set();
   const allNames = new Set();
@@ -48,7 +48,8 @@ function retainMissingPlayers(current, previous) {
   current.forEach(observe);
   const retained = [];
   for (const p of previous) {
-    if (!p?.n || ((p.m || 0) < 1 && !p.departed && !p.missingRuns)) continue;
+    if (!p?.n || ((p.m || 0) < 1 && !p.departed && !p.missingRuns &&
+        !historicalSalaryIds.has(p.sportecId))) continue;
     if (p.sportecId ? ids.has(p.sportecId) || idlessNames.has(p.n) : allNames.has(p.n)) continue;
     observe(p);
     const missingRuns = (p.missingRuns || 0) + 1;
