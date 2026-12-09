@@ -7,6 +7,7 @@
 const fs = require("fs");
 const path = require("path");
 const { currentScoring, retainMissingPlayers, uniqueRosterPlayers } = require("./src/data/current-scoring.js");
+const { verifiedHistoricalSalaryIds } = require("./src/data/salary-identity.js");
 const { espnFixtureIndex, collectMlsMatchLogs, mergedMatchLog } = require("./src/data/mls-match-log.js");
 const { clubSeasonStats } = require("./src/data/club-season.js");
 const { verifiedSeasonMinutes, reconcileMatchGoals } = require("./src/data/match-evidence.js");
@@ -344,7 +345,14 @@ async function main() {
       if (Array.isArray(prev?.players) && prev.season === output.season) {
         priorRows=prev.players;
         const currentKeys = mlsRoster.map(p => ({ n:p.name, sportecId:p._mls.sportecId }));
-        retained = retainMissingPlayers(currentKeys, prev.players);
+        let acceptedGuide = null;
+        try {
+          acceptedGuide = JSON.parse(fs.readFileSync(path.join(path.dirname(prevPath), "salary-cache.json"), "utf8"));
+        } catch (e) {
+          console.warn("  [RETAIN] No readable accepted salary guide for zero-minute retention: " + e.message);
+        }
+        const historicalSalaryIds = verifiedHistoricalSalaryIds(prev, acceptedGuide, output.season);
+        retained = retainMissingPlayers(currentKeys, prev.players, historicalSalaryIds);
       }
     }
   } catch (e) { throw new Error("Cannot verify the prior snapshot: " + e.message); }
@@ -573,7 +581,8 @@ async function main() {
   // A player who vanishes from the roster feed stays in the cache so the
   // season record (leaders, races, history) keeps their stats. Two straight
   // missing runs are required before departed:true (feed blips happen).
-  // A missing roster never erases verified club contributions or a player profile.
+  // A first miss is already excluded from current rosters via missingRuns.
+  // Preserve verified club contributions and exact dated compensation records.
   for (const [index, player] of retained.entries()) {
     const current = currentScoring(mlsStatsCache, optaSeason.year, player.sportecId);
     const { fl, yc, rc, appearances } = currentDiscipline(mlsStatsCache, optaSeason.year, player.sportecId);

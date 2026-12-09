@@ -2,8 +2,8 @@ name: Update MLS Data
 on:
   schedule:
     # Mornings after MLS match days (UTC). 0,3,4,6 = Sun, Wed, Thu, Sat.
-    # MLS plays mostly Sat + Wed; this catches the morning after each.
-    - cron: '0 11 * * 0,3,4,6'
+    # Stay off the top of the hour, when GitHub Actions schedules can queue or drop.
+    - cron: '17 11 * * 0,3,4,6'
   workflow_dispatch:   # manual "Run workflow" button for playoffs / makeups / off-schedule games
 permissions:
   contents: write

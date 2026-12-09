@@ -135,4 +135,24 @@ function applySalaryGuide(cache, guide, roster) {
   return { matched, ambiguous, unknown:cache.players.length-matched, asOf };
 }
 
-module.exports = { applySalaryGuide, validatedGuideDate };
+// Permit a first-miss historical row without minutes only when the accepted
+// snapshot's same-season, dated MLSPA match reproduces exactly. No absent
+// roster spelling or alias is inferred from the salary guide.
+function verifiedHistoricalSalaryIds(previous, guide, season) {
+  const ids = new Set();
+  if (previous?.season !== season || !Array.isArray(previous.players)) return ids;
+  const date = validatedGuideDate(guide,season);
+  if (!date || previous.salaryGuide?.asOf !== date) return ids;
+  const candidate = {season,players:previous.players.map(p=>({...p}))};
+  applySalaryGuide(candidate,guide);
+  for (const [i, p] of previous.players.entries()) {
+    const exact = candidate.players[i];
+    if (/^MLS-OBJ-[A-Z0-9]+$/.test(p.sportecId || "") && p.salarySource === "MLSPA" &&
+        p.salaryAsOf === date && exact.salarySource === "MLSPA" &&
+        exact.baseSalary === p.baseSalary && exact.guaranteedComp === p.guaranteedComp)
+      ids.add(p.sportecId);
+  }
+  return ids;
+}
+
+module.exports = { applySalaryGuide, validatedGuideDate, verifiedHistoricalSalaryIds };
