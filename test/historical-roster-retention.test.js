@@ -46,3 +46,65 @@ test("a missing or cross-season guide, ambiguous full name, or unsupported amoun
   assert.equal(check({...previous,players:[{...previous.players[0],ids:{sportec:"MLS-OBJ-OTHER"}},previous.players[1]]},guide,2026).length,1);
   assert.equal(check({...previous,players:[{...previous.players[0],salarySource:null},previous.players[1]]},guide,2026).length,1);
 });
+
+const anungaId = "MLS-OBJ-0000EK";
+const acceptedAnunga = {
+  n:"Brian Anunga", t:"CIN", sportecId:anungaId, ids:{sportec:anungaId}, m:875,
+  salarySource:"MLSPA", salaryAsOf:date, baseSalary:250000, guaranteedComp:262500,
+};
+const anungaRow = {firstName:"Tah",lastName:"Anunga",club:"FC Cincinnati",baseSalary:250000,guaranteedComp:262500};
+const anungaGuide = players=>({ ...fixture().guide, players });
+const anungaSnapshot = players=>({season:2026,salaryGuide:{asOf:date},players});
+
+test("historical Anunga keeps his exact October compensation on first and second roster miss",()=>{
+  const guide = anungaGuide([anungaRow]);
+  const previous = anungaSnapshot([acceptedAnunga]);
+  const ids = verifiedHistoricalSalaryIds(previous,guide,2026);
+  assert.ok(ids.has(anungaId));
+  const first = retainMissingPlayers([],previous.players,ids)[0];
+  const next = anungaSnapshot([first]);
+  assert.equal(applySalaryGuide(next,guide,{players:[]}).matched,1);
+  assert.equal(first.guaranteedComp,262500);
+  assert.equal(first.missingRuns,1);
+  assert.equal(first.m,875);
+  const second = retainMissingPlayers([],next.players,ids)[0];
+  assert.equal(applySalaryGuide(anungaSnapshot([second]),guide,{players:[]}).matched,1);
+  assert.equal(second.departed,true);
+  assert.equal(second.missingRuns,2);
+  assert.equal(second.guaranteedComp,262500);
+});
+
+test("official full-name match provenance survives future roster misses without a hard-coded alias",()=>{
+  const id = "MLS-OBJ-EXAMPLE";
+  const profile = {n:"A. Example",t:"CIN",sportecId:id,ids:{sportec:id},m:0};
+  const guide = anungaGuide([{...anungaRow,firstName:"Ashley",lastName:"Example"}]);
+  const snapshot = anungaSnapshot([profile]);
+  const roster = {players:[{sportecId:id,clubAbbr:"CIN",firstName:"Ashley",lastName:"Example"}]};
+  assert.equal(applySalaryGuide(snapshot,guide,roster).matched,1);
+  assert.deepEqual(profile.salaryIdentity,{sportecId:id,club:"CIN",guideName:"ashley example"});
+  const ids = verifiedHistoricalSalaryIds(snapshot,guide,2026);
+  assert.ok(ids.has(id));
+  const [missing] = retainMissingPlayers([],snapshot.players,ids);
+  assert.equal(applySalaryGuide(anungaSnapshot([missing]),guide,{players:[]}).matched,1);
+  assert.equal(missing.guaranteedComp,262500);
+  assert.equal(missing.missingRuns,1);
+});
+
+test("historical alias refuses wrong club or ID, changed guide date or amounts, missing evidence, and collisions",()=>{
+  const old = {...acceptedAnunga,missingRuns:1};
+  const guide = anungaGuide([anungaRow]);
+  const match = (player, g=guide, rows=[])=>applySalaryGuide(anungaSnapshot([{...player}]),g,{players:rows}).matched;
+  assert.equal(match({...old,missingRuns:0}),0);
+  assert.equal(match({...old,salarySource:null}),0);
+  assert.equal(match({...old,sportecId:"MLS-OBJ-OTHER"}),0);
+  assert.equal(match({...old,salaryIdentity:{sportecId:anungaId,club:"NSH",guideName:"tah anunga"}}),0);
+  assert.equal(match({...old,salaryIdentity:{sportecId:"MLS-OBJ-OTHER",club:"CIN",guideName:"tah anunga"}}),0);
+  assert.equal(match(old,{...guide,asOfDate:"October 10, 2026"}),0);
+  assert.equal(match(old,anungaGuide([{...anungaRow,guaranteedComp:262501}])),0);
+  assert.equal(match(old,anungaGuide([{...anungaRow,club:"Nashville SC"}])),0);
+  assert.equal(match(old,anungaGuide([anungaRow,anungaRow])),0);
+  assert.equal(match(old,guide,[{sportecId:anungaId,clubAbbr:"NSH"}]),0);
+  const claimant = {n:"Tah Anunga",t:"CIN",sportecId:"MLS-OBJ-OTHER"};
+  const collision = applySalaryGuide(anungaSnapshot([{...old},claimant]),guide,{players:[]});
+  assert.deepEqual(collision,{matched:0,ambiguous:2,unknown:2,asOf:date});
+});
