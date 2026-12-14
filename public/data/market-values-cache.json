@@ -1,6 +1,7 @@
 {
- "checkedAt": "2026-12-06",
- "historyCheckedAt": "2026-12-06",
+ "season": 2026,
+ "checkedAt": "2026-12-14",
+ "historyCheckedAt": "2026-12-14",
  "source": "dcaribou/transfermarkt-datasets",
  "eurToUsd": 1.1,
  "count": 820,
