@@ -35,7 +35,7 @@ test("verified final five regular-season results are available for Columbus inde
 const {homeRegularSeasonFeed} = require("../src/data/home-fixtures.mjs");
 const seasonLedger = require("../public/data/regular-season-results-2026.json");
 const {standings} = require("../public/data/mls-cache-2026.json");
-const playoffs = require("../public/data/playoffs-2026.json").games;
+const playoffs = require("./fixtures/playoffs-2026-before-conference-finals.json").games;
 const useFeed = (opts={}) => homeRegularSeasonFeed({ season:2026, standings, ledger:seasonLedger,
   club:"TOR", matches:[], now:Date.parse("2026-12-07T16:00Z"), ...opts });
 

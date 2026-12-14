@@ -66,12 +66,27 @@ function clearSalary(p) {
   delete p.guaranteedComp;
   delete p.salaryAsOf;
   delete p.salarySource;
+  delete p.salaryIdentity;
   p.salary = 0;
 }
 
 function applySalaryGuide(cache, guide, roster) {
+  return matchSalaryGuide(cache, guide, roster);
+}
+
+function matchSalaryGuide(cache, guide, roster, acceptedSnapshot = false) {
   const asOf = validatedGuideDate(guide, cache.season);
-  for (const p of cache.players) clearSalary(p);
+  // fetch-data copies historical rows from the previous accepted season cache.
+  // Snapshot this evidence before clearing fields; never roll it into a new guide.
+  const historical = new Map();
+  for (const p of cache.players) {
+    if (asOf && (acceptedSnapshot || p.departed === true || Number.isInteger(p.missingRuns) && p.missingRuns > 0) &&
+        /^MLS-OBJ-[A-Z0-9]+$/.test(p.sportecId || "") && p.salarySource === "MLSPA" &&
+        p.salaryAsOf === asOf && validMoney(p.baseSalary) && validMoney(p.guaranteedComp)) {
+      historical.set(p, {baseSalary:p.baseSalary, guaranteedComp:p.guaranteedComp, identity:p.salaryIdentity});
+    }
+    clearSalary(p);
+  }
   cache.salaryGuide = asOf ? { asOf, source: "MLSPA Salary Guide", sourceUrl: GUIDE_URL } : null;
   if (!asOf) return { matched:0, ambiguous:0, unknown:cache.players.length, asOf:null };
 
@@ -111,20 +126,34 @@ function applySalaryGuide(cache, guide, roster) {
         names.push(rosterPlayer.slug);
       }
     }
-    const keys = [...new Set(names.map(normal).filter(Boolean).map((name) => keyOf(p.t,name)))];
+    const direct = names.map(normal).filter(Boolean);
+    const evidence = !rosterPlayer && historical.get(p);
+    const prior = evidence?.identity;
+    // Keep official name evidence after a player leaves the current roster. The
+    // curated aliases bootstrap older snapshots without saved match provenance.
+    const aliases = evidence && (!prior || prior.sportecId === identity && prior.club === p.t)
+      ? [...(VERIFIED_GUIDE_NAMES[identity] ?? []), prior?.guideName].map(normal).filter(Boolean)
+      : [];
+    const keys = [...new Set([...direct,...aliases].map((name) => keyOf(p.t,name)))];
     const matches = keys.flatMap((key) => guideByKey.get(key) || []);
-    candidates.set(p,matches);
+    candidates.set(p,{matches,direct,evidence});
     for (const record of matches) claims.set(record, (claims.get(record) || 0) + 1);
   }
 
   let matched = 0, ambiguous = 0;
-  for (const [p, matches] of candidates) {
+  for (const [p, {matches,direct,evidence}] of candidates) {
     if (matches.length !== 1 || claims.get(matches[0]) !== 1) {
       if (matches.length) ambiguous++;
       continue;
     }
     const {baseSalary, guaranteedComp} = matches[0];
+    const guideName = normal(fullName(matches[0]));
     if (!validMoney(baseSalary) || !validMoney(guaranteedComp) || guaranteedComp < baseSalary) continue;
+    // An alias-only historical match must reproduce both prior amounts exactly.
+    // Keep all competing claims above, even when one claim will fail this check.
+    if (!direct.includes(guideName) &&
+        (baseSalary !== evidence?.baseSalary || guaranteedComp !== evidence?.guaranteedComp)) continue;
+    p.salaryIdentity = {sportecId:p.sportecId, club:p.t, guideName};
     p.baseSalary = baseSalary;
     p.guaranteedComp = guaranteedComp;
     p.salary = guaranteedComp;
@@ -136,15 +165,15 @@ function applySalaryGuide(cache, guide, roster) {
 }
 
 // Permit a first-miss historical row without minutes only when the accepted
-// snapshot's same-season, dated MLSPA match reproduces exactly. No absent
-// roster spelling or alias is inferred from the salary guide.
+// snapshot's same-season, dated MLSPA match reproduces exactly. Use only
+// already verified name evidence; never infer a new alias from the guide.
 function verifiedHistoricalSalaryIds(previous, guide, season) {
   const ids = new Set();
   if (previous?.season !== season || !Array.isArray(previous.players)) return ids;
   const date = validatedGuideDate(guide,season);
   if (!date || previous.salaryGuide?.asOf !== date) return ids;
   const candidate = {season,players:previous.players.map(p=>({...p}))};
-  applySalaryGuide(candidate,guide);
+  matchSalaryGuide(candidate,guide,null,true);
   for (const [i, p] of previous.players.entries()) {
     const exact = candidate.players[i];
     if (/^MLS-OBJ-[A-Z0-9]+$/.test(p.sportecId || "") && p.salarySource === "MLSPA" &&

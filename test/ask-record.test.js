@@ -2,7 +2,7 @@ const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const { mentionedTeams, playoffFinals, regularSeasonMatchContext,
   requestedMatchDates, upcomingPlayoffFixtures } = require("../src/data/ask-record.mjs");
-const playoffs = require("../public/data/playoffs-2026.json");
+const playoffs = require("./fixtures/playoffs-2026-before-conference-finals.json");
 const now = Date.parse("2026-12-06T18:00Z");
 test("Ask uses verified postseason finals with ET date, match score and separate shootout winner", () => {
   const results = playoffFinals(playoffs,2026,now);
