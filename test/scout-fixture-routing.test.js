@@ -1,6 +1,6 @@
 const test=require("node:test");
 const assert=require("node:assert/strict");
-const playoffFile=require("../public/data/playoffs-2026.json");
+const playoffFile=require("./fixtures/playoffs-2026-before-conference-finals.json");
 const regular=require("../public/data/regular-season-results-2026.json");
 const {standings}=require("../public/data/mls-cache-2026.json");
 const now=Date.parse("2026-12-07T19:00Z");
